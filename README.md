@@ -36,6 +36,12 @@ Além da extensão, o SEI Pro mantém o **[mcp-seipro](https://github.com/SEI-Pr
 
 O SEI do órgão precisa ter o módulo **mod-wssei**, o mesmo do aplicativo SEI para celular. O endereço da API está no QR Code do aplicativo, no fim do menu lateral do SEI. No conector remoto, usuário e senha não ficam gravados no servidor, e documento restrito só chega ao assistente depois que você confirma. Detalhes na [Política de Privacidade do MCP](https://github.com/SEI-Pro/mcp-seipro/blob/main/PRIVACY.md).
 
+## SEI Modern (experimental)
+
+Este fork inclui o **SEI Modern**: uma área de trabalho em três colunas para o SEI, com navegação à esquerda, lista de processos no centro e árvore, tramitações e visualizador de documentos à direita. Ela funciona sobre a interface original, que volta com um clique ou **Alt+Shift+M**. Nesta fase o SEI Modern só lê; edições e assinaturas continuam na interface original. Nada sai do navegador.
+
+Instalação pelo modo desenvolvedor do Brave/Chrome/Edge, comandos e limitações em [sei-modern/README.md](./sei-modern/README.md). Arquitetura, segurança e compatibilidade estão em [docs/](./docs/ARCHITECTURE.md).
+
 ## Funcionalidades disponíveis
 
 ### Tela Controle de Processos

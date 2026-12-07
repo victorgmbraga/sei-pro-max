@@ -1,0 +1,51 @@
+# SEI Modern: roteiro
+
+Estado em 07/12/2026. "Testado" significa coberto por teste automatizado. Num SEI real, nada foi validado ainda (ver
+[COMPATIBILITY](COMPATIBILITY.md)).
+
+## Fase 0 — diagnóstico e base ✅
+
+- [x] Auditoria do repositório e classificação: [ARCHITECTURE](ARCHITECTURE.md) §1
+- [x] Ambiente: `npm install` e testes em todos os módulos TS; linha de base registrada (falhas pré-existentes documentadas)
+- [x] Build original reproduzido; diferenças de rebuild não reprodutíveis (`pdf.worker.js`, `sei-nucleo.js`) mantidas fora dos commits
+- [x] Remoto `upstream` com push desligado; procedimento de atualização: [UPSTREAM](UPSTREAM.md)
+
+## Fase 1 — MVP (leitura) ✅ com pendências de validação
+
+- [x] Identidade "SEI Modern", opção no SEI Pro (desligada de fábrica), botão e Alt+Shift+M
+- [x] Três colunas redimensionáveis, recolher navegação, tela estreita
+- [x] Lista real da caixa (SEI 4.1 e 5, telas anonimizadas), carga progressiva, virtualização
+- [x] Busca instantânea com operadores, filtros rápidos, facetas, ordenação, agrupamento, seleção múltipla
+- [x] Visões: visão geral, recebidos, gerados, atribuídos a mim, pendências, prazos, acompanhamento especial, favoritos, histórico, pesquisa
+- [x] Painel: documentos da árvore, leitor (HTML com `sandbox`, PDF), tramitações, detalhes, relacionados, abas internas
+- [x] Temas claro, escuro e automático, densidade, preferências por instância e usuário
+- [x] Volta à interface original (botão, atalho, "Abrir no SEI")
+- [x] Demonstração com dados fictícios (`html/sei-modern-demo.html`)
+- [x] Pacote instalável descompactado (`npm run empacotar`)
+- [x] Testes: 55 de unidade, 7 de ponta a ponta (extensão real no Chromium)
+- [ ] **Validar num SEI real** (lista em [COMPATIBILITY](COMPATIBILITY.md))
+- [ ] Testar no Firefox
+
+## Fase 2 — produtividade
+
+Feito antecipadamente (leitura): quadro Kanban (só leitura), abas internas, paleta de comandos, visão geral, filtros
+salvos, atalhos.
+
+- [ ] Favoritar/desfavoritar pelo SEI Modern (escrita no armazenamento do módulo Favoritos)
+- [ ] Notas locais por processo (só no navegador, por instância e usuário, sem conteúdo de documento)
+- [ ] Filtros persistentes por visão e ordem salva por visão
+- [ ] Atalhos configuráveis
+- [ ] Prévia rápida do documento ao passar o mouse
+- [ ] Contador de "novos desde a última visita"
+
+## Fase 3 — escrita e telas secundárias
+
+Pré-requisito: cada ação de escrita passa a usar o `sei-nucleo` com **confirmação explícita** e as confirmações
+nativas preservadas. Nada de assinatura automatizada.
+
+- [ ] Atribuir, marcadores, anotação, enviar, concluir (com confirmação)
+- [ ] Incluir documento e editar (abrindo o editor nativo)
+- [ ] Blocos de assinatura dentro do workspace
+- [ ] Telas administrativas, ferramentas de documento (PDF, comparador) integradas
+- [ ] IA opcional, desligada por padrão, só com autorização institucional e consentimento do usuário
+- [ ] Integrações externas (somente com autorização)

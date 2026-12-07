@@ -1,0 +1,66 @@
+# SEI Modern: sistema de design
+
+Referências de linguagem: Linear (densidade e teclado), Outlook (três colunas e leitor), Notion (tipografia calma) e
+GitHub (selos e listas). O mockup fornecido com a especificação do projeto orientou a composição em três colunas.
+
+## Tokens (fonte única)
+
+Arquivo: `sei-modern/src/ui/estilos/tokens.css`. Todos com prefixo `--sm-`, definidos em `.sm-raiz` e sobrescritos em
+`.sm-raiz[data-tema="escuro"]` e `[data-densidade="compacta"]`.
+
+| Grupo | Tokens |
+|---|---|
+| Tipografia | `--sm-fonte` (fontes do sistema), `--sm-fonte-mono`, `--sm-texto-xs`…`--sm-texto-2xl` (11–24 px), `--sm-peso-*` |
+| Espaçamento | `--sm-e-1`…`--sm-e-9` (escala de 2 a 32 px) |
+| Raios e sombras | `--sm-raio-sm/md/lg/total`, `--sm-sombra-1/2/3` |
+| Superfícies | `--sm-fundo`, `--sm-superficie`, `--sm-superficie-2`, `--sm-elevada`, `--sm-borda`, `--sm-borda-forte` |
+| Texto | `--sm-texto`, `--sm-texto-suave`, `--sm-texto-fraco` |
+| Acento e estados | `--sm-acento(-forte/-suave/-texto)`, `--sm-selecao`, `--sm-perigo`, `--sm-aviso`, `--sm-ok`, `--sm-info` (com variantes `-suave`) |
+| Marcadores do SEI | `--sm-mc-<cor>` (as cores dos ícones de marcador do SEI) |
+| Densidade | `--sm-linha` (38/30 px), `--sm-linha-compacta-lista` (52/44 px) |
+
+Componentes leem só tokens; nenhuma cor literal fora de `tokens.css` (exceto o botão flutuante, que vive na página do
+SEI e tem o seu próprio Shadow DOM).
+
+### Contraste medido (WCAG 2.2, texto normal ≥ 4,5:1)
+
+| Par | Claro | Escuro |
+|---|---|---|
+| texto / fundo | 16,6 | 15,8 |
+| texto-suave / superfície | 7,1 | 8,2 |
+| texto-fraco / superfície-2 (pior caso) | 4,9 | 5,1 |
+| acento / superfície | 6,3 | 5,7 |
+| texto sobre acento | 6,3 | 6,2 |
+| perigo / aviso / ok sobre superfície | 5,6 / 5,6 / 5,4 | 7,4 / 9,7 / 9,9 |
+
+Não medidos: selos e marcadores sobre fundos tingidos (`-suave`). Pendente.
+
+## Componentes (`sei-modern/src/ui/componentes/basicos.tsx`)
+
+`Botao`, `BotaoIcone` (sempre com `aria-label`), `Kbd`, `Selo`, `Marcador`, `Esqueleto`, `Carregando`, `Vazio`,
+`Alerta`, `MenuEscolha` (menu acessível com `menuitemradio`/`menuitemcheckbox`, setas, Home/End, Esc devolve o foco),
+`Divisor` (`role="separator"`, arrastar ou setas do teclado).
+
+Padrões de tela (em `ui/workspace/`):
+
+- **Grade da lista**: `role="grid"` com `aria-rowcount`, `aria-activedescendant` e `aria-sort` nos cabeçalhos. A lista
+  compacta é um `listbox`.
+- **Abas**: `tablist`/`tab`/`tabpanel`, navegação por setas.
+- **Paleta**: diálogo com `combobox` e `listbox`.
+- **Avisos**: `role="status"`/`alert`.
+- **Esqueletos** durante a carga; estados vazios e de erro com ação de saída ("Abrir no SEI", "Tentar de novo").
+
+## Movimento, temas e acessibilidade
+
+- Temas claro, escuro e automático (`prefers-color-scheme`). O botão de tema muda a aparência já no primeiro clique.
+- `prefers-reduced-motion`: animações desligadas. `forced-colors`: seleção e item atual com contorno do sistema.
+- Foco sempre visível (`:focus-visible` com o acento). O teclado cobre toda a navegação: atalhos com `?`.
+- Idioma `pt-BR` em todo texto; números e datas no formato brasileiro.
+- Larguras das colunas: a navegação vai de 180 a 340 px e o painel de 340 a 1.100 px, ambos redimensionáveis e guardados nas preferências.
+- A tabela tira colunas por prioridade quando falta espaço (`ui/colunas.ts`).
+
+## Pendências
+
+- Auditoria com leitor de tela real (NVDA/Orca): não feita.
+- Medir o contraste dos selos e marcadores tingidos.
+- Ícone próprio do SEI Modern. O pacote usa os ícones do SEI Pro Lab.

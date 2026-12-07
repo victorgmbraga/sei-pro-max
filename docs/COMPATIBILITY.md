@@ -1,0 +1,56 @@
+# SEI Modern: compatibilidade
+
+Legenda: **Testado** = coberto por teste automatizado neste repositório · **Parcial** = coberto em parte ·
+**Não testado** = só por inspeção do código · **Precisa de SEI real** = só dá para confirmar num SEI de verdade.
+
+## Versões do SEI
+
+| Versão | Situação | Evidência |
+|---|---|---|
+| SEI 4.1 | **Testado** com telas reais anonimizadas: Controle de Processos, árvore completa, árvore com relacionados, histórico e "trabalhar". | `tests/unit/adaptadores.test.ts`; `tests/e2e/extensao.spec.ts` |
+| SEI 5.0 | **Parcial**: o Controle de Processos real anonimizado é listado e alternado (e2e). **Não há captura real de árvore do SEI 5** no upstream, então painel, documentos e tramitações no SEI 5 **precisam de SEI real**. | e2e "SEI 5 (tela real anonimizada do Controle)" |
+| SEI 4.0 | **Não testado**. A leitura da caixa é a da `grade-controle`, que trata o 4.0. | — |
+| SEI 3.x | Fora do escopo. | — |
+
+## Navegadores
+
+| Navegador | Situação |
+|---|---|
+| Chromium (headless, o mesmo motor do Brave, Chrome e Edge) | **Testado**: a extensão (`dist/` e o pacote de `npm run empacotar`) carrega e passa nos 7 testes de ponta a ponta. |
+| Brave, Chrome, Edge (interface gráfica) | **Não testado manualmente** neste ambiente. As instruções de instalação estão no [README do módulo](../sei-modern/README.md). |
+| Firefox | **Não testado**. O build mira `firefox115` e o código não usa API exclusiva do Chrome (`inert` existe desde o Firefox 112). Pendente: carregar no Firefox e rodar a mesma checagem manual. |
+
+## O que precisa de validação num SEI real
+
+1. **Caixa grande e paginação**: o SEI falso não pagina. Na carga da caixa, ele avisa "Foram lidos N dos M processos".
+   É preciso conferir num SEI real com mais de uma página: a carga completa e a volta da sessão à página 0.
+2. **Visão detalhada do Controle**: é a única que traz "Última movimentação". A coluna "Última mov." mostra "—" quando
+   o SEI não informa.
+3. **Árvore e documentos no SEI 5**: pastas, processos anexados, documento cancelado e PDF externo.
+4. **Visualizador**:
+   - documento HTML do SEI dentro do quadro com `sandbox` (sem scripts): é preciso conferir se algum tipo de documento depende de script para exibir;
+   - PDF no leitor do navegador.
+5. **Troca de unidade** (usa o link nativo `#lnkInfraUnidade`) e **sessão expirada** (o workspace mostra o aviso e oferece voltar).
+6. **Processo sigiloso com credencial**: o painel recusa por regra, e é preciso confirmar que "Abrir no SEI" leva ao fluxo nativo.
+7. **CSP do SEI**: o workspace injeta `<style>` no Shadow DOM. Em instalações com `style-src` restritiva, conferir se o
+   navegador aplica a CSP da página aos estilos inseridos pelo content script.
+8. **Convivência com o SEI Pro de loja**: não instalar os dois juntos. O pacote do SEI Modern **é** o SEI Pro Lab com o SEI Modern.
+9. **Módulo SEI Pro do servidor** (`modulo-sei`): com ele instalado, a extensão cede, e o SEI Modern também. Não há como testar sem PHP e SEI.
+10. **Desempenho com 5.000+ processos**: a lista é virtualizada e a carga é progressiva, mas o tempo total depende do SEI.
+
+## Funções e limites atuais
+
+| Função | Situação |
+|---|---|
+| Três colunas com divisórias redimensionáveis (mouse e teclado) | Testado (demonstração e SEI falso) |
+| Visões: Recebidos, Gerados, Atribuídos a mim, Pendências, Prazos, Acompanhamento especial | Testado (unidade e e2e) |
+| Favoritos e Histórico | Lidos do armazenamento do SEI Pro (só leitura). Precisam dos módulos Favoritos/Histórico em uso; os testes usam armazenamento em memória. |
+| Blocos de assinatura | Abre a tela nativa (link do menu do SEI) |
+| Pesquisa | Localiza processo ou documento pelo número (pesquisa rápida do SEI). A pesquisa avançada abre a tela nativa. |
+| Busca instantânea com operadores, filtros rápidos, facetas e filtros salvos | Testado |
+| Tabela, lista compacta e quadro (Kanban só leitura), agrupamento e ordenação | Testado |
+| Painel: documentos, leitor, tramitações, detalhes, relacionados, abas internas | Testado no SEI 4.1 (SEI falso) e na demonstração |
+| Temas claro, escuro e automático; densidade | Testado (demonstração) |
+| Teclado: Ctrl+K, /, j/k, Enter, x, 1/2/3, [ ], ?, Esc, Alt+Shift+M | Testado em parte (e2e cobre Ctrl+K, j, Enter, Alt+Shift+M) |
+| Escritas (assinar, enviar, editar, atribuir, marcar) | **Não existem** no SEI Modern nesta fase: "Abrir no SEI" |
+| Tela estreita (< 760 px) | Navegação só com ícones; o painel sobrepõe a lista abaixo de 1.100 px |

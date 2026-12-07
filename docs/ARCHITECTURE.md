@@ -1,0 +1,111 @@
+# SEI Modern: auditoria e arquitetura
+
+O SEI Modern é uma nova experiência de uso do SEI: uma área de trabalho em três colunas (navegação, lista de processos,
+detalhe com visualizador) que se sobrepõe à interface original, construída **sobre** o SEI Pro (este fork) e
+reaproveitando o que ele já sabe ler do SEI. Este documento registra a auditoria da Fase 0, as decisões de arquitetura
+e o mapa do código.
+
+Documentos irmãos: [ROADMAP](ROADMAP.md) · [SECURITY](SECURITY.md) · [COMPATIBILITY](COMPATIBILITY.md) ·
+[DESIGN_SYSTEM](DESIGN_SYSTEM.md) · [UPSTREAM](UPSTREAM.md) · [sei-modern/README](../sei-modern/README.md).
+
+## 1. Auditoria do repositório (Fase 0, 07/12/2026)
+
+Ponto de partida: `master` em `e4129e83` (release 3.9.7 do SEI Pro Lab). O SEI Pro é uma extensão MV3 cujo pacote
+carregável é `dist/` (manifesto "SEI Pro Lab"). Há duas gerações de código:
+
+- **Legado** (`dist/js/sei-pro*.js`, `sei-functions-pro.js` e afins): JavaScript com jQuery, injetado pelos blocos
+  `init_*.js` do manifesto, alterando a tela nativa do SEI.
+- **Módulos TypeScript** (uma pasta por função na raiz, cada uma com `package.json` e `build.mjs` próprios, gerando
+  `dist/js/init_<modulo>.js`). Duas bibliotecas compartilhadas sem UI de produto:
+  - `sei-nucleo`: sessão, links assinados, formulários, leitura de árvore, histórico, contexto, pesquisa; sem jQuery,
+    testado contra telas reais anonimizadas (SEI 4.1 e 5).
+  - `sei-comum`: armazenamento, opções legadas, datas, texto, ponte, decisão do "módulo SEI" do servidor.
+
+### 1.1 Classificação
+
+| Peça | Classificação | Como o SEI Modern usa |
+|---|---|---|
+| `sei-nucleo` (sessão `Sei`, `lerContexto`, `linkDoMenu`, `abrirArvore`, `lerArvore`, `andamentosDaArvore`, `lerRelacionados`, `paginaDe`, `ErroSei`) | **Reutilizar sem alterações** | Toda leitura do SEI real passa por ele (`src/adaptadores/sei/fonteSei.ts`). |
+| `grade-controle/src/modelo` (busca com operadores, ordem, grupos, facetas, derivados, linhas) | **Reutilizar sem alterações** | Fachada única em `src/dominio/processos.ts`; filtros e facetas do SEI Modern são termos dessa busca. |
+| `grade-controle/src/leitura/tabela.ts` (`lerTabelas`) e `paginas/carregar.ts` (`carregarRestante`, paginação com volta à página 0) | **Reutilizar sem alterações** | Leitura da caixa da unidade, inclusive SEI 5. |
+| `prazos/src/modelo` (resumo de prazo) | **Reutilizar sem alterações** | Selos e visão "Prazos". |
+| `sei-comum` (área de armazenamento, `opcaoLegadaMarcada`, `aguardarDecisaoModulo`, `normalizarTexto`, `hojeISO`) | **Reutilizar sem alterações** | Opção liga/desliga, preferências, cessão ao módulo SEI do servidor. |
+| Dados de `favoritos` e `historico` (chaves no `chrome.storage.local`) | **Reutilizar mediante adaptação** | Leitor próprio, **só leitura**, em `src/adaptadores/sei/externos.ts`, com as funções de chave dos módulos. Os módulos não mudam. |
+| `opcoes-pagina` (schema das opções) | **Reutilizar mediante adaptação** | Uma opção nova, `seimodern` (desligada, só no Lab). |
+| `dist/manifest.json` | **Reutilizar mediante adaptação** | Um bloco de `content_scripts` novo, com os mesmos padrões de URL do `init_grade_controle.js`, só no quadro de topo. Nenhuma permissão nova. |
+| Ações de escrita da `grade-controle` (`acoes/`) e do legado | **Refatorar (futuro)** | Fora da Fase 1: as escritas continuam na interface original. Para a Fase 2/3, o caminho é levá-las ao `sei-nucleo` com confirmação explícita. |
+| Interface da `grade-controle` (DOM próprio da tabela/quadro) e telas jQuery do legado | **Substituir** | O SEI Modern tem a sua própria interface (Preact em Shadow DOM). As originais seguem intactas para quem não usa o SEI Modern. |
+| `estilo-avancado` (tema por tokens da tela nativa) | **Substituir** (no escopo do SEI Modern) | O SEI Modern tem tokens próprios dentro do Shadow DOM; o tema da tela nativa não o alcança nem é alcançado. |
+| Casca de três colunas, estado, virtualização, painel e leitor, paleta, visão geral, sistema de design, dados de demonstração, SEI falso e testes de ponta a ponta | **Do zero** | `sei-modern/`. |
+| `agente-ia`, `ferramentas-pdf`, `editor`, `projetos`, `demandas` e demais funções | Fora do escopo da Fase 1 | Continuam funcionando na interface original; nada foi alterado nelas. A IA permanece fora do SEI Modern. |
+
+### 1.2 Linha de base (antes de qualquer mudança)
+
+Comandos rodados em cada módulo (`npm install`, testes, build). Resultado, para não confundir com regressão:
+
+- Os módulos TypeScript instalam e passam nos testes, **exceto**:
+  - `demandas`: 1 teste falha em `master` (pré-existente). A falha também impede o `npm run build` dele, que roda os testes antes.
+  - `agente-ia`: os testes pedem Node 20 (no Node mais novo, falham por motivo de ambiente).
+  - `modulo-sei`: precisa de PHP, ausente no ambiente.
+- Rebuild do que já está versionado:
+  - `ferramentas-pdf`: o `pdf.worker.js` não sai idêntico byte a byte. Não há lockfile e a versão do esbuild muda a saída.
+  - `sei-nucleo`: o build gera `dist/js/sei-nucleo.js`, que não é versionado.
+  - Por isso esses arquivos foram devolvidos ao estado do HEAD e não entram nos commits do SEI Modern.
+- `opcoes-pagina`: 701 verificações passando antes; 708 depois de incluir a opção `seimodern` (as contagens dos testes de paridade foram atualizadas junto).
+
+## 2. Decisões de arquitetura
+
+Decisões tomadas de forma autônoma, todas reversíveis:
+
+| Decisão | Alternativas avaliadas | Motivo |
+|---|---|---|
+| **Sobreposição, não substituição da página**: o workspace cobre a tela do Controle de Processos, que continua carregada por baixo (`inert`, `overflow:hidden`). | Reescrever o DOM do SEI; abrir uma página da extensão. | Alternância instantânea com a interface original sem recarregar nem perder sessão; nenhuma tela do SEI é alterada; a primeira página da caixa vem da própria tela, sem requisição extra. |
+| **Shadow DOM (aberto)** com `:host { all: initial }`. | iframe da extensão; CSS com prefixo. | Isola o CSS nos dois sentidos sem custo de comunicação entre quadros. Aberto para os testes e as tecnologias assistivas. |
+| **Preact 10** (JSX automático), ~4 KB. | React 18 (~45 KB), Solid, DOM puro. | O content script já carrega o núcleo do SEI; o tamanho importa. A API é a do React, então a migração seria simples. |
+| **Estado próprio** (`src/estado/store.ts`, ~60 linhas, com `useStore` e comparação rasa). | Zustand. | O mesmo papel sem dependência. Uma armadilha de efeito tardio foi corrigida e coberta por teste. |
+| **Virtualização própria** de altura fixa (`src/ui/virtual.ts`). | TanStack Virtual. | Linhas de altura fixa bastam; a função pura é testada. |
+| **CSS com tokens** (`--sm-*`) em dois arquivos, sem Tailwind/Radix/shadcn. | Tailwind (build extra e classes no JSX), Radix (React). | Os tokens são a fonte única; os componentes acessíveis são poucos e próprios (menu, abas, diálogo, grade). |
+| **Ícones Lucide** copiados como traços (`src/ui/icones.tsx`). | Pacote `lucide-preact`. | Só os ~55 ícones usados; licença ISC, com aviso em `dist/js/sei-modern/LICENCAS-TERCEIROS.txt`. |
+| **TanStack Query**: não usado. | | Cache em memória mínimo e explícito no workspace (validade de 2 min e no máximo 8 abas) e no adaptador (20 árvores por 60 s). Há poucas fontes e todas são de leitura. |
+| **Vitest + Playwright**; e2e com a extensão real contra um **SEI falso** que serve as telas reais anonimizadas do upstream. | Mocks de `fetch`. | Testa o caminho de verdade: manifesto, content script, `sei-nucleo` e DOM real do SEI. |
+| **Ativação por opção do SEI Pro** (`seimodern`, desligada de fábrica) + botão flutuante + Alt+Shift+M. | Ligado por padrão. | Opt-in; a interface original é sempre o padrão. |
+
+## 3. Camadas e mapa do código (`sei-modern/src`)
+
+```
+conteudo/      Content script: liga/desliga, botão, atalho, sobreposição, ciclo de vida      (Compatibilidade)
+ui/            Preact: workspace, componentes, ícones, virtualização, estilos/tokens         (Interface)
+estado/        store mínima + workspace (estado, ações, cache em memória, abas)             (Interface/Domínio)
+dominio/       visões, consulta, externos, detalhe: regras puras sem DOM nem rede           (Domínio)
+adaptadores/   fonte.ts (contrato), sei/ (SEI real via sei-nucleo), demo/ (dados fictícios) (Adaptadores)
+persistencia/  preferências por instância e usuário (chrome.storage.local)                  (Persistência)
+seguranca/     links da mesma origem, registro de falhas sem dado processual                (Segurança)
+demo/          página de demonstração (página da extensão)
+tests/unit     Vitest: domínio, adaptadores contra telas reais anonimizadas, workspace      (Testes)
+tests/e2e      Playwright: a extensão real no Chromium contra o SEI falso e a demonstração   (Testes)
+```
+
+A interface só conhece o contrato `FonteDados` (`src/adaptadores/fonte.ts`). Há duas implementações:
+
+- **SEI real** (`criarFonteSei`): a caixa vem da tela viva e das páginas seguintes (`carregarRestante`). O detalhe vem
+  da árvore aberta pelo link assinado da própria linha (`abrirArvore`); fora da caixa, pela pesquisa rápida do SEI. As
+  tramitações vêm do histórico resumido (até 200). O conteúdo do documento vem do mesmo endereço que o SEI põe no quadro
+  da árvore.
+- **Demonstração** (`criarFonteDemo`): 1.200 processos fictícios determinísticos, com latência simulada.
+
+### 3.1 Fluxo
+
+1. `init_sei_modern.js` (quadro de topo, `document_idle`): cede ao módulo SEI do servidor se houver; exige uma tela
+   completa do SEI; lê `dataValues.seimodern`. Ligada: instala o botão e o atalho.
+2. Ao ativar fora do Controle de Processos, navega para o link do menu do próprio SEI (nunca monta link). No Controle,
+   monta o Shadow DOM, cria a fonte e o workspace e carrega a caixa progressivamente.
+3. Abrir um processo: aba interna (até 8). Detalhe e tramitações sob demanda, no máximo 2 leituras simultâneas no SEI.
+   Abrir a árvore registra a visualização no SEI, como na interface original. Por isso só acontece por ação do usuário.
+4. "Abrir no SEI" / "Interface original": esconde o workspace e, quando há link, navega para ele na mesma aba.
+
+## 4. O que não foi feito de propósito
+
+- **Nenhuma escrita no SEI na Fase 1**: assinar, enviar, editar, atribuir e marcar continuam na interface original.
+- **Nenhum link montado**: só links que o SEI entregou (com `infra_hash`), validados como da mesma origem.
+- **Processo sigiloso não é lido** pelo painel: vai para a interface original, que aplica a credencial de acesso.
+- **Sem IA, sem telemetria, sem servidor externo.**

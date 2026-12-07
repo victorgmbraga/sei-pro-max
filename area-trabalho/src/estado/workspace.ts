@@ -17,6 +17,7 @@ import { alternarTermo, type LinhaLista } from '../dominio/consulta';
 import { definicaoDe, type IdVisao } from '../dominio/visoes';
 import { LIMITES, preferenciasPadrao, type ArmazemPreferencias, type ColunaTabela, type Preferencias } from '../persistencia/preferencias';
 import { codigoDoErro, mensagemParaUsuario, registrarFalha, sessaoExpirada } from '../seguranca/registro';
+import { contarCamposDados, contarLeitura } from '../diagnostico/contadores';
 import { criarStore, type Store } from './store';
 
 export const VALIDADE_MS = 2 * 60_000;
@@ -242,12 +243,15 @@ export function criarWorkspace(fonte: FonteDados, armazem: ArmazemPreferencias, 
       .detalhe(p, sinal)
       .then((dados) => {
         if (sinal.aborted) return;
+        contarLeitura('detalhe', 'pronto');
         store.set({ detalhes: { ...store.get().detalhes, [id]: { estado: 'pronto', dados, quando: agora() } } });
         // Primeiro documento assinado/mais recente? O SEI abre o processo sem documento: aqui também.
       })
       .catch((e) => {
         if (sinal.aborted) return;
-        store.set({ detalhes: { ...store.get().detalhes, [id]: { estado: 'erro', ...falhou('detalhe', e) } } });
+        const f = falhou('detalhe', e);
+        contarLeitura('detalhe', f.codigo);
+        store.set({ detalhes: { ...store.get().detalhes, [id]: { estado: 'erro', ...f } } });
       })
       .finally(() => {
         if (leituras.get(`detalhe:${id}`)?.signal === sinal) leituras.delete(`detalhe:${id}`);
@@ -266,11 +270,14 @@ export function criarWorkspace(fonte: FonteDados, armazem: ArmazemPreferencias, 
       .andamentos(p, sinal)
       .then((dados) => {
         if (sinal.aborted) return;
+        contarLeitura('tramitacoes', 'pronto');
         store.set({ andamentos: { ...store.get().andamentos, [id]: { estado: 'pronto', dados, quando: agora() } } });
       })
       .catch((e) => {
         if (sinal.aborted) return;
-        store.set({ andamentos: { ...store.get().andamentos, [id]: { estado: 'erro', ...falhou('andamentos', e) } } });
+        const f = falhou('andamentos', e);
+        contarLeitura('tramitacoes', f.codigo);
+        store.set({ andamentos: { ...store.get().andamentos, [id]: { estado: 'erro', ...f } } });
       });
   }
 
@@ -286,11 +293,15 @@ export function criarWorkspace(fonte: FonteDados, armazem: ArmazemPreferencias, 
       .dados(p, sinal)
       .then((dados) => {
         if (sinal.aborted) return;
+        contarLeitura('dados', 'pronto');
+        contarCamposDados(dados);
         store.set({ dados: { ...store.get().dados, [id]: { estado: 'pronto', dados, quando: agora() } } });
       })
       .catch((e) => {
         if (sinal.aborted) return;
-        store.set({ dados: { ...store.get().dados, [id]: { estado: 'erro', ...falhou('dados', e) } } });
+        const f = falhou('dados', e);
+        contarLeitura('dados', f.codigo);
+        store.set({ dados: { ...store.get().dados, [id]: { estado: 'erro', ...f } } });
       })
       .finally(() => {
         if (leituras.get(`dados:${id}`)?.signal === sinal) leituras.delete(`dados:${id}`);

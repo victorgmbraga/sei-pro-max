@@ -9,6 +9,7 @@
 import type { FonteDados } from '../adaptadores/fonte';
 import type { EstadoWorkspace } from '../estado/workspace';
 import type { FalhaRegistrada } from '../seguranca/registro';
+import { contadoresDaSessao } from './contadores';
 
 export interface AmbienteDiagnostico {
   /** `version_name` (ou `version`) do manifesto. */
@@ -92,7 +93,7 @@ export function montarDiagnostico(s: EstadoWorkspace, fonte: FonteDados, falhas:
   const detalhes = Object.values(s.detalhes);
   const prontos = detalhes.flatMap((d) => (d.estado === 'pronto' && d.dados ? [d.dados] : []));
   const docs = prontos.flatMap((d) => d.documentos);
-  l.push('', `## Painel (processos abertos nesta aba: ${detalhes.length})`);
+  l.push('', `## Painel (processos abertos agora no painel: ${detalhes.length})`);
   l.push(`Detalhe: ${contar(detalhes, (d) => (d.estado === 'erro' ? `erro ${identificador(d.codigo ?? '')}` : d.estado))}`);
   l.push(`Documentos: ${docs.length}; formato: ${contar(docs, (d) => identificador(d.formato))}`);
   l.push(
@@ -110,6 +111,13 @@ export function montarDiagnostico(s: EstadoWorkspace, fonte: FonteDados, falhas:
   l.push(`Dados do processo: ${contar(dados, (d) => (d.estado === 'erro' ? `erro ${identificador(d.codigo ?? '')}` : d.estado))}; com assuntos ${dados.filter((d) => (d.dados?.assuntos.length ?? 0) > 0).length}; com interessados ${dados.filter((d) => (d.dados?.interessados.length ?? 0) > 0).length}; com autuação ${dados.filter((d) => !!d.dados?.autuacao).length}; editáveis ${dados.filter((d) => d.dados?.editavel).length}`);
   const ext = Object.entries(s.externos);
   if (ext.length) l.push(`Favoritos/Histórico do SEI Pro: ${ext.map(([k, r]) => `${k} ${r?.estado === 'erro' ? `erro ${identificador(r.codigo ?? '')}` : `${r?.estado} ${r?.dados?.length ?? 0}`}`).join(', ')}`);
+
+  const cs = contadoresDaSessao();
+  const lidas = (m: ReadonlyMap<string, number>) => [...m].map(([k, n]) => `${identificador(k)} ${n}`).join(', ') || '—';
+  l.push('', '## Leituras desde que a página do SEI abriu (inclui processos já fechados)');
+  l.push(`Detalhe: ${lidas(cs.leituras.detalhe)}; tramitações: ${lidas(cs.leituras.tramitacoes)}; dados do processo: ${lidas(cs.leituras.dados)}`);
+  const cd = cs.camposDados;
+  l.push(`Dados do processo com: assuntos ${cd.assuntos}, interessados ${cd.interessados}, observações ${cd.observacoes}, autuação ${cd.autuacao}, editáveis ${cd.editaveis}`);
 
   const p = s.prefs;
   l.push('', '## Preferências');

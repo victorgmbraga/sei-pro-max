@@ -12,6 +12,7 @@ import { montarDiagnostico, type AmbienteDiagnostico } from '../../src/diagnosti
 import { criarWorkspace } from '../../src/estado/workspace';
 import { criarArmazemPreferencias } from '../../src/persistencia/preferencias';
 import { falhasRecentes, limparFalhas, registrarFalha } from '../../src/seguranca/registro';
+import { zerarContadores } from '../../src/diagnostico/contadores';
 import { paginaDaFixture } from './apoio';
 
 const AMB: AmbienteDiagnostico = { extensao: '3.9.7 + SEI Pro Max 0.1.0-build.9', navegador: 'Brave 142 · Chromium 142', plataforma: 'Windows', tela: { largura: 1440, altura: 900, escala: 1 }, agora: new Date(2026, 11, 7, 15, 30) };
@@ -26,7 +27,10 @@ function proibidos(...listas: Array<Array<string | undefined>>): string[] {
   return [...new Set(listas.flat().filter((t): t is string => !!t && t.trim().length >= 5).map((t) => t.trim()))];
 }
 
-afterEach(() => limparFalhas());
+afterEach(() => {
+  limparFalhas();
+  zerarContadores();
+});
 
 describe('diagnóstico', () => {
   it('na demonstração: só contagens e códigos, nada dos processos abertos', async () => {
@@ -68,6 +72,14 @@ describe('diagnóstico', () => {
     expect(texto).toMatch(/Detalhe: .*pronto 3/);
     expect(texto).toMatch(/erro SEI_SIGILOSO 1/);
     expect(texto).toMatch(/Dados do processo: pronto 3/);
+    expect(texto).toMatch(/dados do processo: pronto 3/);
+
+    // Fechar o painel esquece os processos, mas o resumo da sessão continua (só contagens).
+    ws.fecharPainel();
+    const depois = montarDiagnostico(ws.store.get(), fonte, falhasRecentes(), AMB);
+    expect(depois).toContain('processos abertos agora no painel: 0');
+    expect(depois).toMatch(/Detalhe: pronto 3, SEI_SIGILOSO 1; tramitações: pronto 1; dados do processo: pronto 3/);
+    expect(depois).toMatch(/Dados do processo com: assuntos \d+, interessados \d+/);
     expect(texto).toMatch(/Por processo aberto: 1\) \d+ doc\., \d+ pastas; 2\) /);
     expect(texto).toMatch(/\+\d\d:\d\d carga: SEI_EXCECAO/);
     expect(texto).not.toContain('Erro no processo');

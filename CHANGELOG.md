@@ -26,6 +26,8 @@ Mudanças deste fork. O histórico do SEI Pro original está nas releases do ups
   1.100 px). Botão no cabeçalho do painel, tecla `f`, paleta de comandos; Esc sai. Fechar o documento não sai da tela
   cheia, e o foco volta ao documento na lista.
 - Diagnóstico com a linha "Dados do processo" (estados e contagens).
+- Diagnóstico com um resumo das leituras desde que a página do SEI abriu (detalhe, tramitações, dados do processo e
+  campos presentes), que continua depois de fechar o painel. Só contagens e códigos.
 - **ID fixo** da extensão (`gamaejbebmlndaipifbmgedlmceoalki`): chave pública no `dist/manifest.json`. Ao atualizar, remova a cópia
   antiga uma vez e carregue de novo (o ID muda: as
   preferências do SEI Pro Max e as opções do SEI Pro, guardadas por extensão, voltam ao padrão).

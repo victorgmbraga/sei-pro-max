@@ -1,0 +1,595 @@
+/**
+ * Estado e ações do workspace. A interface só lê o estado (`useStore`) e chama as ações daqui; toda conversa com o
+ * SEI passa pela `FonteDados`. Regras que valem aqui:
+ *
+ * - abrir um processo (árvore) só por ação explícita do usuário (`abrir`), nunca por foco de teclado ou passagem do
+ *   mouse: no SEI real isso registra a visualização, como clicar no processo;
+ * - detalhe e histórico ficam em memória por pouco tempo (`VALIDADE_MS`) e no máximo `MAX_ABAS` processos abertos;
+ * - cada carga pode ser cancelada (trocar de processo cancela a leitura que ficou para trás);
+ * - nada de dado processual vai para armazenamento persistente: só as preferências de tela.
+ */
+import { hojeISO } from '../../../sei-comum/src/datas/dias';
+import type { FonteDados, ContextoSessao } from '../adaptadores/fonte';
+import type { AndamentoProcesso, DetalheProcesso } from '../dominio/detalhe';
+import { combinarComCaixa, type ItemExterno, type OrigemExterna } from '../dominio/externos';
+import { alternarOrdem, type AgruparPor, type CampoOrdem, type CriterioOrdem, type Ctx, type Processo } from '../dominio/processos';
+import { alternarTermo, type LinhaLista } from '../dominio/consulta';
+import { definicaoDe, type IdVisao } from '../dominio/visoes';
+import { LIMITES, preferenciasPadrao, type ArmazemPreferencias, type ColunaTabela, type Preferencias } from '../persistencia/preferencias';
+import { codigoDoErro, mensagemParaUsuario, registrarFalha, sessaoExpirada } from '../seguranca/registro';
+import { criarStore, type Store } from './store';
+
+export const VALIDADE_MS = 2 * 60_000;
+export const MAX_ABAS = 8;
+
+export interface Remoto<T> {
+  estado: 'carregando' | 'pronto' | 'erro';
+  dados?: T;
+  erro?: string;
+  codigo?: string;
+  quando?: number;
+}
+
+export interface EstadoCarga {
+  estado: 'ocioso' | 'carregando' | 'pronto' | 'erro';
+  carregados: number;
+  total: number;
+  completo: boolean;
+  aviso?: string;
+  erro?: string;
+}
+
+export type AbaPainel = 'documentos' | 'tramitacoes' | 'detalhes';
+
+export interface Aviso {
+  id: number;
+  texto: string;
+  tom: 'info' | 'ok' | 'erro';
+}
+
+export interface EstadoWorkspace {
+  contexto: ContextoSessao;
+  prefs: Preferencias;
+  prefsCarregadas: boolean;
+  carga: EstadoCarga;
+  sessaoExpirada: boolean;
+  /** A caixa da unidade (Recebidos + Gerados). */
+  processos: Processo[];
+  /** Processos conhecidos por id: a caixa e os que vieram de favoritos, histórico ou da pesquisa. */
+  porId: ReadonlyMap<string, Processo>;
+  /** Ids que não estão na caixa (vieram de favoritos, histórico ou pesquisa). */
+  foraDaCaixa: ReadonlySet<string>;
+  visao: IdVisao;
+  busca: string;
+  ordem: CriterioOrdem[];
+  agrupar: AgruparPor;
+  recolhidos: ReadonlySet<string>;
+  selecao: ReadonlySet<string>;
+  ancora: string | null;
+  foco: string | null;
+  abas: string[];
+  aberto: string | null;
+  abaPainel: AbaPainel;
+  detalhes: Readonly<Record<string, Remoto<DetalheProcesso>>>;
+  andamentos: Readonly<Record<string, Remoto<{ total: number; itens: AndamentoProcesso[] }>>>;
+  /** Documento escolhido no leitor, por processo. */
+  documento: Readonly<Record<string, string | null>>;
+  leitorMaximizado: boolean;
+  externos: Readonly<Partial<Record<OrigemExterna, Remoto<ItemExterno[]>>>>;
+  localizando: Remoto<null> | null;
+  paletaAberta: boolean;
+  ajudaAberta: boolean;
+  aviso: Aviso | null;
+}
+
+export interface OpcoesWorkspace {
+  /** Sai para a interface original (opcionalmente navegando para um link do SEI). */
+  sairParaOriginal(link?: string): void;
+  /** Troca de unidade pelo mecanismo nativo do SEI. */
+  trocarUnidade?(): void;
+  copiar?(texto: string): Promise<void>;
+  agora?: () => number;
+  hoje?: () => string;
+}
+
+export interface Workspace {
+  store: Store<EstadoWorkspace>;
+  fonte: FonteDados;
+  ctx(): Ctx;
+  iniciar(): Promise<void>;
+  carregar(): Promise<void>;
+  definirVisao(id: IdVisao): void;
+  definirBusca(busca: string): void;
+  alternarFiltro(termo: string): void;
+  ordenarPor(campo: CampoOrdem, acrescentar: boolean): void;
+  definirAgrupar(a: AgruparPor): void;
+  alternarGrupo(chave: string): void;
+  selecionar(id: string, modo: { alternar?: boolean; intervalo?: boolean }, linhas: readonly LinhaLista[]): void;
+  selecionarTodos(ids: readonly string[]): void;
+  limparSelecao(): void;
+  focar(id: string | null): void;
+  moverFoco(delta: number, linhas: readonly LinhaLista[]): void;
+  abrir(id: string, o?: { aba?: AbaPainel }): void;
+  fecharAba(id: string): void;
+  fecharPainel(): void;
+  definirAbaPainel(a: AbaPainel): void;
+  recarregarDetalhe(id: string): void;
+  carregarAndamentos(id: string, forcar?: boolean): void;
+  abrirDocumento(idProcesso: string, idDocumento: string | null): void;
+  documentoVizinho(delta: number): void;
+  alternarLeitorMaximizado(): void;
+  localizar(referencia: string): Promise<void>;
+  carregarExternos(qual: OrigemExterna, forcar?: boolean): void;
+  mudarPrefs(p: Partial<Preferencias>): void;
+  alternarColuna(c: ColunaTabela): void;
+  salvarFiltro(nome: string): void;
+  aplicarFiltro(id: string): void;
+  excluirFiltro(id: string): void;
+  restaurarPadroes(): void;
+  abrirPaleta(aberta: boolean): void;
+  abrirAjuda(aberta: boolean): void;
+  avisar(texto: string, tom?: Aviso['tom']): void;
+  copiar(texto: string, rotulo: string): void;
+  sairParaOriginal(link?: string): void;
+  trocarUnidade(): void;
+  encerrar(): Promise<void>;
+}
+
+const processosDasLinhas = (linhas: readonly LinhaLista[]): string[] =>
+  linhas.flatMap((l) => (l.tipo === 'processo' ? [l.processo.id] : []));
+
+export function criarWorkspace(fonte: FonteDados, armazem: ArmazemPreferencias, o: OpcoesWorkspace): Workspace {
+  const agora = o.agora ?? (() => Date.now());
+  const hoje = o.hoje ?? (() => hojeISO());
+  const contexto = fonte.contexto();
+  const prefs0 = preferenciasPadrao();
+  const store = criarStore<EstadoWorkspace>({
+    contexto,
+    prefs: prefs0,
+    prefsCarregadas: false,
+    carga: { estado: 'ocioso', carregados: 0, total: 0, completo: false },
+    sessaoExpirada: false,
+    processos: [],
+    porId: new Map(),
+    foraDaCaixa: new Set(),
+    visao: prefs0.visaoInicial,
+    busca: '',
+    ordem: prefs0.ordem,
+    agrupar: prefs0.agrupar,
+    recolhidos: new Set(),
+    selecao: new Set(),
+    ancora: null,
+    foco: null,
+    abas: [],
+    aberto: null,
+    abaPainel: 'documentos',
+    detalhes: {},
+    andamentos: {},
+    documento: {},
+    leitorMaximizado: false,
+    externos: {},
+    localizando: null,
+    paletaAberta: false,
+    ajudaAberta: false,
+    aviso: null,
+  });
+
+  let cargaAtual: AbortController | null = null;
+  const leituras = new Map<string, AbortController>();
+  let avisoSeq = 0;
+  let relogioAviso: ReturnType<typeof setTimeout> | null = null;
+
+  const ctx = (): Ctx => ({ hoje: hoje() as Ctx['hoje'], agora: agora(), eu: contexto.usuario.login || undefined });
+
+  function falhou(onde: string, e: unknown): { erro: string; codigo: string } {
+    registrarFalha(onde, e);
+    if (sessaoExpirada(e)) store.set({ sessaoExpirada: true });
+    return { erro: mensagemParaUsuario(e), codigo: codigoDoErro(e) };
+  }
+
+  function cancelarLeitura(chave: string) {
+    leituras.get(chave)?.abort();
+    leituras.delete(chave);
+  }
+
+  function novaLeitura(chave: string): AbortSignal {
+    cancelarLeitura(chave);
+    const c = new AbortController();
+    leituras.set(chave, c);
+    return c.signal;
+  }
+
+  function mudarPrefs(p: Partial<Preferencias>) {
+    const prefs = { ...store.get().prefs, ...p };
+    store.set({ prefs });
+    armazem.gravar(prefs);
+  }
+
+  function avisar(texto: string, tom: Aviso['tom'] = 'info') {
+    avisoSeq += 1;
+    store.set({ aviso: { id: avisoSeq, texto, tom } });
+    if (relogioAviso) clearTimeout(relogioAviso);
+    const id = avisoSeq;
+    relogioAviso = setTimeout(() => {
+      if (store.get().aviso?.id === id) store.set({ aviso: null });
+    }, tom === 'erro' ? 7000 : 3500);
+  }
+
+  function juntarPorId(extras: readonly Processo[], fora: ReadonlySet<string>) {
+    const s = store.get();
+    const porId = new Map(s.porId);
+    for (const p of extras) if (!porId.has(p.id) || fora.has(p.id)) porId.set(p.id, p);
+    const foraDaCaixa = new Set(s.foraDaCaixa);
+    for (const id of fora) foraDaCaixa.add(id);
+    store.set({ porId, foraDaCaixa });
+  }
+
+  function carregarDetalhe(id: string, forcar = false) {
+    const s = store.get();
+    const p = s.porId.get(id);
+    if (!p) return;
+    const atual = s.detalhes[id];
+    if (!forcar && atual && (atual.estado === 'carregando' || (atual.estado === 'pronto' && agora() - (atual.quando ?? 0) < VALIDADE_MS))) return;
+    const sinal = novaLeitura(`detalhe:${id}`);
+    store.set({ detalhes: { ...store.get().detalhes, [id]: { estado: 'carregando', ...(atual?.dados ? { dados: atual.dados } : {}) } } });
+    fonte
+      .detalhe(p, sinal)
+      .then((dados) => {
+        if (sinal.aborted) return;
+        store.set({ detalhes: { ...store.get().detalhes, [id]: { estado: 'pronto', dados, quando: agora() } } });
+        // Primeiro documento assinado/mais recente? O SEI abre o processo sem documento: aqui também.
+      })
+      .catch((e) => {
+        if (sinal.aborted) return;
+        store.set({ detalhes: { ...store.get().detalhes, [id]: { estado: 'erro', ...falhou('detalhe', e) } } });
+      })
+      .finally(() => {
+        if (leituras.get(`detalhe:${id}`)?.signal === sinal) leituras.delete(`detalhe:${id}`);
+      });
+  }
+
+  function carregarAndamentos(id: string, forcar = false) {
+    const s = store.get();
+    const p = s.porId.get(id);
+    if (!p) return;
+    const atual = s.andamentos[id];
+    if (!forcar && atual && (atual.estado === 'carregando' || (atual.estado === 'pronto' && agora() - (atual.quando ?? 0) < VALIDADE_MS))) return;
+    const sinal = novaLeitura(`andamentos:${id}`);
+    store.set({ andamentos: { ...store.get().andamentos, [id]: { estado: 'carregando' } } });
+    fonte
+      .andamentos(p, sinal)
+      .then((dados) => {
+        if (sinal.aborted) return;
+        store.set({ andamentos: { ...store.get().andamentos, [id]: { estado: 'pronto', dados, quando: agora() } } });
+      })
+      .catch((e) => {
+        if (sinal.aborted) return;
+        store.set({ andamentos: { ...store.get().andamentos, [id]: { estado: 'erro', ...falhou('andamentos', e) } } });
+      });
+  }
+
+  /** Esquece detalhe e histórico de processos que não estão mais em aba nenhuma (cache limitado). */
+  function podar(abas: string[]) {
+    const s = store.get();
+    const manter = new Set(abas);
+    const filtrar = <T,>(r: Readonly<Record<string, T>>) => Object.fromEntries(Object.entries(r).filter(([k]) => manter.has(k)));
+    for (const chave of [...leituras.keys()]) {
+      const id = chave.split(':')[1];
+      if (id && !manter.has(id)) cancelarLeitura(chave);
+    }
+    store.set({ detalhes: filtrar(s.detalhes), andamentos: filtrar(s.andamentos), documento: filtrar(s.documento) });
+  }
+
+  const ws: Workspace = {
+    store,
+    fonte,
+    ctx,
+
+    async iniciar() {
+      const prefs = await armazem.carregar();
+      store.set({ prefs, prefsCarregadas: true, visao: prefs.visaoInicial, ordem: prefs.ordem, agrupar: prefs.agrupar });
+      if (definicaoDe(prefs.visaoInicial).tipo === 'externa') ws.carregarExternos(prefs.visaoInicial as OrigemExterna);
+      await ws.carregar();
+    },
+
+    async carregar() {
+      cargaAtual?.abort();
+      const controle = new AbortController();
+      cargaAtual = controle;
+      const recebidos: Processo[] = [];
+      store.set({ carga: { estado: 'carregando', carregados: 0, total: 0, completo: false }, sessaoExpirada: false });
+      const publicar = () => {
+        const s = store.get();
+        const porId = new Map<string, Processo>();
+        for (const [id, p] of s.porId) if (s.foraDaCaixa.has(id)) porId.set(id, p);
+        const vistos = new Set<string>();
+        const processos: Processo[] = [];
+        for (const p of recebidos) {
+          if (vistos.has(p.id)) continue;
+          vistos.add(p.id);
+          processos.push(p);
+          porId.set(p.id, p);
+        }
+        const foraDaCaixa = new Set([...s.foraDaCaixa].filter((id) => !vistos.has(id)));
+        store.set({ processos, porId, foraDaCaixa });
+      };
+      try {
+        const r = await fonte.listarProcessos({
+          sinal: controle.signal,
+          aoParcial: (lote) => {
+            if (controle.signal.aborted) return;
+            recebidos.push(...lote);
+            publicar();
+          },
+          aoProgresso: (pr) => {
+            if (controle.signal.aborted) return;
+            store.set({ carga: { ...store.get().carga, carregados: pr.carregados, total: pr.total } });
+          },
+        });
+        if (controle.signal.aborted) return;
+        recebidos.length = 0;
+        recebidos.push(...r.processos);
+        publicar();
+        store.set({
+          carga: {
+            estado: 'pronto',
+            carregados: r.processos.length,
+            total: Math.max(store.get().carga.total, r.processos.length),
+            completo: r.completo,
+            ...(r.aviso ? { aviso: r.aviso } : {}),
+          },
+        });
+      } catch (e) {
+        if (controle.signal.aborted) return;
+        const { erro } = falhou('carga', e);
+        store.set({ carga: { ...store.get().carga, estado: 'erro', erro } });
+      } finally {
+        if (cargaAtual === controle) cargaAtual = null;
+      }
+    },
+
+    definirVisao(id) {
+      const def = definicaoDe(id);
+      if (def.tipo === 'nativo') {
+        const link = fonte.linkNativo('blocosAssinatura');
+        if (link) ws.sairParaOriginal(link);
+        else avisar('Esta tela do SEI não oferece o link de Blocos de Assinatura no menu.', 'erro');
+        return;
+      }
+      if (def.tipo === 'externa') ws.carregarExternos(id as OrigemExterna);
+      store.set({ visao: id, selecao: new Set(), ancora: null, foco: null });
+    },
+
+    definirBusca(busca) {
+      store.set({ busca, foco: null });
+    },
+
+    alternarFiltro(termo) {
+      store.set({ busca: alternarTermo(store.get().busca, termo), foco: null });
+    },
+
+    ordenarPor(campo, acrescentar) {
+      const ordem = alternarOrdem(store.get().ordem, campo, acrescentar);
+      store.set({ ordem });
+      mudarPrefs({ ordem });
+    },
+
+    definirAgrupar(agrupar) {
+      store.set({ agrupar, recolhidos: new Set() });
+      mudarPrefs({ agrupar });
+    },
+
+    alternarGrupo(chave) {
+      const recolhidos = new Set(store.get().recolhidos);
+      if (recolhidos.has(chave)) recolhidos.delete(chave);
+      else recolhidos.add(chave);
+      store.set({ recolhidos });
+    },
+
+    selecionar(id, modo, linhas) {
+      const s = store.get();
+      const selecao = new Set(modo.alternar || modo.intervalo ? s.selecao : []);
+      if (modo.intervalo && s.ancora) {
+        const ids = processosDasLinhas(linhas);
+        const a = ids.indexOf(s.ancora);
+        const b = ids.indexOf(id);
+        if (a >= 0 && b >= 0) {
+          for (let i = Math.min(a, b); i <= Math.max(a, b); i += 1) selecao.add(ids[i]!);
+          store.set({ selecao, foco: id });
+          return;
+        }
+      }
+      if (modo.alternar && selecao.has(id)) selecao.delete(id);
+      else selecao.add(id);
+      store.set({ selecao, ancora: id, foco: id });
+    },
+
+    selecionarTodos(ids) {
+      const s = store.get();
+      const todos = ids.length > 0 && ids.every((id) => s.selecao.has(id));
+      store.set({ selecao: todos ? new Set() : new Set(ids) });
+    },
+
+    limparSelecao() {
+      store.set({ selecao: new Set(), ancora: null });
+    },
+
+    focar(id) {
+      store.set({ foco: id });
+    },
+
+    moverFoco(delta, linhas) {
+      const ids = processosDasLinhas(linhas);
+      if (!ids.length) return;
+      const atual = store.get().foco;
+      const i = atual ? ids.indexOf(atual) : -1;
+      const proximo = i < 0 ? (delta > 0 ? 0 : ids.length - 1) : Math.min(ids.length - 1, Math.max(0, i + delta));
+      store.set({ foco: ids[proximo]! });
+    },
+
+    abrir(id, op = {}) {
+      const s = store.get();
+      if (!s.porId.has(id)) return;
+      let abas = s.abas.includes(id) ? s.abas : [...s.abas, id];
+      if (abas.length > MAX_ABAS) abas = abas.filter((a) => a !== abas.find((x) => x !== id)).slice(-MAX_ABAS);
+      store.set({ abas, aberto: id, foco: id, ...(op.aba ? { abaPainel: op.aba } : {}) });
+      podar(abas);
+      carregarDetalhe(id);
+      if ((op.aba ?? store.get().abaPainel) === 'tramitacoes') carregarAndamentos(id);
+    },
+
+    fecharAba(id) {
+      const s = store.get();
+      const i = s.abas.indexOf(id);
+      if (i < 0) return;
+      const abas = s.abas.filter((a) => a !== id);
+      const aberto = s.aberto === id ? (abas[Math.min(i, abas.length - 1)] ?? null) : s.aberto;
+      store.set({ abas, aberto, leitorMaximizado: aberto ? s.leitorMaximizado : false });
+      podar(abas);
+      if (aberto) carregarDetalhe(aberto);
+    },
+
+    fecharPainel() {
+      for (const chave of [...leituras.keys()]) cancelarLeitura(chave);
+      store.set({ abas: [], aberto: null, leitorMaximizado: false });
+      podar([]);
+    },
+
+    definirAbaPainel(abaPainel) {
+      store.set({ abaPainel });
+      const id = store.get().aberto;
+      if (id && abaPainel === 'tramitacoes') carregarAndamentos(id);
+    },
+
+    recarregarDetalhe(id) {
+      carregarDetalhe(id, true);
+      if (store.get().andamentos[id]) carregarAndamentos(id, true);
+    },
+
+    carregarAndamentos,
+
+    abrirDocumento(idProcesso, idDocumento) {
+      store.set({ documento: { ...store.get().documento, [idProcesso]: idDocumento }, ...(idDocumento ? {} : { leitorMaximizado: false }) });
+    },
+
+    documentoVizinho(delta) {
+      const s = store.get();
+      const id = s.aberto;
+      const docs = id ? s.detalhes[id]?.dados?.documentos : undefined;
+      if (!id || !docs?.length) return;
+      const atual = s.documento[id];
+      const i = atual ? docs.findIndex((d) => d.id === atual) : -1;
+      const proximo = docs[Math.min(docs.length - 1, Math.max(0, i < 0 ? 0 : i + delta))];
+      if (proximo) ws.abrirDocumento(id, proximo.id);
+    },
+
+    alternarLeitorMaximizado() {
+      store.set({ leitorMaximizado: !store.get().leitorMaximizado });
+    },
+
+    async localizar(referencia) {
+      const ref = referencia.trim();
+      if (!ref) return;
+      const sinal = novaLeitura('localizar');
+      store.set({ localizando: { estado: 'carregando' } });
+      try {
+        const { processo, idDocumento } = await fonte.localizar(ref, sinal);
+        if (sinal.aborted) return;
+        const naCaixa = store.get().processos.find((p) => p.id === processo.id);
+        if (!naCaixa) juntarPorId([processo], new Set([processo.id]));
+        store.set({ localizando: null, paletaAberta: false });
+        ws.abrir(processo.id, { aba: 'documentos' });
+        if (idDocumento) ws.abrirDocumento(processo.id, idDocumento);
+      } catch (e) {
+        if (sinal.aborted) return;
+        store.set({ localizando: { estado: 'erro', ...falhou('localizar', e) } });
+      }
+    },
+
+    carregarExternos(qual, forcar = false) {
+      const atual = store.get().externos[qual];
+      if (!forcar && atual && atual.estado !== 'erro') return;
+      store.set({ externos: { ...store.get().externos, [qual]: { estado: 'carregando' } } });
+      fonte
+        .externos(qual)
+        .then((itens) => {
+          store.set({ externos: { ...store.get().externos, [qual]: { estado: 'pronto', dados: itens, quando: agora() } } });
+          const { processos, foraDaCaixa } = combinarComCaixa(itens, store.get().processos);
+          juntarPorId(processos.filter((p) => foraDaCaixa.has(p.id)), foraDaCaixa);
+        })
+        .catch((e) => {
+          store.set({ externos: { ...store.get().externos, [qual]: { estado: 'erro', ...falhou('externos', e) } } });
+        });
+    },
+
+    mudarPrefs,
+
+    alternarColuna(c) {
+      const atuais = store.get().prefs.colunas;
+      const colunas = atuais.includes(c) ? atuais.filter((x) => x !== c) : [...atuais, c];
+      mudarPrefs({ colunas: colunas.length ? colunas : atuais });
+    },
+
+    salvarFiltro(nome) {
+      const s = store.get();
+      const limpo = nome.trim().slice(0, LIMITES.nomeFiltro);
+      if (!limpo || !s.busca.trim()) return;
+      const filtro = { id: `f${agora().toString(36)}`, nome: limpo, visao: s.visao, busca: s.busca.trim() };
+      mudarPrefs({ filtrosSalvos: [...s.prefs.filtrosSalvos.filter((f) => f.nome !== limpo), filtro].slice(-LIMITES.filtros) });
+      avisar(`Filtro "${limpo}" salvo.`, 'ok');
+    },
+
+    aplicarFiltro(id) {
+      const f = store.get().prefs.filtrosSalvos.find((x) => x.id === id);
+      if (!f) return;
+      ws.definirVisao(f.visao);
+      store.set({ busca: f.busca, paletaAberta: false });
+    },
+
+    excluirFiltro(id) {
+      mudarPrefs({ filtrosSalvos: store.get().prefs.filtrosSalvos.filter((f) => f.id !== id) });
+    },
+
+    restaurarPadroes() {
+      const p = preferenciasPadrao();
+      store.set({ prefs: p, ordem: p.ordem, agrupar: p.agrupar });
+      armazem.gravar(p);
+      avisar('Preferências restauradas.', 'ok');
+    },
+
+    abrirPaleta(paletaAberta) {
+      store.set({ paletaAberta, ...(paletaAberta ? { ajudaAberta: false, localizando: null } : {}) });
+    },
+
+    abrirAjuda(ajudaAberta) {
+      store.set({ ajudaAberta, ...(ajudaAberta ? { paletaAberta: false } : {}) });
+    },
+
+    avisar,
+
+    copiar(texto, rotulo) {
+      const f = o.copiar ?? ((t: string) => navigator.clipboard.writeText(t));
+      f(texto).then(
+        () => avisar(`${rotulo} copiado.`, 'ok'),
+        () => avisar('Não foi possível copiar. Selecione o texto e use Ctrl+C.', 'erro'),
+      );
+    },
+
+    sairParaOriginal(link) {
+      o.sairParaOriginal(link);
+    },
+
+    trocarUnidade() {
+      if (o.trocarUnidade) o.trocarUnidade();
+      else avisar('A troca de unidade é feita na interface original do SEI.', 'info');
+    },
+
+    async encerrar() {
+      cargaAtual?.abort();
+      for (const chave of [...leituras.keys()]) cancelarLeitura(chave);
+      if (relogioAviso) clearTimeout(relogioAviso);
+      await armazem.descarregar();
+    },
+  };
+  return ws;
+}

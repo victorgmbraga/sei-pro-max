@@ -1,0 +1,29 @@
+/**
+ * Página de demonstração (página da própria extensão, sem SEI): o workspace completo com dados fictícios.
+ * Preferências da demonstração ficam no chrome.storage.local da extensão (chave própria `demonstracao.sei-modern`)
+ * ou só em memória, quando aberta fora da extensão.
+ */
+import { areaChrome, areaMemoria, type Area } from '../../../sei-comum/src/armazenamento/area';
+import { criarFonteDemo } from '../adaptadores/demo/fonteDemo';
+import { criarWorkspace } from '../estado/workspace';
+import { criarArmazemPreferencias } from '../persistencia/preferencias';
+import { montarWorkspace } from '../ui/montar';
+
+const parametros = new URLSearchParams(location.search);
+const quantidade = Math.min(6000, Math.max(10, Number(parametros.get('n')) || 1200));
+const latencia = parametros.has('rapido') ? 0 : 1;
+const area: Area = typeof chrome !== 'undefined' && chrome.storage?.local ? areaChrome(chrome.storage.local, 'local') : areaMemoria();
+
+const fonte = criarFonteDemo({ quantidade, latencia });
+const ctx = fonte.contexto();
+const ws = criarWorkspace(fonte, criarArmazemPreferencias(area, ctx.host, ctx.usuario.login), {
+  sairParaOriginal() {
+    ws.avisar('Na demonstração não há interface original do SEI. No SEI real, este botão volta à tela nativa.', 'info');
+  },
+  trocarUnidade() {
+    ws.avisar('Na demonstração há uma única unidade fictícia.', 'info');
+  },
+});
+montarWorkspace(document, ws, document.body);
+void ws.iniciar();
+(globalThis as { __seiModern?: unknown }).__seiModern = { ws, fonte };

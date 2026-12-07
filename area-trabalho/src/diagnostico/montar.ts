@@ -102,6 +102,8 @@ export function montarDiagnostico(s: EstadoWorkspace, fonte: FonteDados, falhas:
     })}`,
   );
   l.push(`Cancelados ${docs.filter((d) => d.cancelado).length}; em pastas ${docs.filter((d) => !!d.pasta).length}; externos ${docs.filter((d) => d.externo).length}; assinados ${docs.filter((d) => d.assinado).length}; relacionados ${prontos.reduce((t, d) => t + d.relacionados.length, 0)}`);
+  // Por processo aberto, sem identificar qual: quantos documentos e em quantas pastas distintas.
+  if (prontos.length) l.push(`Por processo aberto: ${prontos.map((d, i) => `${i + 1}) ${d.documentos.length} doc., ${new Set(d.documentos.flatMap((x) => (x.pasta ? [x.pasta] : []))).size} pastas`).join('; ')}`);
   const ands = Object.values(s.andamentos);
   l.push(`Tramitações: ${contar(ands, (a) => (a.estado === 'erro' ? `erro ${identificador(a.codigo ?? '')}` : a.estado))}; andamentos lidos ${ands.reduce((t, a) => t + (a.dados?.itens.length ?? 0), 0)}`);
   const ext = Object.entries(s.externos);

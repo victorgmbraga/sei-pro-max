@@ -45,8 +45,11 @@ investigar um problema num SEI real sem expor dado processual.
   externos, assinados, cancelado e relacionados; leitor escolheu quadro sem scripts, leitor de PDF ou "indisponível"
   conforme o formato.
 
-Falta conferir nesse SEI: tramitações, se os documentos HTML aparecem certos sem scripts, a volta da sessão à página
-1 do Controle depois da carga, troca de unidade e sessão expirada.
+Confirmado em seguida pelo mantenedor no mesmo SEI: documentos internos e e-mails aparecem certos no quadro sem
+scripts; a aba Tramitações funciona; o Controle nativo continua na página 1 depois da carga.
+
+Falta conferir nesse SEI: pastas num processo pequeno (o diagnóstico agora mostra documentos e pastas por processo
+aberto), troca de unidade e sessão expirada.
 
 ## O que precisa de validação num SEI real
 

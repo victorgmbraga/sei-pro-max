@@ -64,6 +64,7 @@ describe('diagnóstico', () => {
     expect(texto).toContain('Brave 142');
     expect(texto).toMatch(/Detalhe: .*pronto 3/);
     expect(texto).toMatch(/erro SEI_SIGILOSO 1/);
+    expect(texto).toMatch(/Por processo aberto: 1\) \d+ doc\., \d+ pastas; 2\) /);
     expect(texto).toMatch(/\+\d\d:\d\d carga: SEI_EXCECAO/);
     expect(texto).not.toContain('Erro no processo');
   });

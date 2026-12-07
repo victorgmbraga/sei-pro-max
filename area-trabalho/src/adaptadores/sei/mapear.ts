@@ -5,7 +5,8 @@
 import { lerRelacionados } from '../../../../sei-nucleo/src/dominio/painelProcesso';
 import type { Arvore, DocumentoArvore } from '../../../../sei-nucleo/src/dominio/arvore';
 import type { Andamento } from '../../../../sei-nucleo/src/dominio/historico';
-import type { AndamentoProcesso, ConteudoDocumento, DetalheProcesso, DocumentoProcesso } from '../../dominio/detalhe';
+import type { MetadadosProcesso } from '../../../../sei-nucleo/src/dominio/processo';
+import type { AndamentoProcesso, ConteudoDocumento, DadosProcesso, DetalheProcesso, DocumentoProcesso } from '../../dominio/detalhe';
 import { linkMesmaOrigem } from '../../seguranca/urls';
 
 export function documentoDe(d: DocumentoArvore, base: string): DocumentoProcesso {
@@ -48,6 +49,32 @@ export function detalheDe(arv: Arvore, base: string): DetalheProcesso {
     relacionados,
     acoesDisponiveis: [...new Set(arv.botoesProcesso.map((b) => b.trim()).filter(Boolean))],
     temHistorico: arv.nivel !== 'sigiloso' && /procedimento_consultar_historico/.test(arv.links.join(' ') + arv.acoesProcesso.join(' ')),
+  };
+}
+
+const aparar = (t: string | undefined): string => (t ?? '').trim();
+const textos = (l: string[]): string[] => l.map(aparar).filter(Boolean);
+
+/**
+ * Dados do processo (tela Consultar/Alterar Processo, lida pelo `sei-nucleo`) na forma do painel. Só o que o contrato
+ * pede: os ids das lupas (`idTipo`, `assuntosItens`, `interessadosItens`) servem à escrita e ficam de fora.
+ */
+export function dadosDe(m: MetadadosProcesso): DadosProcesso {
+  const hipotese = aparar(m.hipotese);
+  const autuacao = aparar(m.autuacao);
+  return {
+    tipo: aparar(m.tipo),
+    especificacao: aparar(m.especificacao),
+    assuntos: textos(m.assuntos),
+    interessados: textos(m.interessados),
+    observacoes: aparar(m.observacoes),
+    observacoesOutras: m.observacoesOutras
+      .map((o) => ({ unidade: aparar(o.unidade), observacao: aparar(o.observacao) }))
+      .filter((o) => o.unidade),
+    nivel: m.nivel,
+    ...(hipotese && m.nivel !== 'publico' ? { hipotese } : {}),
+    ...(autuacao ? { autuacao } : {}),
+    editavel: m.editavel,
   };
 }
 

@@ -16,6 +16,7 @@ import { carregarRestante, criarFonteSei as criarPaginacao } from '../../../../g
 import { lerTabelas } from '../../../../grade-controle/src/leitura/tabela';
 import { abrirArvore, type Arvore } from '../../../../sei-nucleo/src/dominio/arvore';
 import { andamentosDaArvore } from '../../../../sei-nucleo/src/dominio/historico';
+import { consultarDaArvore } from '../../../../sei-nucleo/src/dominio/processo';
 import { linkDoMenu } from '../../../../sei-nucleo/src/links/links';
 import { lerContexto, Sei } from '../../../../sei-nucleo/src/sei';
 import { ErroSei } from '../../../../sei-nucleo/src/sessao/erros';
@@ -27,7 +28,7 @@ import type { LeituraTabela, Processo } from '../../dominio/processos';
 import { linkMesmaOrigem } from '../../seguranca/urls';
 import type { ContextoSessao, DestinoNativo, FonteDados, ResultadoLista, SondasPagina } from '../fonte';
 import { lerFavoritos, lerHistorico } from './externos';
-import { andamentoDe, conteudoDe, detalheDe } from './mapear';
+import { andamentoDe, conteudoDe, dadosDe, detalheDe } from './mapear';
 import { criarCacheLimitado, criarLimitador } from './cache';
 
 const ACAO_DO_DESTINO: Record<Exclude<DestinoNativo, 'trocarUnidade'>, string> = {
@@ -183,10 +184,18 @@ export function criarFonteSei(dep: DependenciasFonteSei): FonteDados {
       return detalheDe(await arvoreDe(p, sinal), dep.url);
     },
 
-    async dados(p) {
-      if (p.sigiloso) throw new ErroSei('SEI_SIGILOSO', 'Processo sigiloso: consulte os dados na interface original.');
-      // PROVISÓRIO (Entrega 1): a leitura pelo sei-nucleo (consultarDaArvore) entra aqui.
-      throw new ErroSei('SEI_ACAO_INDISPONIVEL', 'Os dados do processo ainda não estão disponíveis nesta versão.');
+    async dados(p, sinal) {
+      const sigiloso = () => new ErroSei('SEI_SIGILOSO', 'Processo sigiloso: consulte os dados na interface original.');
+      if (p.sigiloso) throw sigiloso();
+      // A mesma árvore do detalhe (em cache quando o painel já a abriu): nada de abrir o processo de novo.
+      const arv = await arvoreDe(p, sinal);
+      // A lista pode não marcar o sigilo (ex.: processo vindo do histórico): a árvore decide antes de pedir o formulário.
+      if (arv.nivel === 'sigiloso') throw sigiloso();
+      // Um GET no link `procedimento_alterar` (ou `procedimento_consultar`) que a própria árvore oferece. Sem link:
+      // o sei-nucleo rejeita com SEI_ACAO_INDISPONIVEL.
+      const meta = await limitar(() => consultarDaArvore(sei.http, arv, { sinal }));
+      if (meta.nivel === 'sigiloso') throw sigiloso();
+      return dadosDe(meta);
     },
 
     async andamentos(p, sinal) {

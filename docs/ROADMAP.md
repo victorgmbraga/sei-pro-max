@@ -1,7 +1,7 @@
 # SEI Pro Max: roteiro
 
-Estado em 07/12/2026. "Testado" significa coberto por teste automatizado. Num SEI real, nada foi validado ainda (ver
-[COMPATIBILITY](COMPATIBILITY.md)).
+Estado em 07/12/2026. "Testado" significa coberto por teste automatizado. Num SEI real, a leitura foi validada num
+SEI 5.0.4 (ver [COMPATIBILITY](COMPATIBILITY.md)).
 
 ## Fase 0 — diagnóstico e base ✅
 
@@ -22,9 +22,9 @@ Estado em 07/12/2026. "Testado" significa coberto por teste automatizado. Num SE
 - [x] Volta à interface original (botão, atalho, "Abrir no SEI")
 - [x] Demonstração com dados fictícios (`html/area-trabalho-demo.html`)
 - [x] Pacote instalável descompactado (`npm run empacotar`)
-- [x] Testes: 58 de unidade, 8 de ponta a ponta (extensão real no Chromium), no CI a cada push
+- [x] Testes: 58 de unidade, 9 de ponta a ponta (extensão real no Chromium), no CI a cada push
 - [x] Diagnóstico sem dado processual (Configurações → Copiar diagnóstico)
-- [ ] **Validar num SEI 5 real** (lista em [COMPATIBILITY](COMPATIBILITY.md)); em andamento num SEI 5.0.4
+- [ ] **Validar num SEI 5 real** (lista em [COMPATIBILITY](COMPATIBILITY.md)): lista, paginação, árvore, leitor e tramitações validados num SEI 5.0.4; faltam troca de unidade e sessão expirada
 - [ ] Depois do SEI 5: Firefox e SEI 4.x (fora do foco atual)
 
 ## Fase 2 — produtividade
@@ -42,7 +42,8 @@ salvos, atalhos.
 ## Fase 3 — escrita e telas secundárias
 
 Pré-requisito: cada ação de escrita passa a usar o `sei-nucleo` com **confirmação explícita** e as confirmações
-nativas preservadas. Nada de assinatura automatizada.
+nativas preservadas. Nada de assinatura automatizada. O `sei-nucleo` já tem, com testes, anotação, andamento,
+atribuição, acompanhamento especial, marcadores e envio (`dominio/acoesProcesso.ts`, `dominio/tramitacao.ts`).
 
 - [ ] Atribuir, marcadores, anotação, enviar, concluir (com confirmação)
 - [ ] Incluir documento e editar (abrindo o editor nativo)

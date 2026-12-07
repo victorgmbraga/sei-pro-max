@@ -24,6 +24,9 @@ const ROTAS = {
   procedimento_visualizar: 'sei41/arvore_completa.html',
   procedimento_consultar_historico: 'sei41/historico.html',
   protocolo_pesquisa_rapida: 'sei41/trabalhar.html',
+  // Consultar/Alterar Processo (dados do processo): a árvore oferece `procedimento_alterar`; a consulta usa a mesma tela.
+  procedimento_alterar: 'sei41/p_procedimento_alterar.html',
+  procedimento_consultar: 'sei41/p_procedimento_alterar.html',
 };
 const ROTAS_SEI5 = { ...ROTAS, procedimento_controlar: 'sei5/controle_gerados.html' };
 

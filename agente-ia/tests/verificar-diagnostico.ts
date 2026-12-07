@@ -95,7 +95,12 @@ export async function verificarCartaoDeErro(): Promise<void> {
   const doc = new DOMParser().parseFromString("<html><body></body></html>", "text/html") as unknown as Document;
   (globalThis as { document?: Document }).document = doc;
   const copiados: string[] = [];
-  (globalThis as { navigator?: unknown }).navigator = { clipboard: { writeText: async (t: string) => void copiados.push(t) } };
+  // Node 21+: `navigator` global so com getter (atribuir lanca).
+  Object.defineProperty(globalThis, "navigator", {
+    configurable: true,
+    writable: true,
+    value: { clipboard: { writeText: async (t: string) => void copiados.push(t) } },
+  });
   const { cartaoDeErro } = await import("../src/painel/erro-ui");
 
   secao("cartao de erro: os dois botoes");

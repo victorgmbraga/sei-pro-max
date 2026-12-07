@@ -14,14 +14,19 @@ export async function verificarRespostaUi(): Promise<void> {
   (globalThis as { document?: Document }).document = doc;
   const copiados: string[] = [];
   let falhar = false;
-  (globalThis as { navigator?: unknown }).navigator = {
-    clipboard: {
-      writeText: async (t: string) => {
-        if (falhar) throw new Error("sem foco");
-        copiados.push(t);
+  // Node 21+ tem `navigator` global so com getter: atribuir lanca. defineProperty troca em qualquer versao.
+  Object.defineProperty(globalThis, "navigator", {
+    configurable: true,
+    writable: true,
+    value: {
+      clipboard: {
+        writeText: async (t: string) => {
+          if (falhar) throw new Error("sem foco");
+          copiados.push(t);
+        },
       },
     },
-  };
+  });
   const { rodapeDaResposta } = await import("../src/painel/resposta-ui");
 
   secao("resposta: botao de copiar");

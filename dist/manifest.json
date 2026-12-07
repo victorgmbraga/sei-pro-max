@@ -1,5 +1,6 @@
 {
   "manifest_version": 3,
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAyP63SwZ2VQr7ywiixJAsZAfDcbzxf0zilgqED6lLaZMJAGGZmKNVA6wq6bFXeN1k4EDpvOXbaE8tMr6pxsLQA6RMH/POktd6/NLSPSK5/JmCfQFbZZBllBm9unF49D3lcgSelRBd77v1IgWHUJjOFG383XQu/OOSEqey981RfsYu2sbklfzkn3sOVhy23eZtZY26Jls0auKPB/EjZsILsefSlijYENxcSr1ndIYDIVM3jaja5faNyuR0572aUrpd5XeYJ2rcOmZTSI3U4v0NbEz2H/r/qYuhkA7rkgxTpZUMMRt87S+RT5mjCtGggIzcH2Bjx6jmUKWK9Ulxqpn+nQIDAQAB",
   "name": "SEI Pro Lab",
   "short_name": "SEI Pro Lab",
   "description": "Adiciona ao Sistema Eletrônico de Informações (SEI) funções avançadas",

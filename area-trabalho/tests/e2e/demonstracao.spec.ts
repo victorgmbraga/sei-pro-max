@@ -1,5 +1,9 @@
 /** Página de demonstração (dados fictícios), aberta como página da própria extensão. */
-import { expect, test, workspace } from './apoio';
+import { ID_EXTENSAO, expect, test, workspace } from './apoio';
+
+test('ID fixo: o mesmo em qualquer pasta (chave pública no manifesto)', ({ ext }) => {
+  expect(ext.id).toBe(ID_EXTENSAO);
+});
 
 test('demonstração: lista, filtros, painel, paleta, tema e teclado', async ({ ext }) => {
   const p = await ext.contexto.newPage();

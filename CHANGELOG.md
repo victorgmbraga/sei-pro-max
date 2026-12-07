@@ -19,6 +19,9 @@ Mudanças deste fork. O histórico do SEI Pro original está nas releases do ups
 - Copiar sem área de transferência (página sem HTTPS) mostra o aviso de falha em vez de lançar exceção.
 
 ### Adicionado
+- **ID fixo** da extensão (`gamaejbebmlndaipifbmgedlmceoalki`): chave pública no `dist/manifest.json`. Ao atualizar, remova a cópia
+  antiga uma vez e carregue de novo (o ID muda: as
+  preferências do SEI Pro Max e as opções do SEI Pro, guardadas por extensão, voltam ao padrão).
 - **Diagnóstico** em Configurações: "Copiar diagnóstico" e "Ver o texto", com versões, estruturas da tela,
   contagens e códigos das últimas falhas, sem dado processual, nomes, unidade ou endereço do SEI.
 - GitHub Actions (`.github/workflows/sei-pro-max.yml`): a cada push no `main`, tipos, testes de unidade, build (falha se

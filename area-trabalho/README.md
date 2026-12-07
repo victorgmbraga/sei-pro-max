@@ -30,7 +30,10 @@ Pacotes prontos: cada push no `main` gera um release (pré-lançamento) no GitHu
 `sei-pro-max-<versão>-build.<n>.zip`, depois de passar nos testes (`.github/workflows/sei-pro-max.yml`). Baixe,
 descompacte e siga do passo 2.
 
-Para ver sem SEI: abra `chrome-extension://<id>/html/area-trabalho-demo.html` (o id aparece em `brave://extensions`). É a
+A extensão tem **ID fixo**, `gamaejbebmlndaipifbmgedlmceoalki`, o mesmo em qualquer pasta ou computador (vem da chave pública,
+`key`, do `dist/manifest.json`). Preferências e endereços da extensão não mudam ao trocar de pasta.
+
+Para ver sem SEI: abra `chrome-extension://gamaejbebmlndaipifbmgedlmceoalki/html/area-trabalho-demo.html`. É a
 demonstração com 1.200 processos fictícios. Parâmetros: `?n=3000` muda a quantidade; `?rapido` tira a latência simulada.
 
 ## Relatar um problema

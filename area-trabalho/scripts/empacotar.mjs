@@ -47,6 +47,10 @@ if (!m.content_scripts.some((c) => c.js?.includes('js/init_area_trabalho.js'))) 
   console.error('dist/manifest.json não carrega js/init_area_trabalho.js.');
   process.exit(1);
 }
+if (!m.key) {
+  console.error('dist/manifest.json sem "key": o pacote teria um ID diferente a cada pasta.');
+  process.exit(1);
+}
 m.name = 'SEI Pro Max';
 m.short_name = 'SEI Pro Max';
 m.description = 'Área de trabalho moderna para o SEI (experimental), sobre o SEI Pro. AGPL-3.0.';

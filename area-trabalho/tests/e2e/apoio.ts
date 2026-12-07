@@ -7,6 +7,8 @@ import { PORTA } from '../../playwright.config';
 /** Pasta da extensão a testar: ../dist (padrão) ou o pacote (SEI_PRO_MAX_EXTENSAO=build/sei-pro-max-extensao). */
 export const DIST = resolve(import.meta.dirname, '../..', process.env.SEI_PRO_MAX_EXTENSAO ?? '../dist');
 export const HOST = 'sei.exemplo.gov.br';
+/** ID fixo da extensão: vem da chave pública (`key`) do dist/manifest.json. */
+export const ID_EXTENSAO = 'gamaejbebmlndaipifbmgedlmceoalki';
 export const CONTROLE_SEI5 = `http://${HOST}:${PORTA}/sei5/sei/controlador.php?acao=procedimento_controlar&infra_sistema=100000100&infra_unidade_atual=110000001&infra_hash=0`;
 export const CONTROLE = `http://${HOST}:${PORTA}/sei/controlador.php?acao=procedimento_controlar&infra_sistema=100000100&infra_unidade_atual=110000001&infra_hash=0`;
 

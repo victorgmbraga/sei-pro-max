@@ -200,6 +200,8 @@ interface Opcoes {
   semContentLength?: boolean;
   /** ms depois do 1o pedaco em que o cliente derruba a conexao */
   abortarApos?: number;
+  /** Derruba a conexao quando a promessa resolver (depois do 1o pedaco), em vez de por tempo. */
+  abortarQuando?: Promise<unknown>;
 }
 function legitimos(): Record<string, string> {
   return {
@@ -232,12 +234,12 @@ function pedir(caminho: string, op: Opcoes = {}): Promise<Resposta> {
         res.on("data", (c: Buffer) => {
           if (!primeiro) {
             primeiro = Date.now();
-            if (op.abortarApos !== undefined) {
-              setTimeout(() => {
-                req.destroy();
-                fim();
-              }, op.abortarApos);
-            }
+            const derrubar = () => {
+              req.destroy();
+              fim();
+            };
+            if (op.abortarQuando) void op.abortarQuando.then(derrubar);
+            else if (op.abortarApos !== undefined) setTimeout(derrubar, op.abortarApos);
           }
           partes.push(c);
         });
@@ -245,7 +247,7 @@ function pedir(caminho: string, op: Opcoes = {}): Promise<Resposta> {
         res.on("error", () => {});
       },
     );
-    req.on("error", (e) => (op.abortarApos !== undefined ? undefined : falha(e)));
+    req.on("error", (e) => (op.abortarApos !== undefined || op.abortarQuando ? undefined : falha(e)));
     if (op.corpo !== undefined) req.write(op.corpo);
     req.end();
   });
@@ -495,14 +497,24 @@ async function testes() {
   configurar(cfgPadrao());
   limparEstado("uso.log");
   modo = "longo";
-  const r1 = pedir("ia.php/chat/completions", { corpo: corpoChat(), abortarApos: 1200 });
-  const r2 = pedir("ia.php/chat/completions", { corpo: corpoChat(), abortarApos: 1200 });
+  // As duas seguram a vaga ate a 3a ser conferida: com prazo fixo, uma maquina lenta soltava as vagas antes da 3a
+  // chegar ao PHP e o 429 virava 200 (falha intermitente).
+  let soltarAsDuas: () => void = () => {};
+  const asDuasSaem = new Promise<void>((r) => {
+    soltarAsDuas = r;
+  });
+  // Uma de cada vez: cada processo do `php -S` atende uma conexao por vez, e um ocioso pode aceitar as duas antes de
+  // comecar a primeira (a 2a ficaria na fila). Com a 1a ja no provedor, o processo dela esta ocupado e nao aceita mais.
+  const r1 = pedir("ia.php/chat/completions", { corpo: corpoChat(), abortarQuando: asDuasSaem });
+  await esperar(() => recebidos.length === 1, 5000, "a 1a chamada no provedor");
+  const r2 = pedir("ia.php/chat/completions", { corpo: corpoChat(), abortarQuando: asDuasSaem });
   await esperar(() => recebidos.length === 2, 5000, "duas chamadas no provedor");
   r = await pedir("ia.php/chat/completions", { corpo: corpoChat() });
   assert.equal(r.status, 429, `3a simultanea: ${r.status} ${r.corpo}`);
   assert.equal(r.cabecalhos["retry-after"], "5");
   assert.equal(json(r).error.codigo, "lotado");
   assert.equal(recebidos.length, 2, "429: o provedor nao recebeu a 3a");
+  soltarAsDuas();
   const [a1, a2] = await Promise.all([r1, r2]);
   assert.equal(a1.status, 200);
   assert.equal(a2.status, 200);

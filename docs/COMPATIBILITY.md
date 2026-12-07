@@ -11,7 +11,7 @@ Configurações marca versões anteriores ao SEI 5 como "não suportada".
 
 | Versão | Situação | Evidência |
 |---|---|---|
-| SEI 5.0 (**foco**) | **Parcial**: o Controle de Processos real anonimizado é listado, alternado e sondado pelo diagnóstico (e2e). A captura do upstream é reduzida: as linhas **não trazem o tooltip** com tipo e especificação, então a leitura desses campos no SEI 5 **não está provada**. **Não há captura real de árvore do SEI 5**: painel, documentos e tramitações **precisam de SEI real**. Em uso pelo mantenedor num SEI 5.0.4 desde 07/12/2026. | e2e "SEI 5 (tela real anonimizada do Controle)" e "diagnóstico (SEI 5)"; `tests/unit/diagnostico.test.ts` |
+| SEI 5.0 (**foco**) | **Parcial**, com validação num SEI 5.0.4 real (ver abaixo): o Controle de Processos real anonimizado é listado, alternado e sondado pelo diagnóstico (e2e). A captura do upstream é reduzida: as linhas **não trazem o tooltip** com tipo e especificação, então a leitura desses campos no SEI 5 **não está provada**. **Não há captura real de árvore do SEI 5**: painel, documentos e tramitações **precisam de SEI real**. Em uso pelo mantenedor num SEI 5.0.4 desde 07/12/2026. | e2e "SEI 5 (tela real anonimizada do Controle)" e "diagnóstico (SEI 5)"; `tests/unit/diagnostico.test.ts` |
 | SEI 4.1 | Fora do foco atual. **Testado** com telas reais anonimizadas: Controle de Processos, árvore completa, árvore com relacionados, histórico e "trabalhar". | `tests/unit/adaptadores.test.ts`; `tests/e2e/extensao.spec.ts` |
 | SEI 4.0 | Fora do foco atual. A leitura da caixa é a da `grade-controle`, que trata o 4.0. | — |
 | SEI 3.x | Fora do escopo. | — |
@@ -31,6 +31,22 @@ e do SEI, as estruturas da tela que os leitores procuram (presente ou não), con
 documentos por formato) e os códigos das últimas falhas. Não leva número de processo ou documento, nomes, unidade nem
 o endereço do SEI (`tests/unit/diagnostico.test.ts` e o e2e "diagnóstico" conferem). É o primeiro passo para
 investigar um problema num SEI real sem expor dado processual.
+
+## Validado num SEI real
+
+**SEI 5.0.4, Brave 158 no Windows (07/12/2026)**, pelo diagnóstico, sem nenhum dado processual:
+
+- Versão e navegador reconhecidos; estruturas da tela do Controle presentes; links do menu (controle, pesquisa, blocos
+  de assinatura, acompanhamento) encontrados.
+- **Caixa com paginação**: 207 de 207 processos (125 recebidos em duas páginas, 82 gerados), carga completa, sem falha.
+- **Campos da linha no SEI 5**: tipo em todos, especificação, marcadores, anotação, prazo, atribuição e "documento
+  novo" lidos (o que a captura reduzida do upstream não provava).
+- **Árvore no SEI 5**: 2 processos abertos no painel, 277 documentos (interno, PDF, e-mail, planilha), com pastas,
+  externos, assinados, cancelado e relacionados; leitor escolheu quadro sem scripts, leitor de PDF ou "indisponível"
+  conforme o formato.
+
+Falta conferir nesse SEI: tramitações, se os documentos HTML aparecem certos sem scripts, a volta da sessão à página
+1 do Controle depois da carga, troca de unidade e sessão expirada.
 
 ## O que precisa de validação num SEI real
 

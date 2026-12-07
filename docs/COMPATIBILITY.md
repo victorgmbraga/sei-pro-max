@@ -48,8 +48,11 @@ investigar um problema num SEI real sem expor dado processual.
 Confirmado em seguida pelo mantenedor no mesmo SEI: documentos internos e e-mails aparecem certos no quadro sem
 scripts; a aba Tramitações funciona; o Controle nativo continua na página 1 depois da carga.
 
-Falta conferir nesse SEI: dados do processo (a tela Consultar/Alterar Processo do SEI 5; o diagnóstico tem a linha
-"Dados do processo"), pastas num processo pequeno (o diagnóstico agora mostra documentos e pastas por processo
+Build 6, no mesmo SEI: **dados do processo lidos** da tela Consultar/Alterar Processo do SEI 5 (assuntos, autuação,
+editável; sem falha); tramitações com 200 andamentos (o limite); processo de 173 documentos em 9 pastas.
+
+Falta conferir nesse SEI: interessados nos dados do processo (vieram vazios no único processo testado), pastas num
+processo pequeno (o diagnóstico agora mostra documentos e pastas por processo
 aberto), troca de unidade e sessão expirada.
 
 ## O que precisa de validação num SEI real

@@ -147,6 +147,8 @@ function Workspace({ ws }: { ws: Workspace }) {
       return;
     }
     if (mod || e.altKey || ehCampoDeTexto(e.target) || st.paletaAberta || st.ajudaAberta) return;
+    // Na tela cheia a lista está escondida (inert): as teclas dela não agem às cegas.
+    if (st.aberto && st.leitorMaximizado && /^[jkox/123]$/.test(e.key)) return;
     const linhas = consulta.linhas;
     switch (e.key) {
       case '/': {

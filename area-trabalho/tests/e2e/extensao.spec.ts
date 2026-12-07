@@ -166,3 +166,44 @@ test('diagnóstico (SEI 5): copia só estrutura e contagens, sem endereço, unid
     expect(copiado, `vazou: ${proibido}`).not.toContain(proibido);
   }
 });
+
+test('dados do processo e tela cheia no SEI falso: uma leitura do formulário, só por ação do usuário', async ({ ext }) => {
+  const p = await ext.contexto.newPage();
+  await p.goto(CONTROLE);
+  const ws = workspace(p);
+  const formularios: string[] = [];
+  p.on('request', (r) => {
+    if (/acao=procedimento_(alterar|consultar)(&|$)/.test(r.url())) formularios.push(r.url());
+  });
+  await ws.getByRole('row').filter({ hasText: '012.00000178/2025-23' }).click();
+  const painel = ws.getByRole('complementary', { name: /^Processo / });
+  await expect(painel.getByRole('list', { name: 'Documentos do processo' }).locator('.sm-doc').first()).toBeVisible();
+  // Abrir o processo não lê o formulário: só a aba Detalhes (ou a tela cheia) o pede.
+  await p.waitForTimeout(300);
+  expect(formularios).toEqual([]);
+
+  await painel.getByRole('tab', { name: /Detalhes/ }).click();
+  const dados = painel.getByRole('region', { name: 'Dados do processo' });
+  // Tela real anonimizada (SEI 4.1) de Consultar/Alterar Processo, servida pelo SEI falso.
+  await expect(dados.getByText('Cliente 1')).toBeVisible();
+  await expect(dados.getByText('10/07/2025')).toBeVisible();
+  await expect(dados.getByRole('list', { name: 'Assuntos' }).getByRole('listitem').first()).toHaveText(/^004\.01\.05\.002 - /);
+  expect(formularios).toHaveLength(1);
+  expect(new URL(formularios[0]!).searchParams.get('infra_hash'), 'link assinado entregue pelo SEI, nunca montado').toBeTruthy();
+
+  // Tela cheia reaproveita o que já foi lido (cache): nenhuma leitura nova do formulário.
+  await ws.locator('.sm-lista').focus();
+  await p.keyboard.press('f');
+  const cheia = ws.getByRole('complementary', { name: /em tela cheia$/ });
+  await expect(cheia).toBeVisible();
+  await expect(cheia.getByRole('complementary', { name: 'Dados do processo' }).getByText('Cliente 1')).toBeVisible();
+  // Fechar o documento não sai da tela cheia.
+  await cheia.getByRole('list', { name: 'Documentos do processo' }).locator('.sm-doc:not(.cancelado)').first().click();
+  await cheia.getByRole('button', { name: 'Fechar documento' }).click();
+  await expect(cheia.getByText('Nenhum documento aberto')).toBeVisible();
+  // Teclas da lista não agem às cegas com a lista escondida.
+  await p.keyboard.press('j');
+  await p.keyboard.press('Escape');
+  await expect(cheia).toHaveCount(0);
+  expect(formularios).toHaveLength(1);
+});

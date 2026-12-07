@@ -58,6 +58,10 @@ Padrões de tela (em `ui/workspace/`):
 - Idioma `pt-BR` em todo texto; números e datas no formato brasileiro.
 - Larguras das colunas: a navegação vai de 180 a 340 px e o painel de 340 a 1.100 px, ambos redimensionáveis e guardados nas preferências.
 - A tabela tira colunas por prioridade quando falta espaço (`ui/colunas.ts`).
+- Tela cheia do processo: o painel cobre navegação e lista (que ficam `inert`). Três colunas: árvore e tramitações
+  (240–300 px), leitor e dados do processo (280–340 px); abaixo de 1.100 px os dados viram gaveta sobre o leitor e
+  abaixo de 760 px a árvore fica acima do leitor. Ao entrar pelo teclado o foco vai ao título; ao sair, volta para onde
+  estava.
 
 ## Pendências
 

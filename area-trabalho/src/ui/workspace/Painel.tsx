@@ -215,7 +215,19 @@ function Leitor({ idProcesso, documentos, idDoc, fechavel = true }: { idProcesso
             <I n="externo" t={14} />
           </a>
         )}
-        {fechavel && <BotaoIcone icone="fechar" rotulo="Fechar documento" pequeno onClick={() => ws.abrirDocumento(idProcesso, null)} />}
+        {fechavel && (
+          <BotaoIcone
+            icone="fechar"
+            rotulo="Fechar documento"
+            pequeno
+            onClick={(e) => {
+              // O botão some junto com o leitor: o foco volta ao documento na lista, para o teclado continuar no workspace.
+              const raiz = (e.currentTarget as HTMLElement).getRootNode() as ShadowRoot | Document;
+              ws.abrirDocumento(idProcesso, null);
+              requestAnimationFrame(() => raiz.querySelector<HTMLElement>(`.sm-doc[data-doc="${CSS.escape(d.id)}"]`)?.focus());
+            }}
+          />
+        )}
       </div>
       <Quadro conteudo={conteudo} titulo={d.titulo} />
     </section>
@@ -238,7 +250,7 @@ function ListaDocumentos({ p, docs, idDoc, cheia }: { p: Processo; docs: Documen
     }
     itens.push(
       <li key={d.id}>
-        <button type="button" class={`sm-doc${d.cancelado ? ' cancelado' : ''}`} aria-current={idDoc === d.id ? 'true' : undefined} onClick={() => ws.abrirDocumento(p.id, d.id)}>
+        <button type="button" class={`sm-doc${d.cancelado ? ' cancelado' : ''}`} data-doc={d.id} aria-current={idDoc === d.id ? 'true' : undefined} onClick={() => ws.abrirDocumento(p.id, d.id)}>
           <span class="tipo-doc">
             <I n={iconeDoDocumento(d)} t={15} />
           </span>
@@ -618,7 +630,7 @@ function TelaCheia({ p, r, dadosVisiveis }: { p: Processo; r?: Remoto<DetalhePro
 
   let leitor;
   if (p.sigiloso) leitor = null;
-  else if (s.idDoc && docs?.some((d) => d.id === s.idDoc)) leitor = <Leitor idProcesso={p.id} documentos={docs} idDoc={s.idDoc} fechavel={false} />;
+  else if (s.idDoc && docs?.some((d) => d.id === s.idDoc)) leitor = <Leitor idProcesso={p.id} documentos={docs} idDoc={s.idDoc} />;
   else
     leitor = (
       <Vazio

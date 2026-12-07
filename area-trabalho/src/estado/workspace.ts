@@ -499,7 +499,8 @@ export function criarWorkspace(fonte: FonteDados, armazem: ArmazemPreferencias, 
     carregarDados,
 
     abrirDocumento(idProcesso, idDocumento) {
-      store.set({ documento: { ...store.get().documento, [idProcesso]: idDocumento }, ...(idDocumento ? {} : { leitorMaximizado: false }) });
+      // Fechar o documento não sai da tela cheia: ela mostra "Nenhum documento aberto".
+      store.set({ documento: { ...store.get().documento, [idProcesso]: idDocumento } });
     },
 
     documentoVizinho(delta) {

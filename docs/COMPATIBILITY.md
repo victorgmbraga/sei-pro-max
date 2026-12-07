@@ -48,7 +48,8 @@ investigar um problema num SEI real sem expor dado processual.
 Confirmado em seguida pelo mantenedor no mesmo SEI: documentos internos e e-mails aparecem certos no quadro sem
 scripts; a aba Tramitações funciona; o Controle nativo continua na página 1 depois da carga.
 
-Falta conferir nesse SEI: pastas num processo pequeno (o diagnóstico agora mostra documentos e pastas por processo
+Falta conferir nesse SEI: dados do processo (a tela Consultar/Alterar Processo do SEI 5; o diagnóstico tem a linha
+"Dados do processo"), pastas num processo pequeno (o diagnóstico agora mostra documentos e pastas por processo
 aberto), troca de unidade e sessão expirada.
 
 ## O que precisa de validação num SEI real
@@ -83,8 +84,10 @@ aberto), troca de unidade e sessão expirada.
 | Pesquisa | Localiza processo ou documento pelo número (pesquisa rápida do SEI). A pesquisa avançada abre a tela nativa. |
 | Busca instantânea com operadores, filtros rápidos, facetas e filtros salvos | Testado |
 | Tabela, lista compacta e quadro (Kanban só leitura), agrupamento e ordenação | Testado |
-| Painel: documentos, leitor, tramitações, detalhes, relacionados, abas internas | Testado no SEI 4.1 (SEI falso) e na demonstração |
+| Painel: documentos, leitor, tramitações, detalhes, relacionados, abas internas | Testado no SEI 4.1 (SEI falso) e na demonstração; validado num SEI 5.0.4 real |
+| Dados do processo (Consultar/Alterar Processo: tipo, especificação, assuntos, interessados, observações, nível, autuação) | Testado com a tela real anonimizada do SEI 4.1 (unidade e SEI falso) e na demonstração. **Tela do SEI 5 não capturada: precisa de SEI real.** |
+| Tela cheia do processo (árvore, leitor e dados; botão, `F`, paleta, Esc) | Testado (demonstração e SEI falso) |
 | Temas claro, escuro e automático; densidade | Testado (demonstração) |
-| Teclado: Ctrl+K, /, j/k, Enter, x, 1/2/3, [ ], ?, Esc, Alt+Shift+M | Testado em parte (e2e cobre Ctrl+K, j, Enter, Alt+Shift+M) |
+| Teclado: Ctrl+K, /, j/k, Enter, x, 1/2/3, [ ], f, ?, Esc, Alt+Shift+M | Testado em parte (e2e cobre Ctrl+K, j, Enter, f, Esc, Alt+Shift+M) |
 | Escritas (assinar, enviar, editar, atribuir, marcar) | **Não existem** no SEI Pro Max nesta fase: "Abrir no SEI" |
 | Tela estreita (< 760 px) | Navegação só com ícones; o painel sobrepõe a lista abaixo de 1.100 px |

@@ -104,6 +104,7 @@ Tokens e componentes: [docs/DESIGN_SYSTEM.md](../docs/DESIGN_SYSTEM.md). Próxim
 | Shift+↓/↑, Ctrl+A | Seleção em intervalo / tudo |
 | 1 / 2 / 3 | Tabela / lista / quadro |
 | [ / ] | Documento anterior / seguinte no leitor |
+| f | Tela cheia do processo (entra e sai; Esc também sai) |
 | Esc | Fecha paleta, leitor, painel |
 | ? | Atalhos |
 

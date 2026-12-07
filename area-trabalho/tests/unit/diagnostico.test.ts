@@ -38,6 +38,8 @@ describe('diagnóstico', () => {
     const sigiloso = s0.processos.find((p) => p.sigiloso)!;
     for (const p of [...comuns, sigiloso]) ws.abrir(p.id);
     ws.carregarAndamentos(comuns[0]!.id);
+    for (const p of comuns) ws.carregarDados(p.id);
+    await ate(() => comuns.every((p) => ws.store.get().dados[p.id]?.estado === 'pronto'));
     await ate(() => [...comuns, sigiloso].every((p) => ['pronto', 'erro'].includes(ws.store.get().detalhes[p.id]?.estado ?? '')));
     await ate(() => ws.store.get().andamentos[comuns[0]!.id]?.estado === 'pronto');
     // Uma falha cuja mensagem cita o processo: só o código pode sair.
@@ -56,6 +58,7 @@ describe('diagnóstico', () => {
       docs.map((d) => d.numero),
       docs.map((d) => d.titulo),
       ands.map((a) => a.descricao),
+      Object.values(s.dados).flatMap((d) => [...(d.dados?.assuntos ?? []), ...(d.dados?.interessados ?? []), d.dados?.observacoes, d.dados?.hipotese, d.dados?.autuacao, ...(d.dados?.observacoesOutras ?? []).flatMap((o) => [o.unidade, o.observacao])]),
       [s.contexto.host, s.contexto.unidade.sigla, s.contexto.unidade.nome, s.contexto.usuario.login, s.contexto.usuario.nome],
     )) {
       expect(texto, `vazou: ${t}`).not.toContain(t);
@@ -64,6 +67,7 @@ describe('diagnóstico', () => {
     expect(texto).toContain('Brave 142');
     expect(texto).toMatch(/Detalhe: .*pronto 3/);
     expect(texto).toMatch(/erro SEI_SIGILOSO 1/);
+    expect(texto).toMatch(/Dados do processo: pronto 3/);
     expect(texto).toMatch(/Por processo aberto: 1\) \d+ doc\., \d+ pastas; 2\) /);
     expect(texto).toMatch(/\+\d\d:\d\d carga: SEI_EXCECAO/);
     expect(texto).not.toContain('Erro no processo');

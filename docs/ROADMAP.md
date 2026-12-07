@@ -27,6 +27,18 @@ SEI 5.0.4 (ver [COMPATIBILITY](COMPATIBILITY.md)).
 - [ ] **Validar num SEI 5 real** (lista em [COMPATIBILITY](COMPATIBILITY.md)): lista, paginação, árvore, leitor e tramitações validados num SEI 5.0.4; faltam troca de unidade e sessão expirada
 - [ ] Depois do SEI 5: Firefox e SEI 4.x (fora do foco atual)
 
+## Entrega 1 (07/12/2026) — processo em detalhes, só leitura ✅
+
+- [x] Dados do processo (Consultar/Alterar Processo) na aba Detalhes e na tela cheia
+- [x] Tela cheia do processo: árvore, leitor grande e dados; botão, atalho `f`, paleta, Esc
+- [ ] Validar a tela Consultar/Alterar Processo do SEI 5 num SEI real
+
+## Entrega 2 — ações do processo (escrita, com confirmação)
+
+- [ ] Contrato das ações e diálogo de confirmação "antes → depois" (prévia do `sei-nucleo` com `aplicar: false`)
+- [ ] Atribuir, marcadores, anotação, acompanhamento especial, andamento, enviar, concluir/reabrir
+- [ ] Incluir documento pelo fluxo nativo do SEI (escolher tipo e editor)
+
 ## Fase 2 — produtividade
 
 Feito antecipadamente (leitura): quadro Kanban (só leitura), abas internas, paleta de comandos, visão geral, filtros

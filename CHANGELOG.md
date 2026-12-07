@@ -19,6 +19,13 @@ Mudanças deste fork. O histórico do SEI Pro original está nas releases do ups
 - Copiar sem área de transferência (página sem HTTPS) mostra o aviso de falha em vez de lançar exceção.
 
 ### Adicionado
+- **Dados do processo** (tela Consultar/Alterar Processo do SEI: tipo, especificação, assuntos, interessados,
+  observações desta e de outras unidades, nível, hipótese, autuação) na aba Detalhes, lidos só quando a aba ou a tela
+  cheia são exibidas. Sigiloso não é lido.
+- **Tela cheia do processo**: árvore e tramitações, leitor grande e dados do processo lado a lado (gaveta abaixo de
+  1.100 px). Botão no cabeçalho do painel, tecla `f`, paleta de comandos; Esc sai. Fechar o documento não sai da tela
+  cheia, e o foco volta ao documento na lista.
+- Diagnóstico com a linha "Dados do processo" (estados e contagens).
 - **ID fixo** da extensão (`gamaejbebmlndaipifbmgedlmceoalki`): chave pública no `dist/manifest.json`. Ao atualizar, remova a cópia
   antiga uma vez e carregue de novo (o ID muda: as
   preferências do SEI Pro Max e as opções do SEI Pro, guardadas por extensão, voltam ao padrão).

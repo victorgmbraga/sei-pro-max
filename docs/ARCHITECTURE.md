@@ -102,7 +102,10 @@ A interface só conhece o contrato `FonteDados` (`src/adaptadores/fonte.ts`). H�
    automaticamente".
 2. Ao ativar fora do Controle de Processos, navega para o link do menu do próprio SEI (nunca monta link). No Controle,
    monta o Shadow DOM, cria a fonte e o workspace e carrega a caixa progressivamente.
-3. Abrir um processo: aba interna (até 8). Detalhe e tramitações sob demanda, no máximo 2 leituras simultâneas no SEI.
+3. Abrir um processo: aba interna (até 8). Detalhe, tramitações e dados do processo sob demanda, no máximo 2 leituras
+   simultâneas no SEI. Os dados (Consultar/Alterar Processo) são um GET do link que a árvore já aberta oferece, só ao
+   exibir a aba Detalhes ou a tela cheia; sigiloso é recusado antes de qualquer requisição (pela lista, pela árvore e
+   pelo formulário).
    Abrir a árvore registra a visualização no SEI, como na interface original. Por isso só acontece por ação do usuário.
 4. "Abrir no SEI" / "Interface original": esconde o workspace e, quando há link, navega para ele na mesma aba. Sem
    link (a pessoa escolheu a interface original), a escolha fica lembrada até ela reabrir o workspace.

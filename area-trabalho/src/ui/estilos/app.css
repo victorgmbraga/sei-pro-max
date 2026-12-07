@@ -112,7 +112,8 @@
 @keyframes sm-vai { 0% { transform: translateX(-100%); } 100% { transform: translateX(400%); } }
 
 /* ---------- Corpo em tres colunas ---------- */
-.sm-corpo { flex: 1; display: flex; min-height: 0; }
+.sm-corpo { flex: 1; display: flex; min-height: 0; position: relative; }
+.sm-corpo-lista { display: contents; }
 .sm-divisor { flex: none; width: 5px; margin: 0 -2px; z-index: 2; cursor: col-resize; position: relative; background: transparent; border: 0; padding: 0; }
 .sm-divisor::after { content: ""; position: absolute; top: 0; bottom: 0; left: 2px; width: 1px; background: var(--sm-borda); transition: background var(--sm-transicao), width var(--sm-transicao); }
 .sm-divisor:hover::after, .sm-divisor:focus-visible::after, .sm-divisor[data-arrastando]::after { background: var(--sm-acento); width: 2px; left: 1.5px; }
@@ -206,7 +207,7 @@
 
 /* Painel do processo */
 .sm-painel { flex: none; display: flex; flex-direction: column; min-height: 0; background: var(--sm-superficie); min-width: 0; }
-.sm-painel.maximizado { position: absolute; inset: var(--sm-barra-topo) 0 0 0; z-index: 10; width: auto !important; }
+.sm-painel.tela-cheia { position: absolute; inset: 0; z-index: 10; width: auto !important; }
 .sm-abas-proc { flex: none; display: flex; align-items: stretch; gap: 1px; height: 34px; padding: 0 var(--sm-e-3); background: var(--sm-superficie-2); border-bottom: 1px solid var(--sm-borda); overflow-x: auto; scrollbar-width: thin; }
 .sm-aba-proc { display: flex; align-items: center; gap: var(--sm-e-2); max-width: 190px; padding: 0 var(--sm-e-2) 0 var(--sm-e-4); border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--sm-texto-suave); cursor: pointer; font-family: var(--sm-fonte-mono); font-size: 11.5px; white-space: nowrap; }
 .sm-aba-proc:hover { color: var(--sm-texto); }
@@ -216,6 +217,8 @@
 .sm-painel-cab { flex: none; padding: var(--sm-e-5) var(--sm-e-6) var(--sm-e-4); display: flex; flex-direction: column; gap: var(--sm-e-3); border-bottom: 1px solid var(--sm-borda); }
 .sm-painel-cab .sobre { font-size: 10.5px; font-weight: var(--sm-peso-forte); letter-spacing: 0.06em; text-transform: uppercase; color: var(--sm-texto-fraco); display: flex; align-items: center; gap: var(--sm-e-3); }
 .sm-painel-cab h2 { margin: 0; font-size: var(--sm-texto-lg); font-weight: var(--sm-peso-forte); line-height: 1.3; }
+.sm-painel-cab h2:focus { outline: none; }
+.sm-painel-cab h2:focus-visible { outline: 2px solid var(--sm-foco); outline-offset: 2px; }
 .sm-painel-cab .tipo { color: var(--sm-texto-suave); font-size: var(--sm-texto-sm); }
 .sm-painel-cab .selos { display: flex; flex-wrap: wrap; gap: var(--sm-e-2); }
 .sm-painel-cab .acoes { display: flex; gap: var(--sm-e-3); flex-wrap: wrap; align-items: center; }
@@ -240,6 +243,7 @@
 .sm-leitor { flex: 1; min-height: 0; display: flex; flex-direction: column; border-top: 1px solid var(--sm-borda); background: var(--sm-superficie-2); }
 .sm-leitor-cab { flex: none; display: flex; align-items: center; gap: var(--sm-e-3); padding: var(--sm-e-3) var(--sm-e-4) var(--sm-e-3) var(--sm-e-5); border-bottom: 1px solid var(--sm-borda); background: var(--sm-superficie); }
 .sm-leitor-cab .tit { flex: 1; min-width: 0; font-weight: var(--sm-peso-medio); }
+.sm-posicao-doc { font-size: var(--sm-texto-xs); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .sm-leitor iframe { flex: 1; width: 100%; border: 0; background: #ffffff; min-height: 0; }
 .sm-leitor .sm-vazio { flex: 1; }
 .sm-docs-recolhidos .sm-docs { max-height: 34%; overflow-y: auto; flex: none; }
@@ -255,8 +259,37 @@
 .sm-ficha-tecnica dd { margin: 0; min-width: 0; overflow-wrap: anywhere; display: flex; flex-wrap: wrap; gap: var(--sm-e-2); align-items: center; }
 .sm-secao { padding: var(--sm-e-5) var(--sm-e-6); border-top: 1px solid var(--sm-borda); }
 .sm-secao h3 { margin: 0 0 var(--sm-e-4); font-size: var(--sm-texto-sm); font-weight: var(--sm-peso-forte); color: var(--sm-texto-suave); text-transform: uppercase; letter-spacing: 0.05em; }
+.sm-ficha-secao { padding: 0; }
+/* Dados do processo (Consultar/Alterar Processo, só leitura) */
+.sm-dados { padding: var(--sm-e-5) var(--sm-e-6); display: flex; flex-direction: column; gap: var(--sm-e-4); }
+.sm-dados h3, .sm-dados h4 { margin: 0; font-size: var(--sm-texto-sm); font-weight: var(--sm-peso-forte); color: var(--sm-texto-suave); text-transform: uppercase; letter-spacing: 0.05em; }
+.sm-dados h4 { font-size: var(--sm-texto-xs); margin-bottom: var(--sm-e-2); }
+.sm-dados .sm-ficha-tecnica { padding: 0; }
+.sm-lista-dados { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sm-e-2); min-width: 0; }
+.sm-ficha-tecnica dd > .sm-lista-dados { width: 100%; }
+.sm-ficha-tecnica dd > .sm-lista-dados li { position: relative; padding-left: var(--sm-e-5); }
+.sm-ficha-tecnica dd > .sm-lista-dados li::before { content: ""; position: absolute; left: 2px; top: 0.6em; width: 4px; height: 4px; border-radius: 50%; background: var(--sm-texto-fraco); }
+.sm-observacoes { display: flex; flex-direction: column; gap: var(--sm-e-5); padding-top: var(--sm-e-4); border-top: 1px dashed var(--sm-borda); }
+.sm-observacao { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.sm-observacoes .sm-lista-dados li { overflow-wrap: anywhere; }
+.sm-nota { margin: 0; font-size: var(--sm-texto-xs); }
 .sm-anotacao { white-space: pre-wrap; padding: var(--sm-e-4) var(--sm-e-5); border-radius: var(--sm-raio-md); background: var(--sm-aviso-suave); color: var(--sm-texto); border: 1px solid transparent; }
 .sm-anotacao.prioridade { border-color: var(--sm-aviso); }
+
+/* Tela cheia do processo: arvore | leitor | dados */
+.sm-painel.tela-cheia .sm-painel-cab { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--sm-e-6); row-gap: var(--sm-e-2); padding: var(--sm-e-4) var(--sm-e-6); }
+.sm-painel.tela-cheia .sm-painel-cab .sobre { grid-column: 1 / -1; }
+.sm-painel.tela-cheia .sm-painel-cab > :not(.sobre):not(.acoes) { grid-column: 1; }
+.sm-painel.tela-cheia .sm-painel-cab .acoes { grid-column: 2; grid-row: 2 / span 3; align-self: center; }
+.sm-tc { flex: 1; min-height: 0; position: relative; display: grid; grid-template-columns: minmax(240px, 300px) minmax(0, 1fr); }
+.sm-tc.com-dados { grid-template-columns: minmax(240px, 300px) minmax(0, 1fr) minmax(280px, 340px); }
+.sm-tc-arvore { display: flex; flex-direction: column; min-height: 0; min-width: 0; border-right: 1px solid var(--sm-borda); background: var(--sm-superficie); }
+.sm-tc-arvore .sm-abas { padding: 0 var(--sm-e-3); }
+.sm-tc-leitor { display: flex; flex-direction: column; min-height: 0; min-width: 0; background: var(--sm-superficie-2); }
+.sm-tc-leitor .sm-leitor { border-top: 0; }
+.sm-tc-leitor > .sm-vazio { flex: 1; }
+.sm-tc-dados { display: flex; flex-direction: column; min-height: 0; min-width: 0; border-left: 1px solid var(--sm-borda); background: var(--sm-superficie); }
+.sm-tc-dados .sm-ficha-tecnica { grid-template-columns: minmax(96px, 36%) 1fr; }
 
 /* Painel (Visao geral) */
 .sm-dash { flex: 1; overflow-y: auto; padding: var(--sm-e-6); display: flex; flex-direction: column; gap: var(--sm-e-6); }
@@ -332,7 +365,16 @@
 .sm-aviso.erro { background: var(--sm-perigo); color: #fff; }
 
 @media (max-width: 1100px) {
-  .sm-painel:not(.maximizado) { position: absolute; top: var(--sm-barra-topo); right: 0; bottom: 0; z-index: 9; box-shadow: var(--sm-sombra-3); max-width: 92vw; }
+  .sm-painel:not(.tela-cheia) { position: absolute; top: 0; right: 0; bottom: 0; z-index: 9; box-shadow: var(--sm-sombra-3); max-width: 92vw; }
+  /* Tela cheia estreita: os dados viram gaveta sobre o leitor (botão "Dados do processo"). */
+  .sm-tc.com-dados { grid-template-columns: minmax(200px, 260px) minmax(0, 1fr); }
+  .sm-tc-dados { position: absolute; top: 0; right: 0; bottom: 0; width: min(360px, 88%); z-index: 2; box-shadow: var(--sm-sombra-3); }
+  .sm-painel.tela-cheia .sm-painel-cab { grid-template-columns: minmax(0, 1fr); }
+  .sm-painel.tela-cheia .sm-painel-cab .acoes { grid-column: 1; grid-row: auto; }
+}
+@media (max-width: 760px) {
+  .sm-tc, .sm-tc.com-dados { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(140px, 34%) minmax(0, 1fr); }
+  .sm-tc-arvore { border-right: 0; border-bottom: 1px solid var(--sm-borda); }
 }
 @media (max-width: 760px) {
   /* Tela estreita: a navegação fica só com ícones (como "Recolher"), sem sumir. */

@@ -2,7 +2,7 @@
  * Dados FICTÍCIOS para a demonstração e os testes de interface. Nada aqui veio de um SEI real: órgão "00001",
  * unidades e pessoas inventadas, textos genéricos. Geração determinística (mesma semente = mesmos dados).
  */
-import type { AndamentoProcesso, DetalheProcesso, DocumentoProcesso } from '../../dominio/detalhe';
+import type { AndamentoProcesso, DadosProcesso, DetalheProcesso, DocumentoProcesso } from '../../dominio/detalhe';
 import type { MarcadorLinha, Processo } from '../../dominio/processos';
 
 /** PRNG pequeno e determinístico (mulberry32). */
@@ -247,6 +247,78 @@ export function gerarDemo(quantidade = 1200, hoje = new Date(), semente = 202612
     andamentos.set(id, lista);
   }
   return { processos, detalhes, andamentos };
+}
+
+/** Assuntos por categoria do tipo (rótulos genéricos de classificação arquivística, sem dado de órgão real). */
+const ASSUNTOS: Record<string, string[]> = {
+  Contratação: ['024.1 - Contratação de prestação de serviços', '024.12 - Serviços de tecnologia da informação'],
+  Aquisição: ['031.1 - Aquisição de material permanente', '031.2 - Aquisição de material de consumo'],
+  'Gestão de Contrato': ['024.3 - Acompanhamento e fiscalização de contratos'],
+  Pagamento: ['052.2 - Execução financeira: pagamentos'],
+  Licitação: ['033.1 - Licitação: pregão', '024.1 - Contratação de prestação de serviços'],
+  Comunicação: ['019.1 - Comunicação institucional'],
+  Pessoal: ['023.2 - Férias', '022.1 - Capacitação de servidores'],
+  Viagem: ['029.2 - Diárias e passagens'],
+  Ouvidoria: ['018.3 - Manifestações de ouvidoria'],
+  'Acesso à Informação': ['018.4 - Pedidos de acesso à informação'],
+  Patrimônio: ['034.4 - Baixa de bens patrimoniais'],
+  Orçamento: ['051.2 - Créditos adicionais'],
+  Planejamento: ['011.1 - Planejamento institucional'],
+  Convênio: ['055.1 - Convênios e instrumentos congêneres'],
+};
+/** Interessados claramente fictícios (nada de nome ou CNPJ real). */
+const INTERESSADOS = [
+  'Empresa Fictícia Alfa Ltda.',
+  'Fornecedora Exemplo S.A.',
+  'Cooperativa Imaginária de Serviços',
+  'Fulana de Tal (pessoa fictícia)',
+  'Beltrano Exemplo (pessoa fictícia)',
+  'Associação Demonstrativa',
+];
+const OBSERVACOES = [
+  'Acompanhar a vigência do contrato.',
+  'Aguardando a dotação orçamentária do exercício.',
+  'Processo prioritário no plano anual da unidade.',
+  'Conferir a documentação de habilitação antes de prosseguir.',
+];
+const HIPOTESES = [
+  'Informação Pessoal (Art. 31 da Lei nº 12.527/2011)',
+  'Documento Preparatório (Art. 7º, § 3º, da Lei nº 12.527/2011)',
+  'Sigilo Empresarial (Art. 5º, II, do Decreto nº 7.724/2012)',
+];
+
+/**
+ * "Consultar/Alterar Processo" fictício. Determinístico por processo (semente própria: não muda os dados já gerados).
+ * A autuação é o dia do andamento mais antigo; restritos trazem a hipótese legal; quase todos são editáveis.
+ */
+export function dadosDemo(p: Pick<Processo, 'id' | 'tipo' | 'especificacao'>, detalhe: DetalheProcesso | undefined, andamentos: readonly AndamentoProcesso[], semente = 20261207): DadosProcesso {
+  const r = sorteador(semente ^ Math.imul(Number(p.id.replace(/\D/g, '')) || 0, 0x9e3779b1));
+  const categoria = p.tipo.split(':')[0] ?? '';
+  const opcoes = ASSUNTOS[categoria] ?? ['019.1 - Comunicação institucional'];
+  const assuntos = opcoes.slice(0, r.inteiro(1, opcoes.length));
+  const interessados: string[] = r.chance(0.5) ? [UNIDADE_DEMO.nome] : [];
+  const nInt = r.inteiro(interessados.length ? 0 : 1, 2) - (r.chance(0.08) ? 2 : 0);
+  for (let i = 0; i < nInt; i += 1) {
+    const x = r.item(INTERESSADOS);
+    if (!interessados.includes(x)) interessados.push(x);
+  }
+  const nivel = detalhe?.nivel ?? 'publico';
+  const maisAntigo = andamentos[andamentos.length - 1];
+  const autuacao = maisAntigo?.data.slice(0, 10);
+  const observacoesOutras = r.chance(0.3) ? [{ unidade: r.item(UNIDADES.filter((u) => u !== UNIDADE_DEMO.sigla)), observacao: r.item(OBSERVACOES) }] : [];
+  if (observacoesOutras.length && r.chance(0.3)) observacoesOutras.push({ unidade: 'DEMO-GAB', observacao: 'Ciência do gabinete.' });
+  return {
+    tipo: p.tipo,
+    especificacao: p.especificacao,
+    assuntos,
+    interessados,
+    observacoes: r.chance(0.35) ? r.item(OBSERVACOES) : '',
+    observacoesOutras,
+    nivel,
+    ...(nivel === 'restrito' ? { hipotese: detalhe?.hipotese ?? r.item(HIPOTESES) } : {}),
+    ...(autuacao ? { autuacao } : {}),
+    editavel: !!detalhe && r.chance(0.9),
+  };
 }
 
 const escapar = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);

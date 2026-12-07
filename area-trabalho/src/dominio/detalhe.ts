@@ -65,6 +65,28 @@ export interface AndamentoProcesso {
   aberto?: boolean;
 }
 
+/**
+ * Dados do processo como a tela "Consultar/Alterar Processo" do SEI os mostra. Só leitura nesta fase.
+ * Vêm de UMA requisição ao link que a árvore já aberta oferece (`procedimento_alterar`, ou `procedimento_consultar`
+ * quando o processo não está aberto na unidade). Processo sigiloso não é lido.
+ */
+export interface DadosProcesso {
+  tipo: string;
+  especificacao: string;
+  assuntos: string[];
+  interessados: string[];
+  /** Observações desta unidade. */
+  observacoes: string;
+  /** Observações das outras unidades, quando a tela as mostra. */
+  observacoesOutras: Array<{ unidade: string; observacao: string }>;
+  nivel: NivelAcesso;
+  hipotese?: string;
+  /** Data de autuação, "dd/mm/aaaa", quando a tela informa. */
+  autuacao?: string;
+  /** O SEI deixa alterar (processo aberto na unidade). Informativo nesta fase. */
+  editavel: boolean;
+}
+
 /** Como exibir o conteúdo de um documento no leitor integrado. */
 export type ConteudoDocumento =
   /** Página do SEI (mesma origem) num quadro. `sandbox` desliga scripts (documento HTML gerado no SEI). */

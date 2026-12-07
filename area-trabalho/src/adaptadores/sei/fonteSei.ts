@@ -183,6 +183,12 @@ export function criarFonteSei(dep: DependenciasFonteSei): FonteDados {
       return detalheDe(await arvoreDe(p, sinal), dep.url);
     },
 
+    async dados(p) {
+      if (p.sigiloso) throw new ErroSei('SEI_SIGILOSO', 'Processo sigiloso: consulte os dados na interface original.');
+      // PROVISÓRIO (Entrega 1): a leitura pelo sei-nucleo (consultarDaArvore) entra aqui.
+      throw new ErroSei('SEI_ACAO_INDISPONIVEL', 'Os dados do processo ainda não estão disponíveis nesta versão.');
+    },
+
     async andamentos(p, sinal) {
       if (p.sigiloso) throw new ErroSei('SEI_SIGILOSO', 'Processo sigiloso: consulte o histórico na interface original.');
       const arv = await arvoreDe(p, sinal);

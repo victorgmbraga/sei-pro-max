@@ -10,7 +10,7 @@
  */
 import { hojeISO } from '../../../sei-comum/src/datas/dias';
 import type { FonteDados, ContextoSessao } from '../adaptadores/fonte';
-import type { AndamentoProcesso, DetalheProcesso } from '../dominio/detalhe';
+import type { AndamentoProcesso, DadosProcesso, DetalheProcesso } from '../dominio/detalhe';
 import { combinarComCaixa, type ItemExterno, type OrigemExterna } from '../dominio/externos';
 import { alternarOrdem, type AgruparPor, type CampoOrdem, type CriterioOrdem, type Ctx, type Processo } from '../dominio/processos';
 import { alternarTermo, type LinhaLista } from '../dominio/consulta';
@@ -72,8 +72,11 @@ export interface EstadoWorkspace {
   abaPainel: AbaPainel;
   detalhes: Readonly<Record<string, Remoto<DetalheProcesso>>>;
   andamentos: Readonly<Record<string, Remoto<{ total: number; itens: AndamentoProcesso[] }>>>;
+  /** Dados do processo (Consultar/Alterar Processo), por processo aberto em aba. */
+  dados: Readonly<Record<string, Remoto<DadosProcesso>>>;
   /** Documento escolhido no leitor, por processo. */
   documento: Readonly<Record<string, string | null>>;
+  /** Tela cheia do processo: o painel ocupa a área da lista e da navegação. */
   leitorMaximizado: boolean;
   externos: Readonly<Partial<Record<OrigemExterna, Remoto<ItemExterno[]>>>>;
   localizando: Remoto<null> | null;
@@ -115,6 +118,8 @@ export interface Workspace {
   definirAbaPainel(a: AbaPainel): void;
   recarregarDetalhe(id: string): void;
   carregarAndamentos(id: string, forcar?: boolean): void;
+  /** Dados do processo; só por ação explícita do usuário (abre a árvore no SEI se ainda não estiver aberta). */
+  carregarDados(id: string, forcar?: boolean): void;
   abrirDocumento(idProcesso: string, idDocumento: string | null): void;
   documentoVizinho(delta: number): void;
   alternarLeitorMaximizado(): void;
@@ -165,6 +170,7 @@ export function criarWorkspace(fonte: FonteDados, armazem: ArmazemPreferencias, 
     abaPainel: 'documentos',
     detalhes: {},
     andamentos: {},
+    dados: {},
     documento: {},
     leitorMaximizado: false,
     externos: {},
@@ -268,6 +274,29 @@ export function criarWorkspace(fonte: FonteDados, armazem: ArmazemPreferencias, 
       });
   }
 
+  function carregarDados(id: string, forcar = false) {
+    const s = store.get();
+    const p = s.porId.get(id);
+    if (!p) return;
+    const atual = s.dados[id];
+    if (!forcar && atual && (atual.estado === 'carregando' || (atual.estado === 'pronto' && agora() - (atual.quando ?? 0) < VALIDADE_MS))) return;
+    const sinal = novaLeitura(`dados:${id}`);
+    store.set({ dados: { ...store.get().dados, [id]: { estado: 'carregando', ...(atual?.dados ? { dados: atual.dados } : {}) } } });
+    fonte
+      .dados(p, sinal)
+      .then((dados) => {
+        if (sinal.aborted) return;
+        store.set({ dados: { ...store.get().dados, [id]: { estado: 'pronto', dados, quando: agora() } } });
+      })
+      .catch((e) => {
+        if (sinal.aborted) return;
+        store.set({ dados: { ...store.get().dados, [id]: { estado: 'erro', ...falhou('dados', e) } } });
+      })
+      .finally(() => {
+        if (leituras.get(`dados:${id}`)?.signal === sinal) leituras.delete(`dados:${id}`);
+      });
+  }
+
   /** Esquece detalhe e histórico de processos que não estão mais em aba nenhuma (cache limitado). */
   function podar(abas: string[]) {
     const s = store.get();
@@ -277,7 +306,7 @@ export function criarWorkspace(fonte: FonteDados, armazem: ArmazemPreferencias, 
       const id = chave.split(':')[1];
       if (id && !manter.has(id)) cancelarLeitura(chave);
     }
-    store.set({ detalhes: filtrar(s.detalhes), andamentos: filtrar(s.andamentos), documento: filtrar(s.documento) });
+    store.set({ detalhes: filtrar(s.detalhes), andamentos: filtrar(s.andamentos), dados: filtrar(s.dados), documento: filtrar(s.documento) });
   }
 
   const ws: Workspace = {
@@ -467,6 +496,7 @@ export function criarWorkspace(fonte: FonteDados, armazem: ArmazemPreferencias, 
     },
 
     carregarAndamentos,
+    carregarDados,
 
     abrirDocumento(idProcesso, idDocumento) {
       store.set({ documento: { ...store.get().documento, [idProcesso]: idDocumento }, ...(idDocumento ? {} : { leitorMaximizado: false }) });

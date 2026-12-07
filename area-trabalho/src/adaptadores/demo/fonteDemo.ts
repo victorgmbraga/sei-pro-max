@@ -57,6 +57,14 @@ export function criarFonteDemo(o: OpcoesDemo = {}): FonteDados & { base: BaseDem
       return d;
     },
 
+    async dados(p, sinal) {
+      if (p.sigiloso) throw new ErroSei('SEI_SIGILOSO', 'Processo sigiloso: consulte os dados na interface original.');
+      await esperar(250 * lat, sinal);
+      // PROVISÓRIO (Entrega 1): dados fictícios mínimos; a demonstração ganha assuntos, interessados e observações.
+      const d = base.detalhes.get(p.id);
+      return { tipo: p.tipo, especificacao: p.especificacao, assuntos: [], interessados: [], observacoes: '', observacoesOutras: [], nivel: d?.nivel ?? 'publico', editavel: true };
+    },
+
     async andamentos(p, sinal) {
       if (p.sigiloso) throw new ErroSei('SEI_SIGILOSO', 'Processo sigiloso: consulte o histórico na interface original.');
       await esperar(300 * lat, sinal);

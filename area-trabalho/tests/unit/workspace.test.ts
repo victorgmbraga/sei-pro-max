@@ -86,6 +86,34 @@ describe('workspace', () => {
     expect(ws.store.get().detalhes[ids[0]!]).toBeUndefined();
   });
 
+  it('dados do processo: carregam sob demanda, ficam em cache e saem com a aba', async () => {
+    const { ws } = montar();
+    await ws.iniciar();
+    const [a, b] = ws.store.get().processos.filter((p) => !p.sigiloso);
+    ws.abrir(a!.id);
+    ws.carregarDados(a!.id);
+    expect(ws.store.get().dados[a!.id]?.estado).toBe('carregando');
+    await ate(() => ws.store.get().dados[a!.id]?.estado === 'pronto');
+    expect(ws.store.get().dados[a!.id]?.dados?.tipo).toBe(a!.tipo);
+    const antes = ws.store.get().dados[a!.id];
+    ws.carregarDados(a!.id);
+    expect(ws.store.get().dados[a!.id]).toBe(antes);
+    ws.abrir(b!.id);
+    ws.fecharAba(a!.id);
+    expect(ws.store.get().dados[a!.id]).toBeUndefined();
+  });
+
+  it('dados de processo sigiloso: erro, sem conteúdo', async () => {
+    const fonte = criarFonteDemo({ quantidade: 1000, latencia: 0, hoje: HOJE });
+    const ws = criarWorkspace(fonte, criarArmazemPreferencias(null, 'h', 'u', 0), { sairParaOriginal: () => {} });
+    await ws.iniciar();
+    const sig = ws.store.get().processos.find((p) => p.sigiloso)!;
+    ws.abrir(sig.id);
+    ws.carregarDados(sig.id);
+    await ate(() => ws.store.get().dados[sig.id]?.estado === 'erro');
+    expect(ws.store.get().dados[sig.id]).toMatchObject({ codigo: 'SEI_SIGILOSO' });
+  });
+
   it('sigiloso: o painel mostra o erro e não o conteúdo', async () => {
     const fonte = criarFonteDemo({ quantidade: 1000, latencia: 0, hoje: HOJE });
     const ws = criarWorkspace(fonte, criarArmazemPreferencias(null, 'h', 'u', 0), { sairParaOriginal: () => {} });

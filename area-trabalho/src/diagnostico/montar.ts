@@ -106,6 +106,8 @@ export function montarDiagnostico(s: EstadoWorkspace, fonte: FonteDados, falhas:
   if (prontos.length) l.push(`Por processo aberto: ${prontos.map((d, i) => `${i + 1}) ${d.documentos.length} doc., ${new Set(d.documentos.flatMap((x) => (x.pasta ? [x.pasta] : []))).size} pastas`).join('; ')}`);
   const ands = Object.values(s.andamentos);
   l.push(`Tramitações: ${contar(ands, (a) => (a.estado === 'erro' ? `erro ${identificador(a.codigo ?? '')}` : a.estado))}; andamentos lidos ${ands.reduce((t, a) => t + (a.dados?.itens.length ?? 0), 0)}`);
+  const dados = Object.values(s.dados);
+  l.push(`Dados do processo: ${contar(dados, (d) => (d.estado === 'erro' ? `erro ${identificador(d.codigo ?? '')}` : d.estado))}; com assuntos ${dados.filter((d) => (d.dados?.assuntos.length ?? 0) > 0).length}; com interessados ${dados.filter((d) => (d.dados?.interessados.length ?? 0) > 0).length}; com autuação ${dados.filter((d) => !!d.dados?.autuacao).length}; editáveis ${dados.filter((d) => d.dados?.editavel).length}`);
   const ext = Object.entries(s.externos);
   if (ext.length) l.push(`Favoritos/Histórico do SEI Pro: ${ext.map(([k, r]) => `${k} ${r?.estado === 'erro' ? `erro ${identificador(r.codigo ?? '')}` : `${r?.estado} ${r?.dados?.length ?? 0}`}`).join(', ')}`);
 

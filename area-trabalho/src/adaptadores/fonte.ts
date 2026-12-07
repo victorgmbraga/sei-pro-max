@@ -7,7 +7,7 @@
  *
  * Nesta fase o contrato é SÓ DE LEITURA. Toda ação de escrita continua na interface original do SEI.
  */
-import type { AndamentoProcesso, ConteudoDocumento, DetalheProcesso, DocumentoProcesso } from '../dominio/detalhe';
+import type { AndamentoProcesso, ConteudoDocumento, DadosProcesso, DetalheProcesso, DocumentoProcesso } from '../dominio/detalhe';
 import type { ItemExterno, OrigemExterna } from '../dominio/externos';
 import type { Processo } from '../dominio/processos';
 
@@ -67,6 +67,12 @@ export interface FonteDados {
    * visualização. Só deve ser chamado por ação explícita do usuário.
    */
   detalhe(p: Processo, sinal?: AbortSignal): Promise<DetalheProcesso>;
+  /**
+   * Dados do processo (tipo, especificação, assuntos, interessados, observações, nível, autuação). No SEI real usa a
+   * árvore já aberta pelo `detalhe` (ou a abre, como ele: só por ação explícita do usuário) e faz um GET da tela
+   * "Consultar/Alterar Processo". Sigiloso: rejeita com `SEI_SIGILOSO`, sem requisição.
+   */
+  dados(p: Processo, sinal?: AbortSignal): Promise<DadosProcesso>;
   /** Histórico (andamentos) do processo, do mais recente para o mais antigo. */
   andamentos(p: Processo, sinal?: AbortSignal): Promise<{ total: number; itens: AndamentoProcesso[] }>;
   /** Como mostrar o documento no leitor integrado. */

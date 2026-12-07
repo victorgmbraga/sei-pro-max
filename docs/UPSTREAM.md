@@ -37,8 +37,8 @@ ajuste fica concentrado em `sei-modern/src/dominio/processos.ts` (fachada do mod
 
 ```bash
 git fetch upstream
-git switch master                  # o SEI Modern é desenvolvido direto no master deste fork
-git merge upstream/master          # merge, não rebase: o master do fork já tem histórico próprio
+git switch main                    # o SEI Modern é desenvolvido direto no main deste fork
+git merge upstream/master          # merge, não rebase: o main do fork já tem histórico próprio
 # conflitos: ver a tabela acima
 
 # conferir que nada do que o SEI Modern usa quebrou

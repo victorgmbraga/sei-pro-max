@@ -1,0 +1,70 @@
+/**
+ * Contrato entre a interface e a origem dos dados.
+ *
+ * Duas implementações: `sei/fonteSei.ts` (a aba do SEI, com a sessão do usuário, via `sei-nucleo` e `grade-controle`)
+ * e `demo/fonteDemo.ts` (dados fictícios, sem rede). A interface só conhece este contrato, o que mantém a UI testável
+ * sem SEI e isola as diferenças entre versões do SEI dentro do adaptador.
+ *
+ * Nesta fase o contrato é SÓ DE LEITURA. Toda ação de escrita continua na interface original do SEI.
+ */
+import type { AndamentoProcesso, ConteudoDocumento, DetalheProcesso, DocumentoProcesso } from '../dominio/detalhe';
+import type { ItemExterno, OrigemExterna } from '../dominio/externos';
+import type { Processo } from '../dominio/processos';
+
+export interface ContextoSessao {
+  /** Host do SEI (isola preferências por instância). */
+  host: string;
+  /** "4.1.5", "5.0.4"... ou "" quando a tela não informa. */
+  versao: string;
+  maior: number;
+  unidade: { id: string; sigla: string; nome: string };
+  usuario: { nome: string; login: string };
+  /** Demonstração com dados fictícios. */
+  demo: boolean;
+}
+
+export interface ProgressoCarga {
+  carregados: number;
+  /** Total que o SEI informa (soma de Recebidos e Gerados). */
+  total: number;
+}
+
+export interface ResultadoLista {
+  processos: Processo[];
+  /** Cobriu tudo o que o SEI disse existir. */
+  completo: boolean;
+  /** Mensagem para o usuário quando a carga parou antes do fim. */
+  aviso?: string;
+}
+
+/** Itens do menu do SEI que o SEI Pro Max sabe abrir na interface original (links assinados do próprio menu). */
+export type DestinoNativo = 'controle' | 'pesquisa' | 'blocosAssinatura' | 'acompanhamento' | 'trocarUnidade';
+
+export interface FonteDados {
+  contexto(): ContextoSessao;
+  /**
+   * Processos da caixa da unidade (Recebidos e Gerados). `aoParcial` recebe cada lote assim que chega, para a
+   * lista aparecer antes do fim da carga.
+   */
+  listarProcessos(o: { sinal?: AbortSignal; aoParcial?: (lote: Processo[]) => void; aoProgresso?: (p: ProgressoCarga) => void }): Promise<ResultadoLista>;
+  /**
+   * Abre o processo (árvore). ATENÇÃO: no SEI real isto é o mesmo que o usuário clicar no processo — o SEI registra a
+   * visualização. Só deve ser chamado por ação explícita do usuário.
+   */
+  detalhe(p: Processo, sinal?: AbortSignal): Promise<DetalheProcesso>;
+  /** Histórico (andamentos) do processo, do mais recente para o mais antigo. */
+  andamentos(p: Processo, sinal?: AbortSignal): Promise<{ total: number; itens: AndamentoProcesso[] }>;
+  /** Como mostrar o documento no leitor integrado. */
+  conteudo(d: DocumentoProcesso): ConteudoDocumento;
+  /** Link (assinado pelo SEI) que abre o processo na interface original. */
+  linkProcesso(p: Processo): string | undefined;
+  /** Link do menu do SEI para um destino nativo, quando a tela o oferece. */
+  linkNativo(destino: DestinoNativo): string | undefined;
+  /** Favoritos ou Histórico do SEI Pro (só leitura; vazio quando o módulo não tem dados). */
+  externos(qual: OrigemExterna): Promise<ItemExterno[]>;
+  /**
+   * Localiza processo ou documento pelo número, pela pesquisa rápida do SEI (o mesmo caminho do usuário, que respeita
+   * as permissões dele). Como `detalhe`, abre o processo no SEI: só por ação explícita do usuário.
+   */
+  localizar(referencia: string, sinal?: AbortSignal): Promise<{ processo: Processo; idDocumento?: string }>;
+}

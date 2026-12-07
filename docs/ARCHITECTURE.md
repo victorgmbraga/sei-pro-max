@@ -1,12 +1,12 @@
-# SEI Modern: auditoria e arquitetura
+# SEI Pro Max: auditoria e arquitetura
 
-O SEI Modern é uma nova experiência de uso do SEI: uma área de trabalho em três colunas (navegação, lista de processos,
+O SEI Pro Max é uma nova experiência de uso do SEI: uma área de trabalho em três colunas (navegação, lista de processos,
 detalhe com visualizador) que se sobrepõe à interface original, construída **sobre** o SEI Pro (este fork) e
 reaproveitando o que ele já sabe ler do SEI. Este documento registra a auditoria da Fase 0, as decisões de arquitetura
 e o mapa do código.
 
 Documentos irmãos: [ROADMAP](ROADMAP.md) · [SECURITY](SECURITY.md) · [COMPATIBILITY](COMPATIBILITY.md) ·
-[DESIGN_SYSTEM](DESIGN_SYSTEM.md) · [UPSTREAM](UPSTREAM.md) · [sei-modern/README](../sei-modern/README.md).
+[DESIGN_SYSTEM](DESIGN_SYSTEM.md) · [UPSTREAM](UPSTREAM.md) · [area-trabalho/README](../area-trabalho/README.md).
 
 ## 1. Auditoria do repositório (Fase 0, 07/12/2026)
 
@@ -23,21 +23,21 @@ carregável é `dist/` (manifesto "SEI Pro Lab"). Há duas gerações de código
 
 ### 1.1 Classificação
 
-| Peça | Classificação | Como o SEI Modern usa |
+| Peça | Classificação | Como o SEI Pro Max usa |
 |---|---|---|
 | `sei-nucleo` (sessão `Sei`, `lerContexto`, `linkDoMenu`, `abrirArvore`, `lerArvore`, `andamentosDaArvore`, `lerRelacionados`, `paginaDe`, `ErroSei`) | **Reutilizar sem alterações** | Toda leitura do SEI real passa por ele (`src/adaptadores/sei/fonteSei.ts`). |
-| `grade-controle/src/modelo` (busca com operadores, ordem, grupos, facetas, derivados, linhas) | **Reutilizar sem alterações** | Fachada única em `src/dominio/processos.ts`; filtros e facetas do SEI Modern são termos dessa busca. |
+| `grade-controle/src/modelo` (busca com operadores, ordem, grupos, facetas, derivados, linhas) | **Reutilizar sem alterações** | Fachada única em `src/dominio/processos.ts`; filtros e facetas do SEI Pro Max são termos dessa busca. |
 | `grade-controle/src/leitura/tabela.ts` (`lerTabelas`) e `paginas/carregar.ts` (`carregarRestante`, paginação com volta à página 0) | **Reutilizar sem alterações** | Leitura da caixa da unidade, inclusive SEI 5. |
 | `prazos/src/modelo` (resumo de prazo) | **Reutilizar sem alterações** | Selos e visão "Prazos". |
-| `sei-comum` (área de armazenamento, `opcaoLegadaMarcada`, `aguardarDecisaoModulo`, `normalizarTexto`, `hojeISO`) | **Reutilizar sem alterações** | Opção liga/desliga, preferências, cessão ao módulo SEI do servidor. |
+| `sei-comum` (área de armazenamento, `aguardarDecisaoModulo`, `normalizarTexto`, `hojeISO`) | **Reutilizar sem alterações** | Preferências, cessão ao módulo SEI do servidor. |
 | Dados de `favoritos` e `historico` (chaves no `chrome.storage.local`) | **Reutilizar mediante adaptação** | Leitor próprio, **só leitura**, em `src/adaptadores/sei/externos.ts`, com as funções de chave dos módulos. Os módulos não mudam. |
-| `opcoes-pagina` (schema das opções) | **Reutilizar mediante adaptação** | Uma opção nova, `seimodern` (desligada, só no Lab). |
+| `opcoes-pagina` (schema das opções) | **Não alterado** | O SEI Pro Max é sempre ativo e não tem opção na página de opções (houve uma, `seimodern`, removida em 07/12/2026). |
 | `dist/manifest.json` | **Reutilizar mediante adaptação** | Um bloco de `content_scripts` novo, com os mesmos padrões de URL do `init_grade_controle.js`, só no quadro de topo. Nenhuma permissão nova. |
 | Ações de escrita da `grade-controle` (`acoes/`) e do legado | **Refatorar (futuro)** | Fora da Fase 1: as escritas continuam na interface original. Para a Fase 2/3, o caminho é levá-las ao `sei-nucleo` com confirmação explícita. |
-| Interface da `grade-controle` (DOM próprio da tabela/quadro) e telas jQuery do legado | **Substituir** | O SEI Modern tem a sua própria interface (Preact em Shadow DOM). As originais seguem intactas para quem não usa o SEI Modern. |
-| `estilo-avancado` (tema por tokens da tela nativa) | **Substituir** (no escopo do SEI Modern) | O SEI Modern tem tokens próprios dentro do Shadow DOM; o tema da tela nativa não o alcança nem é alcançado. |
-| Casca de três colunas, estado, virtualização, painel e leitor, paleta, visão geral, sistema de design, dados de demonstração, SEI falso e testes de ponta a ponta | **Do zero** | `sei-modern/`. |
-| `agente-ia`, `ferramentas-pdf`, `editor`, `projetos`, `demandas` e demais funções | Fora do escopo da Fase 1 | Continuam funcionando na interface original; nada foi alterado nelas. A IA permanece fora do SEI Modern. |
+| Interface da `grade-controle` (DOM próprio da tabela/quadro) e telas jQuery do legado | **Substituir** | O SEI Pro Max tem a sua própria interface (Preact em Shadow DOM). As originais seguem intactas para quem não usa o SEI Pro Max. |
+| `estilo-avancado` (tema por tokens da tela nativa) | **Substituir** (no escopo do SEI Pro Max) | O SEI Pro Max tem tokens próprios dentro do Shadow DOM; o tema da tela nativa não o alcança nem é alcançado. |
+| Casca de três colunas, estado, virtualização, painel e leitor, paleta, visão geral, sistema de design, dados de demonstração, SEI falso e testes de ponta a ponta | **Do zero** | `area-trabalho/`. |
+| `agente-ia`, `ferramentas-pdf`, `editor`, `projetos`, `demandas` e demais funções | Fora do escopo da Fase 1 | Continuam funcionando na interface original; nada foi alterado nelas. A IA permanece fora do SEI Pro Max. |
 
 ### 1.2 Linha de base (antes de qualquer mudança)
 
@@ -50,8 +50,8 @@ Comandos rodados em cada módulo (`npm install`, testes, build). Resultado, para
 - Rebuild do que já está versionado:
   - `ferramentas-pdf`: o `pdf.worker.js` não sai idêntico byte a byte. Não há lockfile e a versão do esbuild muda a saída.
   - `sei-nucleo`: o build gera `dist/js/sei-nucleo.js`, que não é versionado.
-  - Por isso esses arquivos foram devolvidos ao estado do HEAD e não entram nos commits do SEI Modern.
-- `opcoes-pagina`: 701 verificações passando antes; 708 depois de incluir a opção `seimodern` (as contagens dos testes de paridade foram atualizadas junto).
+  - Por isso esses arquivos foram devolvidos ao estado do HEAD e não entram nos commits do SEI Pro Max.
+- `opcoes-pagina`: 701 verificações passando antes. Hoje está idêntico ao upstream (a opção que chegou a existir saiu).
 
 ## 2. Decisões de arquitetura
 
@@ -65,15 +65,15 @@ Decisões tomadas de forma autônoma, todas reversíveis:
 | **Estado próprio** (`src/estado/store.ts`, ~60 linhas, com `useStore` e comparação rasa). | Zustand. | O mesmo papel sem dependência. Uma armadilha de efeito tardio foi corrigida e coberta por teste. |
 | **Virtualização própria** de altura fixa (`src/ui/virtual.ts`). | TanStack Virtual. | Linhas de altura fixa bastam; a função pura é testada. |
 | **CSS com tokens** (`--sm-*`) em dois arquivos, sem Tailwind/Radix/shadcn. | Tailwind (build extra e classes no JSX), Radix (React). | Os tokens são a fonte única; os componentes acessíveis são poucos e próprios (menu, abas, diálogo, grade). |
-| **Ícones Lucide** copiados como traços (`src/ui/icones.tsx`). | Pacote `lucide-preact`. | Só os ~55 ícones usados; licença ISC, com aviso em `dist/js/sei-modern/LICENCAS-TERCEIROS.txt`. |
+| **Ícones Lucide** copiados como traços (`src/ui/icones.tsx`). | Pacote `lucide-preact`. | Só os ~55 ícones usados; licença ISC, com aviso em `dist/js/area-trabalho/LICENCAS-TERCEIROS.txt`. |
 | **TanStack Query**: não usado. | | Cache em memória mínimo e explícito no workspace (validade de 2 min e no máximo 8 abas) e no adaptador (20 árvores por 60 s). Há poucas fontes e todas são de leitura. |
 | **Vitest + Playwright**; e2e com a extensão real contra um **SEI falso** que serve as telas reais anonimizadas do upstream. | Mocks de `fetch`. | Testa o caminho de verdade: manifesto, content script, `sei-nucleo` e DOM real do SEI. |
-| **Ativação por opção do SEI Pro** (`seimodern`, desligada de fábrica) + botão flutuante + Alt+Shift+M. | Ligado por padrão. | Opt-in; a interface original é sempre o padrão. |
+| **Sempre ativo**: abre sozinho no Controle de Processos; botão flutuante e Alt+Shift+M alternam com a interface original, e a escolha pela original fica lembrada (localStorage da origem do SEI). | Opção do SEI Pro desligada de fábrica (assim foi a 0.1.0). | Decisão do mantenedor (07/12/2026): o fork existe para usar a área de trabalho. A interface original continua a um clique, porque as escritas são feitas nela; "Abrir automaticamente" (Configurações) desliga a abertura sozinha por SEI e usuário. |
 
-## 3. Camadas e mapa do código (`sei-modern/src`)
+## 3. Camadas e mapa do código (`area-trabalho/src`)
 
 ```
-conteudo/      Content script: liga/desliga, botão, atalho, sobreposição, ciclo de vida      (Compatibilidade)
+conteudo/      Content script: abertura, botão, atalho, sobreposição, ciclo de vida           (Compatibilidade)
 ui/            Preact: workspace, componentes, ícones, virtualização, estilos/tokens         (Interface)
 estado/        store mínima + workspace (estado, ações, cache em memória, abas)             (Interface/Domínio)
 dominio/       visões, consulta, externos, detalhe: regras puras sem DOM nem rede           (Domínio)
@@ -95,13 +95,16 @@ A interface só conhece o contrato `FonteDados` (`src/adaptadores/fonte.ts`). H�
 
 ### 3.1 Fluxo
 
-1. `init_sei_modern.js` (quadro de topo, `document_idle`): cede ao módulo SEI do servidor se houver; exige uma tela
-   completa do SEI; lê `dataValues.seimodern`. Ligada: instala o botão e o atalho.
+1. `init_area_trabalho.js` (quadro de topo, `document_idle`): cede ao módulo SEI do servidor se houver; exige uma tela
+   completa do SEI; instala o botão e o atalho. No Controle de Processos, abre o workspace, salvo se a pessoa
+   preferiu a interface original (`sei_pro_max_original` no localStorage da origem) ou desligou "Abrir
+   automaticamente".
 2. Ao ativar fora do Controle de Processos, navega para o link do menu do próprio SEI (nunca monta link). No Controle,
    monta o Shadow DOM, cria a fonte e o workspace e carrega a caixa progressivamente.
 3. Abrir um processo: aba interna (até 8). Detalhe e tramitações sob demanda, no máximo 2 leituras simultâneas no SEI.
    Abrir a árvore registra a visualização no SEI, como na interface original. Por isso só acontece por ação do usuário.
-4. "Abrir no SEI" / "Interface original": esconde o workspace e, quando há link, navega para ele na mesma aba.
+4. "Abrir no SEI" / "Interface original": esconde o workspace e, quando há link, navega para ele na mesma aba. Sem
+   link (a pessoa escolheu a interface original), a escolha fica lembrada até ela reabrir o workspace.
 
 ## 4. O que não foi feito de propósito
 

@@ -2,12 +2,25 @@
 
 Mudanças deste fork. O histórico do SEI Pro original está nas releases do upstream.
 
-## SEI Modern 0.1.0 — não publicado (07/12/2026)
+## Não publicado
 
-Primeira versão experimental do SEI Modern, sobre o SEI Pro Lab 3.9.7. Só leitura.
+### Alterado
+- O projeto passa a se chamar **SEI Pro Max** (antes "SEI Modern"). O módulo foi de `sei-modern/` para
+  `area-trabalho/`; os arquivos gerados agora são `js/init_area_trabalho.js`, `js/area-trabalho/` e
+  `html/area-trabalho-demo.html`. As preferências mudaram de chave (`seipromax/...`): as gravadas com o nome antigo
+  não são migradas.
+- **Sempre ativo**: a opção do SEI Pro que ligava e desligava a área de trabalho saiu. Ela abre sozinha no Controle de
+  Processos. O botão "Interface original" (ou Alt+Shift+M) continua levando à tela nativa, e essa escolha fica
+  lembrada até a pessoa reabrir a área de trabalho. Em Configurações, "Abrir automaticamente" desliga a abertura
+  sozinha.
+- `opcoes-pagina` e `dist/html/options.js` voltam a ser idênticos aos do upstream.
+
+## SEI Pro Max 0.1.0 — não publicado (07/12/2026)
+
+Primeira versão experimental do SEI Pro Max, sobre o SEI Pro Lab 3.9.7. Só leitura.
 
 ### Adicionado
-- `sei-modern/`: área de trabalho em três colunas sobre o SEI (Preact em Shadow DOM), ativada pela opção
+- `area-trabalho/`: área de trabalho em três colunas sobre o SEI (Preact em Shadow DOM), ativada pela opção
   "SEI Modern (experimental)" (desligada de fábrica), pelo botão flutuante ou por Alt+Shift+M.
 - Visões: visão geral, recebidos, gerados, atribuídos a mim, pendências, prazos, acompanhamento especial, favoritos,
   histórico (só leitura), pesquisa (localizar pelo número) e atalhos para blocos de assinatura na tela nativa.
@@ -18,7 +31,7 @@ Primeira versão experimental do SEI Modern, sobre o SEI Pro Lab 3.9.7. Só leit
   - documentos da árvore e leitor integrado (HTML em quadro sem scripts, PDF no leitor do navegador);
   - tramitações, detalhes, relacionados e abas internas.
 - Temas claro, escuro e automático; densidade; larguras redimensionáveis; preferências por instância do SEI e usuário.
-- Demonstração com dados fictícios (`html/sei-modern-demo.html`).
+- Demonstração com dados fictícios (`html/area-trabalho-demo.html`).
 - SEI falso para testes (`npm run sei-falso`) e testes:
   - 55 de unidade;
   - 7 de ponta a ponta com a extensão real no Chromium.
@@ -26,8 +39,8 @@ Primeira versão experimental do SEI Modern, sobre o SEI Pro Lab 3.9.7. Só leit
 - Documentação: `AGENTS.md`, `docs/ARCHITECTURE.md`, `ROADMAP.md`, `SECURITY.md`, `COMPATIBILITY.md`,
   `DESIGN_SYSTEM.md` e `UPSTREAM.md`.
 
-### Alterado (fora de `sei-modern/`, aditivo)
-- `dist/manifest.json`: content script `js/init_sei_modern.js` (sem permissão nova).
+### Alterado (fora de `area-trabalho/`, aditivo)
+- `dist/manifest.json`: content script `js/init_area_trabalho.js` (sem permissão nova).
 - `opcoes-pagina`: opção `seimodern` (só no Lab) e contagens dos testes de paridade.
 
 ### Limitações conhecidas

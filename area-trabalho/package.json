@@ -1,0 +1,29 @@
+{
+  "name": "area-trabalho",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-or-later",
+  "description": "SEI Pro Max: workspace moderno do SEI (tres colunas) construido sobre o SEI Pro",
+  "scripts": {
+    "build": "npm run verificar && node build.mjs",
+    "build:rapido": "node build.mjs",
+    "tipos": "tsc --noEmit",
+    "verificar": "vitest run",
+    "e2e": "node build.mjs && playwright test",
+    "empacotar": "node build.mjs && node scripts/empacotar.mjs",
+    "sei-falso": "node scripts/servidor-sei-falso.mjs"
+  },
+  "dependencies": {
+    "preact": "10.29.8"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "@types/chrome": "^0.0.300",
+    "@types/node": "^22.20.4",
+    "esbuild": "^0.28.0",
+    "linkedom": "^0.18.15",
+    "typescript": "^5.9.3",
+    "vitest": "5.1.2"
+  }
+}

@@ -1,11 +1,11 @@
-# SEI Modern: sistema de design
+# SEI Pro Max: sistema de design
 
 Referências de linguagem: Linear (densidade e teclado), Outlook (três colunas e leitor), Notion (tipografia calma) e
 GitHub (selos e listas). O mockup fornecido com a especificação do projeto orientou a composição em três colunas.
 
 ## Tokens (fonte única)
 
-Arquivo: `sei-modern/src/ui/estilos/tokens.css`. Todos com prefixo `--sm-`, definidos em `.sm-raiz` e sobrescritos em
+Arquivo: `area-trabalho/src/ui/estilos/tokens.css`. Todos com prefixo `--sm-`, definidos em `.sm-raiz` e sobrescritos em
 `.sm-raiz[data-tema="escuro"]` e `[data-densidade="compacta"]`.
 
 | Grupo | Tokens |
@@ -35,7 +35,7 @@ SEI e tem o seu próprio Shadow DOM).
 
 Não medidos: selos e marcadores sobre fundos tingidos (`-suave`). Pendente.
 
-## Componentes (`sei-modern/src/ui/componentes/basicos.tsx`)
+## Componentes (`area-trabalho/src/ui/componentes/basicos.tsx`)
 
 `Botao`, `BotaoIcone` (sempre com `aria-label`), `Kbd`, `Selo`, `Marcador`, `Esqueleto`, `Carregando`, `Vazio`,
 `Alerta`, `MenuEscolha` (menu acessível com `menuitemradio`/`menuitemcheckbox`, setas, Home/End, Esc devolve o foco),
@@ -63,4 +63,4 @@ Padrões de tela (em `ui/workspace/`):
 
 - Auditoria com leitor de tela real (NVDA/Orca): não feita.
 - Medir o contraste dos selos e marcadores tingidos.
-- Ícone próprio do SEI Modern. O pacote usa os ícones do SEI Pro Lab.
+- Ícone próprio do SEI Pro Max. O pacote usa os ícones do SEI Pro Lab.

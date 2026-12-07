@@ -1,4 +1,4 @@
-# SEI Modern: compatibilidade
+# SEI Pro Max: compatibilidade
 
 Legenda: **Testado** = coberto por teste automatizado neste repositório · **Parcial** = coberto em parte ·
 **Não testado** = só por inspeção do código · **Precisa de SEI real** = só dá para confirmar num SEI de verdade.
@@ -16,8 +16,8 @@ Legenda: **Testado** = coberto por teste automatizado neste repositório · **Pa
 
 | Navegador | Situação |
 |---|---|
-| Chromium (headless, o mesmo motor do Brave, Chrome e Edge) | **Testado**: a extensão (`dist/` e o pacote de `npm run empacotar`) carrega e passa nos 7 testes de ponta a ponta. |
-| Brave, Chrome, Edge (interface gráfica) | **Não testado manualmente** neste ambiente. As instruções de instalação estão no [README do módulo](../sei-modern/README.md). |
+| Chromium (headless, o mesmo motor do Brave, Chrome e Edge) | **Testado**: a extensão (`dist/` e o pacote de `npm run empacotar`) carrega e passa nos 7 testes de ponta a ponta (6 com o SEI falso, 1 na demonstração). |
+| Brave, Chrome, Edge (interface gráfica) | **Não testado manualmente** neste ambiente. As instruções de instalação estão no [README do módulo](../area-trabalho/README.md). |
 | Firefox | **Não testado**. O build mira `firefox115` e o código não usa API exclusiva do Chrome (`inert` existe desde o Firefox 112). Pendente: carregar no Firefox e rodar a mesma checagem manual. |
 
 ## O que precisa de validação num SEI real
@@ -34,9 +34,12 @@ Legenda: **Testado** = coberto por teste automatizado neste repositório · **Pa
 6. **Processo sigiloso com credencial**: o painel recusa por regra, e é preciso confirmar que "Abrir no SEI" leva ao fluxo nativo.
 7. **CSP do SEI**: o workspace injeta `<style>` no Shadow DOM. Em instalações com `style-src` restritiva, conferir se o
    navegador aplica a CSP da página aos estilos inseridos pelo content script.
-8. **Convivência com o SEI Pro de loja**: não instalar os dois juntos. O pacote do SEI Modern **é** o SEI Pro Lab com o SEI Modern.
-9. **Módulo SEI Pro do servidor** (`modulo-sei`): com ele instalado, a extensão cede, e o SEI Modern também. Não há como testar sem PHP e SEI.
-10. **Desempenho com 5.000+ processos**: a lista é virtualizada e a carga é progressiva, mas o tempo total depende do SEI.
+8. **Convivência com o SEI Pro de loja**: não instalar os dois juntos. O pacote do SEI Pro Max **é** o SEI Pro Lab com o SEI Pro Max.
+9. **Módulo SEI Pro do servidor** (`modulo-sei`): com ele instalado, a extensão cede, e o SEI Pro Max também. Não há como testar sem PHP e SEI.
+10. **Abertura automática**: como o workspace abre sozinho no Controle, a carga da caixa (com a paginação da
+    `grade-controle`, que devolve a sessão à página 0) passa a acontecer a cada visita ao Controle. Conferir num SEI
+    real que isso não atrapalha a tela nativa nem pesa no servidor.
+11. **Desempenho com 5.000+ processos**: a lista é virtualizada e a carga é progressiva, mas o tempo total depende do SEI.
 
 ## Funções e limites atuais
 
@@ -52,5 +55,5 @@ Legenda: **Testado** = coberto por teste automatizado neste repositório · **Pa
 | Painel: documentos, leitor, tramitações, detalhes, relacionados, abas internas | Testado no SEI 4.1 (SEI falso) e na demonstração |
 | Temas claro, escuro e automático; densidade | Testado (demonstração) |
 | Teclado: Ctrl+K, /, j/k, Enter, x, 1/2/3, [ ], ?, Esc, Alt+Shift+M | Testado em parte (e2e cobre Ctrl+K, j, Enter, Alt+Shift+M) |
-| Escritas (assinar, enviar, editar, atribuir, marcar) | **Não existem** no SEI Modern nesta fase: "Abrir no SEI" |
+| Escritas (assinar, enviar, editar, atribuir, marcar) | **Não existem** no SEI Pro Max nesta fase: "Abrir no SEI" |
 | Tela estreita (< 760 px) | Navegação só com ícones; o painel sobrepõe a lista abaixo de 1.100 px |

@@ -58,9 +58,9 @@ Conhecimento e retirou os dados reais da documentação.
 | ------ | ------ | ------ |
 | Base de Conhecimento em pastas: árvore hierárquica por unidade, coluna "Pasta" com filtro, busca, arrastar e soltar, criar na pasta selecionada (com desfazer) e numeração opcional | [pages/BASECONHECIMENTO.md](./pages/BASECONHECIMENTO.md) | [base-conhecimento/](./base-conhecimento/) |
 
-### SEI Modern (este fork)
+### SEI Pro Max (este fork)
 
-O **SEI Modern** ([sei-modern/](./sei-modern/)) é uma área de trabalho em três colunas construída sobre o SEI Pro. Ele
+O **SEI Pro Max** ([area-trabalho/](./area-trabalho/)) é uma área de trabalho em três colunas construída sobre o SEI Pro. Ele
 reaproveita sem alterações o `sei-nucleo`, o `sei-comum` e o modelo e a leitura da `grade-controle` do projeto original.
 Fica sob a mesma licença [AGPL-3.0](./LICENSE.txt). Bibliotecas de terceiros incluídas no seu código:
 
@@ -69,4 +69,4 @@ Fica sob a mesma licença [AGPL-3.0](./LICENSE.txt). Bibliotecas de terceiros in
 | [Preact](https://preactjs.com) 10.29.8 | MIT | Interface do workspace |
 | [Lucide](https://lucide.dev) (traços de ícones copiados) | ISC | Ícones da interface |
 
-Os avisos de licença acompanham o pacote em `dist/js/sei-modern/LICENCAS-TERCEIROS.txt`.
+Os avisos de licença acompanham o pacote em `dist/js/area-trabalho/LICENCAS-TERCEIROS.txt`.

@@ -1,6 +1,6 @@
-# SEI Modern: segurança e privacidade
+# SEI Pro Max: segurança e privacidade
 
-Escopo: o SEI Modern (`sei-modern/`, `dist/js/init_sei_modern.js`, `dist/js/sei-modern/`). O restante do SEI Pro segue
+Escopo: o SEI Pro Max (`area-trabalho/`, `dist/js/init_area_trabalho.js`, `dist/js/area-trabalho/`). O restante do SEI Pro segue
 a [Política de Privacidade](../PRIVACY_POLICY.md) do projeto.
 
 ## Princípios e como cada um é cumprido
@@ -10,22 +10,22 @@ a [Política de Privacidade](../PRIVACY_POLICY.md) do projeto.
 | Respeitar as permissões do usuário; não contornar autenticação, autorização ou sigilo | Toda leitura é uma requisição comum do navegador, na sessão do próprio usuário, a telas que ele mesmo abriria. **Processo sigiloso não é lido** pelo painel: o painel encaminha para a interface original. | `fonteSei.ts` (`SEI_SIGILOSO`); e2e "processo sigiloso" confere que nenhuma árvore é pedida |
 | Não montar links assinados | Só links entregues pelo SEI, validados por `linkMesmaOrigem`. Recusa `javascript:`, `data:`, `vbscript:`, `blob:` e outra origem. | `seguranca/urls.ts`; `tests/unit/infra.test.ts` |
 | Não armazenar senhas, cookies ou credenciais | Nada disso é lido nem gravado. O único dado persistente são as preferências de interface. | `persistencia/preferencias.ts` |
-| Não enviar dados a servidores externos; sem telemetria | Não há código de rede além das requisições ao próprio SEI (via `sei-nucleo`). | e2e "liga, lista a caixa real..." confere que nenhuma requisição sai do host do SEI |
+| Não enviar dados a servidores externos; sem telemetria | Não há código de rede além das requisições ao próprio SEI (via `sei-nucleo`). | e2e "sempre ativo: abre sozinho..." confere que nenhuma requisição sai do host do SEI |
 | Menor privilégio | **Nenhuma permissão nova** no manifesto: um bloco de `content_scripts` com os mesmos padrões de URL já usados pelo SEI Pro, só no quadro de topo. | `dist/manifest.json` |
 | Respeitar CSP e mecanismos do navegador | Sem `eval`, sem script inline, sem `innerHTML` com dado. O CSS vai em `<style>` dentro do Shadow DOM. | build (esbuild, IIFE) |
 | Sanitizar HTML não confiável; prevenir XSS | A interface **nunca injeta HTML do SEI** no seu DOM: todo texto passa pelo Preact (escapado). O único `dangerouslySetInnerHTML` desenha ícones a partir de constantes. Documentos do SEI abrem em `iframe` com `sandbox` **sem `allow-scripts`**. PDF abre sem `sandbox`, porque o leitor do navegador não roda num quadro com `sandbox`; é o mesmo endereço que o SEI põe no quadro da árvore. Documentos da demonstração abrem em `srcdoc` com `sandbox=""` e todo texto escapado. | `ui/workspace/Painel.tsx`, `adaptadores/sei/mapear.ts`; e2e confere que o `<script>` de um documento **não roda**; unit confere o escape da demonstração |
-| Isolar por instância e usuário | Preferências em `seimodern/<host>\|<login>/preferencias`. O cache é só em memória e por aba, e se perde ao sair da página. | `chavePreferencias`; unit "isola por instância do SEI e por usuário" |
+| Isolar por instância e usuário | Preferências em `seipromax/<host>\|<login>/preferencias`. O cache é só em memória e por aba, e se perde ao sair da página. | `chavePreferencias`; unit "isola por instância do SEI e por usuário" |
 | Não registrar informação processual em log | `registrarFalha` escreve só o código do erro (`SEI_EXCECAO`, `CANCELADO`...), nunca a mensagem. | `seguranca/registro.ts`; unit confere que nome e número do processo não aparecem |
 | Sem automação de assinatura ou ação irreversível | Não há nenhuma ação de escrita na Fase 1. | `Painel.tsx` (aba Detalhes explica) |
 | Preservar confirmações nativas | Escritas acontecem na interface original, com as confirmações dela. | — |
 | Não guardar conteúdo de documento em cache persistente | O conteúdo é exibido direto do SEI no quadro e não é copiado. Árvores e históricos ficam no máximo 2 min em memória e são podados ao fechar a aba interna. Limites: 8 abas; 20 árvores por 60 s no adaptador. | `estado/workspace.ts`, `adaptadores/sei/cache.ts` |
 | Preferências locais não alteram dado oficial | As preferências cobrem tema, densidade, colunas, larguras e filtros salvos. Nada delas é escrito no SEI. | — |
 | Testes só com dado fictício ou anonimizado | **Unidade e ponta a ponta** usam as telas do upstream (`sei-nucleo/tests/fixtures`, SEI SP Treinamento e capturas anonimizadas, com hashes zerados e nomes trocados; ver o LEIAME delas), além de dados fictícios gerados. **Documentos** servidos pelo SEI falso são fictícios. | `tests/`, `scripts/servidor-sei-falso.mjs` |
-| IA desligada | O SEI Modern não tem IA nem fala com o agente de IA do SEI Pro. | — |
+| IA desligada | O SEI Pro Max não tem IA nem fala com o agente de IA do SEI Pro. | — |
 
 ## Superfície de ataque e cuidados
 
-- **Content script em mundo isolado**: o JavaScript da página do SEI não alcança o estado do SEI Modern. O Shadow DOM
+- **Content script em mundo isolado**: o JavaScript da página do SEI não alcança o estado do SEI Pro Max. O Shadow DOM
   é aberto (necessário para testes e tecnologias assistivas), então o script da página consegue **ler** o que o
   workspace mostra. São os mesmos dados que a própria página já tem.
 - **Teclado**: os eventos de tecla são contidos na raiz do workspace (`stopPropagation`), para não acionar atalhos do
@@ -39,7 +39,7 @@ a [Política de Privacidade](../PRIVACY_POLICY.md) do projeto.
 ## Pendências conhecidas
 
 - O comportamento em SEI com **CSP restritiva de estilos** não foi testado (ver [COMPATIBILITY](COMPATIBILITY.md)).
-- A lembrança "abrir o SEI Modern de novo" fica no `localStorage` da origem do SEI, compartilhada entre usuários do
+- A lembrança "abrir o SEI Pro Max de novo" fica no `localStorage` da origem do SEI, compartilhada entre usuários do
   mesmo navegador. Contém só `1`, sem dado do usuário. A preferência "Abrir automaticamente" é por usuário e decide se
   essa lembrança vale.
 - Revisão de segurança por terceiro: não feita.

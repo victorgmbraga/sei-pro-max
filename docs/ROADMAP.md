@@ -1,4 +1,4 @@
-# SEI Modern: roteiro
+# SEI Pro Max: roteiro
 
 Estado em 07/12/2026. "Testado" significa coberto por teste automatizado. Num SEI real, nada foi validado ainda (ver
 [COMPATIBILITY](COMPATIBILITY.md)).
@@ -12,7 +12,7 @@ Estado em 07/12/2026. "Testado" significa coberto por teste automatizado. Num SE
 
 ## Fase 1 — MVP (leitura) ✅ com pendências de validação
 
-- [x] Identidade "SEI Modern", opção no SEI Pro (desligada de fábrica), botão e Alt+Shift+M
+- [x] Identidade "SEI Pro Max", sempre ativo (abre sozinho no Controle de Processos), botão e Alt+Shift+M
 - [x] Três colunas redimensionáveis, recolher navegação, tela estreita
 - [x] Lista real da caixa (SEI 4.1 e 5, telas anonimizadas), carga progressiva, virtualização
 - [x] Busca instantânea com operadores, filtros rápidos, facetas, ordenação, agrupamento, seleção múltipla
@@ -20,7 +20,7 @@ Estado em 07/12/2026. "Testado" significa coberto por teste automatizado. Num SE
 - [x] Painel: documentos da árvore, leitor (HTML com `sandbox`, PDF), tramitações, detalhes, relacionados, abas internas
 - [x] Temas claro, escuro e automático, densidade, preferências por instância e usuário
 - [x] Volta à interface original (botão, atalho, "Abrir no SEI")
-- [x] Demonstração com dados fictícios (`html/sei-modern-demo.html`)
+- [x] Demonstração com dados fictícios (`html/area-trabalho-demo.html`)
 - [x] Pacote instalável descompactado (`npm run empacotar`)
 - [x] Testes: 55 de unidade, 7 de ponta a ponta (extensão real no Chromium)
 - [ ] **Validar num SEI real** (lista em [COMPATIBILITY](COMPATIBILITY.md))
@@ -31,7 +31,7 @@ Estado em 07/12/2026. "Testado" significa coberto por teste automatizado. Num SE
 Feito antecipadamente (leitura): quadro Kanban (só leitura), abas internas, paleta de comandos, visão geral, filtros
 salvos, atalhos.
 
-- [ ] Favoritar/desfavoritar pelo SEI Modern (escrita no armazenamento do módulo Favoritos)
+- [ ] Favoritar/desfavoritar pelo SEI Pro Max (escrita no armazenamento do módulo Favoritos)
 - [ ] Notas locais por processo (só no navegador, por instância e usuário, sem conteúdo de documento)
 - [ ] Filtros persistentes por visão e ordem salva por visão
 - [ ] Atalhos configuráveis

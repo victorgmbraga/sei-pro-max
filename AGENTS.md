@@ -1,12 +1,12 @@
 # Instruções para agentes
 
-Este repositório é um fork do SEI Pro (extensão MV3 para o SEI) com o **SEI Modern** (`sei-modern/`): uma área de
+Este repositório é um fork do SEI Pro (extensão MV3 para o SEI) com o **SEI Pro Max** (`area-trabalho/`): uma área de
 trabalho em três colunas sobre a interface original. Leia antes de mudar algo:
 
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): auditoria, decisões e mapa do código
 - [docs/SECURITY.md](docs/SECURITY.md): regras de segurança e privacidade (obrigatórias)
 - [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md): o que foi testado e o que precisa de SEI real
-- [docs/UPSTREAM.md](docs/UPSTREAM.md): o que o SEI Modern toca fora da própria pasta
+- [docs/UPSTREAM.md](docs/UPSTREAM.md): o que o SEI Pro Max toca fora da própria pasta
 
 ## Regras inegociáveis
 
@@ -21,12 +21,12 @@ trabalho em três colunas sobre a interface original. Leia antes de mudar algo:
 6. **Testes só com dado fictício ou anonimizado.**
 7. **Não declarar pronto sem testar**; separar "testado" de "precisa de SEI real".
 8. **Não fazer push, publicar ou distribuir** sem autorização. O remoto `upstream` tem push desligado.
-9. Mudanças fora de `sei-modern/` só quando inevitáveis, aditivas e registradas em `docs/UPSTREAM.md`.
+9. Mudanças fora de `area-trabalho/` só quando inevitáveis, aditivas e registradas em `docs/UPSTREAM.md`.
 
 ## Fluxo
 
 ```bash
-cd sei-modern
+cd area-trabalho
 npm install
 npm run tipos && npm run verificar     # tipos + unidade
 npm run e2e                            # build + ponta a ponta (Chromium com a extensão real)

@@ -49,17 +49,6 @@ export const SECOES_GERAL: Secao[] = [
         visivelEm: "lab",
       },
       {
-        nome: "seimodern",
-        rotulo: "SEI Modern (experimental): área de trabalho em três colunas",
-        ajuda:
-          "Abre sobre o SEI uma área de trabalho moderna: navegação à esquerda, lista de processos no centro e árvore, tramitações e visualizador de documentos à direita. Só lê o que o SEI já mostra; edições e assinaturas continuam na interface original, que volta com um clique ou Alt+Shift+M. Nada sai do navegador.",
-        tipo: "chave",
-        icone: "fa fa-columns",
-        padrao: false,
-        // O SEI Modern so existe no pacote do Lab (e no pacote proprio, scripts/empacotar.mjs do sei-modern).
-        visivelEm: "lab",
-      },
-      {
         nome: "avisoatribuicao",
         rotulo: "Avisar quando um processo for atribuído a mim",
         ajuda:

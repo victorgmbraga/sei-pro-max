@@ -1118,7 +1118,7 @@
     },
     {
       "js": [
-        "js/init_sei_modern.js"
+        "js/init_area_trabalho.js"
       ],
       "matches": [
         "*://*.br/sei/*",

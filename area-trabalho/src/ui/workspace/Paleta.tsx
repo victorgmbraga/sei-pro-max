@@ -24,7 +24,7 @@ const pareceNumero = (q: string) => (q.replace(/\D/g, '').length >= 5 ? q.trim()
 
 export function Paleta() {
   const ws = useWorkspace();
-  const s = useStore(ws.store, (e) => ({ porId: e.porId, filtros: e.prefs.filtrosSalvos, prefs: e.prefs, localizando: e.localizando, busca: e.busca }));
+  const s = useStore(ws.store, (e) => ({ porId: e.porId, filtros: e.prefs.filtrosSalvos, prefs: e.prefs, localizando: e.localizando, busca: e.busca, aberto: e.aberto, telaCheia: e.leitorMaximizado }));
   const [q, setQ] = useState('');
   const [ativo, setAtivo] = useState(0);
   const entrada = useRef<HTMLInputElement>(null);
@@ -53,6 +53,13 @@ export function Paleta() {
       ['Atalhos de teclado', 'teclado', 'atalhos teclado ajuda', () => ws.abrirAjuda(true)],
       ['Voltar à interface original', 'voltar', 'interface original sei voltar sair', () => ws.sairParaOriginal()],
     ];
+    if (s.aberto) {
+      acoes.unshift(
+        s.telaCheia
+          ? ['Sair da tela cheia do processo', 'minimizar', 'sair tela cheia restaurar painel maximizar', () => ws.alternarLeitorMaximizado()]
+          : ['Tela cheia do processo', 'maximizar', 'tela cheia maximizar ler leitura documentos processo aberto', () => ws.alternarLeitorMaximizado()],
+      );
+    }
     if (s.busca.trim()) {
       acoes.unshift([
         'Salvar o filtro atual',
@@ -68,7 +75,7 @@ export function Paleta() {
       base.push({ id: `a:${rotulo}`, grupo: 'Ações', rotulo, icone, chaves: `${rotulo} ${chaves}`, executar: () => { f(); if (!/Atalhos/.test(rotulo)) fechar(); } });
     }
     return base;
-  }, [s.filtros, s.prefs.densidade, s.busca]);
+  }, [s.filtros, s.prefs.densidade, s.busca, s.aberto, s.telaCheia]);
 
   const visiveis = useMemo<Comando[]>(() => {
     const termo = normalizarTexto(q.trim());
@@ -187,10 +194,11 @@ export const ATALHOS: ReadonlyArray<[string[], string]> = [
   [['Ctrl', 'A'], 'Selecionar todos os filtrados (com a lista em foco)'],
   [['['], 'Documento anterior'],
   [[']'], 'Próximo documento'],
+  [['F'], 'Tela cheia do processo aberto (entrar e sair)'],
   [['1'], 'Modo tabela'],
   [['2'], 'Modo lista compacta'],
   [['3'], 'Modo quadro'],
-  [['Esc'], 'Fechar diálogo, limpar seleção ou fechar o painel'],
+  [['Esc'], 'Fechar diálogo, limpar seleção, sair da tela cheia ou fechar o painel'],
   [['Alt', 'Shift', 'M'], 'Alternar entre o SEI Pro Max e a interface original'],
   [['?'], 'Esta ajuda'],
 ];

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { areaMemoria } from '../../../sei-comum/src/armazenamento/area';
 import { criarFonteDemo } from '../../src/adaptadores/demo/fonteDemo';
-import { gerarDemo, htmlDoDocumento, protocoloDemo } from '../../src/adaptadores/demo/gerador';
+import { dadosDemo, gerarDemo, htmlDoDocumento, protocoloDemo } from '../../src/adaptadores/demo/gerador';
 import { consultar } from '../../src/dominio/consulta';
 import { criarWorkspace, MAX_ABAS } from '../../src/estado/workspace';
 import { chavePreferencias, criarArmazemPreferencias } from '../../src/persistencia/preferencias';
@@ -50,6 +50,48 @@ describe('dados de demonstração', () => {
     const fonte = criarFonteDemo({ quantidade: 1000, latencia: 0, hoje: HOJE });
     const sig = fonte.base.processos.find((p) => p.sigiloso)!;
     await expect(fonte.detalhe(sig)).rejects.toMatchObject({ codigo: 'SEI_SIGILOSO' });
+  });
+  it('dados do processo: determinísticos, variados e coerentes com a árvore e o histórico', async () => {
+    const fonte = criarFonteDemo({ quantidade: 400, latencia: 0, hoje: HOJE });
+    const comuns = fonte.base.processos.filter((p) => !p.sigiloso);
+    const todos = await Promise.all(comuns.map((p) => fonte.dados(p)));
+    // Mesmo processo, mesmos dados (inclusive numa base gerada de novo).
+    expect(await fonte.dados(comuns[0]!)).toEqual(todos[0]);
+    expect(dadosDemo(comuns[0]!, gerarDemo(400, HOJE).detalhes.get(comuns[0]!.id), fonte.base.andamentos.get(comuns[0]!.id)!)).toEqual(todos[0]);
+    todos.forEach((d, i) => {
+      const p = comuns[i]!;
+      const detalhe = fonte.base.detalhes.get(p.id)!;
+      const ands = fonte.base.andamentos.get(p.id)!;
+      expect(d.tipo).toBe(p.tipo);
+      expect(d.especificacao).toBe(p.especificacao);
+      expect(d.assuntos.length).toBeGreaterThan(0);
+      expect(d.nivel).toBe(detalhe.nivel);
+      // Restrito traz hipótese legal; público, não.
+      expect(!!d.hipotese).toBe(d.nivel === 'restrito');
+      // Autuação: o dia do andamento mais antigo, no formato do SEI.
+      expect(d.autuacao).toMatch(/^\d{2}\/\d{2}\/\d{4}$/);
+      expect(d.autuacao).toBe(ands[ands.length - 1]!.data.slice(0, 10));
+      // Interessados claramente fictícios.
+      for (const x of d.interessados) expect(x).toMatch(/Fictíci|Exemplo|Imaginári|Demonstrativa|fictíci/);
+    });
+    const fracao = (f: (d: (typeof todos)[number]) => boolean) => todos.filter(f).length / todos.length;
+    expect(fracao((d) => d.observacoes === '')).toBeGreaterThan(0.3);
+    expect(fracao((d) => d.observacoes !== '')).toBeGreaterThan(0.1);
+    expect(fracao((d) => d.observacoesOutras.length > 0)).toBeGreaterThan(0.1);
+    expect(fracao((d) => d.interessados.length === 0)).toBeGreaterThan(0);
+    expect(fracao((d) => d.interessados.length > 1)).toBeGreaterThan(0.1);
+    expect(fracao((d) => d.editavel)).toBeGreaterThan(0.75);
+    expect(fracao((d) => !d.editavel)).toBeGreaterThan(0);
+    expect(fracao((d) => d.nivel === 'restrito')).toBeGreaterThan(0);
+  });
+  it('dados do processo: sigiloso é recusado; processo de fora da base só pode ser consultado', async () => {
+    const fonte = criarFonteDemo({ quantidade: 1000, latencia: 0, hoje: HOJE });
+    const sig = fonte.base.processos.find((p) => p.sigiloso)!;
+    await expect(fonte.dados(sig)).rejects.toMatchObject({ codigo: 'SEI_SIGILOSO' });
+    const { processo } = await fonte.localizar('00001.999999/2025-01');
+    const d = await fonte.dados(processo);
+    expect(d.editavel).toBe(false);
+    expect(d.autuacao).toBeUndefined();
   });
   it('localizar acha processo e documento pelo número; o resto é "não encontrado"', async () => {
     const fonte = criarFonteDemo({ quantidade: 20, latencia: 0, hoje: HOJE });

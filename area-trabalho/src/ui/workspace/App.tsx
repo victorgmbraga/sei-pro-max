@@ -102,6 +102,7 @@ function Workspace({ ws }: { ws: Workspace }) {
     sessaoExpirada: e.sessaoExpirada,
   }));
   const escuroSistema = usePrefereEscuro();
+  const telaCheia = !!s.aberto && s.leitorMaximizado;
   const tema = s.prefs.tema === 'auto' ? (escuroSistema ? 'escuro' : 'claro') : s.prefs.tema;
   // O "hoje" muda à meia-noite; recalcular junto com a carga basta para uma sessão de trabalho.
   const ctx = useMemo(() => ws.ctx(), [s.processos]);
@@ -179,6 +180,10 @@ function Workspace({ ws }: { ws: Workspace }) {
       case '3':
         ws.mudarPrefs({ modoLista: 'quadro' });
         break;
+      case 'f':
+        if (st.aberto) ws.alternarLeitorMaximizado();
+        else return;
+        break;
       case '[':
         ws.documentoVizinho(-1);
         break;
@@ -219,18 +224,21 @@ function Workspace({ ws }: { ws: Workspace }) {
           </div>
         )}
         <div class="sm-corpo">
-          <Navegacao />
-          {!s.prefs.navegacaoRecolhida && (
-            <Divisor
-              rotulo="Largura da navegação"
-              valor={s.prefs.larguraNavegacao}
-              min={LIMITES.navegacao.min}
-              max={LIMITES.navegacao.max}
-              sentido={1}
-              aoMudar={(v) => ws.mudarPrefs({ larguraNavegacao: v })}
-            />
-          )}
-          <Centro />
+          {/* Na tela cheia do processo, navegação e lista ficam por baixo do painel e fora do alcance do foco. */}
+          <div class="sm-corpo-lista" inert={telaCheia}>
+            <Navegacao />
+            {!s.prefs.navegacaoRecolhida && (
+              <Divisor
+                rotulo="Largura da navegação"
+                valor={s.prefs.larguraNavegacao}
+                min={LIMITES.navegacao.min}
+                max={LIMITES.navegacao.max}
+                sentido={1}
+                aoMudar={(v) => ws.mudarPrefs({ larguraNavegacao: v })}
+              />
+            )}
+            <Centro />
+          </div>
           {s.aberto && !s.leitorMaximizado && (
             <Divisor
               rotulo="Largura do painel do processo"

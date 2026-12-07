@@ -7,7 +7,7 @@ import type { ItemExterno, OrigemExterna } from '../../dominio/externos';
 import { processoExterno } from '../../dominio/externos';
 import type { Processo } from '../../dominio/processos';
 import type { FonteDados } from '../fonte';
-import { gerarDemo, htmlDoDocumento, UNIDADE_DEMO, USUARIO_DEMO, type BaseDemo } from './gerador';
+import { dadosDemo, gerarDemo, htmlDoDocumento, UNIDADE_DEMO, USUARIO_DEMO, type BaseDemo } from './gerador';
 
 export interface OpcoesDemo {
   quantidade?: number;
@@ -60,9 +60,8 @@ export function criarFonteDemo(o: OpcoesDemo = {}): FonteDados & { base: BaseDem
     async dados(p, sinal) {
       if (p.sigiloso) throw new ErroSei('SEI_SIGILOSO', 'Processo sigiloso: consulte os dados na interface original.');
       await esperar(250 * lat, sinal);
-      // PROVISÓRIO (Entrega 1): dados fictícios mínimos; a demonstração ganha assuntos, interessados e observações.
-      const d = base.detalhes.get(p.id);
-      return { tipo: p.tipo, especificacao: p.especificacao, assuntos: [], interessados: [], observacoes: '', observacoesOutras: [], nivel: d?.nivel ?? 'publico', editavel: true };
+      // Fora da base (processo de outra unidade): o SEI só deixa consultar, então não é editável.
+      return dadosDemo(p, base.detalhes.get(p.id), base.andamentos.get(p.id) ?? []);
     },
 
     async andamentos(p, sinal) {

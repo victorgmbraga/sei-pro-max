@@ -26,6 +26,10 @@ alterna entre as duas. É parte deste fork do SEI Pro e reaproveita a leitura do
    reabrir pelo botão **SEI Pro Max** (canto inferior esquerdo) ou pelo atalho. Em Configurações, "Abrir
    automaticamente" faz o Controle abrir sempre na interface original.
 
+Pacotes prontos: cada push no `main` gera um release (pré-lançamento) no GitHub com
+`sei-pro-max-<versão>-build.<n>.zip`, depois de passar nos testes (`.github/workflows/sei-pro-max.yml`). Baixe,
+descompacte e siga do passo 2.
+
 Para ver sem SEI: abra `chrome-extension://<id>/html/area-trabalho-demo.html` (o id aparece em `brave://extensions`). É a
 demonstração com 1.200 processos fictícios. Parâmetros: `?n=3000` muda a quantidade; `?rapido` tira a latência simulada.
 

@@ -15,6 +15,12 @@ Mudanças deste fork. O histórico do SEI Pro original está nas releases do ups
   sozinha.
 - `opcoes-pagina` e `dist/html/options.js` voltam a ser idênticos aos do upstream.
 
+### Adicionado
+- GitHub Actions (`.github/workflows/sei-pro-max.yml`): a cada push no `main`, tipos, testes de unidade, build (falha se
+  o `dist/` versionado não for o que o código gera), testes de ponta a ponta em `dist/` e no pacote, e um release
+  (pré-lançamento) `v<versão>-build.<n>` com o `.zip`.
+- `area-trabalho/package-lock.json` passa a ser versionado (a raiz ignora lockfiles), para o CI usar as mesmas versões.
+
 ## SEI Pro Max 0.1.0 — não publicado (07/12/2026)
 
 Primeira versão experimental do SEI Pro Max, sobre o SEI Pro Lab 3.9.7. Só leitura.

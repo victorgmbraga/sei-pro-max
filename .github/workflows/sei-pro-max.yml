@@ -1,0 +1,147 @@
+# SEI Pro Max: testa, constrói e publica um release do pacote a cada push no main.
+#
+# - "construir": tipos, testes de unidade, build do area-trabalho (confere que o dist/ versionado é exatamente o que o
+#   código gera), testes de ponta a ponta com a extensão real no Chromium e empacotamento.
+# - "publicar": cria um release (pré-lançamento) com o .zip. Só no main, e só se "construir" passou.
+#
+# Cada push gera um release, mesmo com vários commits num push só (o release é do último). Para não gerar, ponha
+# "[skip ci]" na mensagem do commit. Os testes só usam dados fictícios ou anonimizados (ver AGENTS.md); nada aqui
+# acessa um SEI real.
+name: SEI Pro Max
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Um release por vez, na ordem dos pushes.
+concurrency:
+  group: sei-pro-max-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  construir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: area-trabalho
+    outputs:
+      rotulo: ${{ steps.pacote.outputs.rotulo }}
+      versao: ${{ steps.pacote.outputs.versao }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: area-trabalho/package-lock.json
+
+      - name: Dependências
+        run: npm ci --no-audit --no-fund
+
+      - name: Tipos
+        run: npm run tipos
+
+      - name: Testes de unidade
+        run: npm run verificar
+
+      - name: Build
+        run: node build.mjs
+
+      - name: dist/ em dia com o código
+        working-directory: .
+        run: |
+          if [ -n "$(git status --porcelain -- dist)" ]; then
+            echo "::error::O dist/ versionado não é o que o código gera. Rode 'npm run build' em area-trabalho/ e faça commit."
+            git status --short -- dist
+            exit 1
+          fi
+
+      - name: Chromium do Playwright
+        run: npx playwright install --with-deps chromium
+
+      - name: Testes de ponta a ponta (dist/)
+        run: npx playwright test
+
+      - name: Pacote
+        id: pacote
+        env:
+          SEI_PRO_MAX_BUILD: build.${{ github.run_number }}
+        run: |
+          node scripts/empacotar.mjs
+          versao=$(node -p "require('./package.json').version")
+          echo "versao=$versao" >> "$GITHUB_OUTPUT"
+          echo "rotulo=$versao-$SEI_PRO_MAX_BUILD" >> "$GITHUB_OUTPUT"
+
+      - name: Testes de ponta a ponta (pacote)
+        env:
+          SEI_PRO_MAX_EXTENSAO: build/sei-pro-max-extensao
+        run: npx playwright test
+
+      - name: Rastros dos testes que falharam
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rastros-e2e
+          path: area-trabalho/test-results/
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pacote
+          path: area-trabalho/build/sei-pro-max-${{ steps.pacote.outputs.rotulo }}.zip
+          if-no-files-found: error
+          retention-days: 30
+
+  publicar:
+    needs: construir
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: pacote
+
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ROTULO: ${{ needs.construir.outputs.rotulo }}
+        run: |
+          tag="v$ROTULO"
+          curto=$(git rev-parse --short HEAD)
+          {
+            echo "Pacote do SEI Pro Max gerado do commit ${GITHUB_SHA} (\`${curto}\`)."
+            echo
+            echo "**Experimental, ainda não validado num SEI real.** Só leitura: escritas continuam na interface original."
+            echo
+            echo "### Instalar (Brave, Chrome ou Edge)"
+            echo "1. Baixe e descompacte \`sei-pro-max-${ROTULO}.zip\`."
+            echo "2. Abra \`brave://extensions\` (ou \`chrome://extensions\`) e ligue o **Modo de desenvolvedor**."
+            echo "3. **Carregar sem compactação** e escolha a pasta descompactada."
+            echo "4. Desative o SEI Pro da loja, se estiver instalado: as duas extensões agiriam na mesma tela."
+            echo
+            echo "### Commit"
+            echo '```'
+            git log -1 --format=%B HEAD
+            echo '```'
+          } > notas.md
+          gh release create "$tag" "sei-pro-max-${ROTULO}.zip" \
+            --target "$GITHUB_SHA" \
+            --title "SEI Pro Max ${ROTULO}" \
+            --notes-file notas.md \
+            --prerelease

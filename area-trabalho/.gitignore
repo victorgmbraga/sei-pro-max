@@ -1,3 +1,5 @@
 test-results/
 playwright-report/
 build/
+# Lockfile versionado (a raiz ignora todos): o build do CI precisa das mesmas versões para gerar o mesmo dist/.
+!package-lock.json

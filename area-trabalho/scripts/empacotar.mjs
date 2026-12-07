@@ -9,6 +9,8 @@
  * Saída:
  *   build/sei-pro-max-extensao/      -> "Carregar sem compactação" no navegador
  *   build/sei-pro-max-<versao>.zip   -> o mesmo, compactado (se houver `zip` ou `7z` no sistema)
+ *
+ * `SEI_PRO_MAX_BUILD` (opcional, usado pelo CI, ex.: `build.12`) entra no `version_name` e no nome do .zip.
  */
 import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -21,6 +23,12 @@ const DIST = join(RAIZ, 'dist');
 const SAIDA = resolve(AQUI, '../build');
 const PASTA = join(SAIDA, 'sei-pro-max-extensao');
 const versaoProMax = JSON.parse(readFileSync(resolve(AQUI, '../package.json'), 'utf8')).version;
+const build = (process.env.SEI_PRO_MAX_BUILD ?? '').trim();
+if (build && !/^[0-9A-Za-z.+-]{1,40}$/.test(build)) {
+  console.error('SEI_PRO_MAX_BUILD só aceita letras, números, ".", "+" e "-".');
+  process.exit(1);
+}
+const rotulo = build ? `${versaoProMax}-${build}` : versaoProMax;
 
 for (const f of ['manifest.json', 'js/init_area_trabalho.js', 'js/area-trabalho/demo.js', 'html/area-trabalho-demo.html']) {
   if (!existsSync(join(DIST, f))) {
@@ -42,11 +50,11 @@ if (!m.content_scripts.some((c) => c.js?.includes('js/init_area_trabalho.js'))) 
 m.name = 'SEI Pro Max';
 m.short_name = 'SEI Pro Max';
 m.description = 'Área de trabalho moderna para o SEI (experimental), sobre o SEI Pro. AGPL-3.0.';
-m.version_name = `${m.version} + SEI Pro Max ${versaoProMax}`;
+m.version_name = `${m.version} + SEI Pro Max ${rotulo}`;
 if (m.action) m.action.default_title = 'SEI Pro Max';
 writeFileSync(caminhoManifesto, `${JSON.stringify(m, null, 2)}\n`);
 
-const zip = join(SAIDA, `sei-pro-max-${versaoProMax}.zip`);
+const zip = join(SAIDA, `sei-pro-max-${rotulo}.zip`);
 rmSync(zip, { force: true });
 const tentativas = [
   ['zip', ['-qr', zip, '.']],

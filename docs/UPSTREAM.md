@@ -23,6 +23,7 @@ São poucos pontos, todos aditivos. Num conflito, basta reaplicá-los:
 | `dist/manifest.json` | Um bloco em `content_scripts` com `js/init_area_trabalho.js` (cópia dos padrões do bloco do `init_grade_controle.js`, `all_frames: false`, `run_at: document_idle`). | Copiar o bloco do `init_grade_controle.js` e trocar esses três campos. |
 | `dist/js/init_area_trabalho.js`, `dist/js/area-trabalho/*`, `dist/html/area-trabalho-demo.html` | Gerados pelo `area-trabalho`. | `npm run build` em `area-trabalho/`. |
 | `README.md`, `CREDITOS.md` | Uma seção cada. | Reinserir a seção. |
+| `.github/workflows/sei-pro-max.yml` | Arquivo novo: CI e release do pacote a cada push no `main`. O upstream só tem `pages.yml`, que roda no `master` e por isso não dispara aqui. | — |
 | `AGENTS.md`, `CHANGELOG.md`, `docs/{ARCHITECTURE,ROADMAP,SECURITY,COMPATIBILITY,DESIGN_SYSTEM,UPSTREAM}.md` | Arquivos novos (sem equivalente no upstream). | — |
 
 O SEI Pro Max **importa** do upstream, sem alterá-los: `sei-nucleo`, `sei-comum`, `grade-controle/src/{modelo,leitura,paginas}`,

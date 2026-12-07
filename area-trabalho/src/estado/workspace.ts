@@ -569,10 +569,13 @@ export function criarWorkspace(fonte: FonteDados, armazem: ArmazemPreferencias, 
 
     copiar(texto, rotulo) {
       const f = o.copiar ?? ((t: string) => navigator.clipboard.writeText(t));
-      f(texto).then(
-        () => avisar(`${rotulo} copiado.`, 'ok'),
-        () => avisar('Não foi possível copiar. Selecione o texto e use Ctrl+C.', 'erro'),
-      );
+      // `navigator.clipboard` só existe em página segura (HTTPS): sem ele, a falha vira o aviso, não uma exceção.
+      Promise.resolve()
+        .then(() => f(texto))
+        .then(
+          () => avisar(`${rotulo} copiado.`, 'ok'),
+          () => avisar('Não foi possível copiar. Selecione o texto e use Ctrl+C.', 'erro'),
+        );
     },
 
     sairParaOriginal(link) {

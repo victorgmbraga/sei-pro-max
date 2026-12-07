@@ -23,7 +23,13 @@ export const test = base.extend<{ ext: Extensao }>({
     const contexto = await chromium.launchPersistentContext(perfil, {
       channel: 'chromium',
       viewport: { width: 1440, height: 900 },
-      args: [`--disable-extensions-except=${DIST}`, `--load-extension=${DIST}`, `--host-resolver-rules=MAP ${HOST} 127.0.0.1`],
+      args: [
+        `--disable-extensions-except=${DIST}`,
+        `--load-extension=${DIST}`,
+        `--host-resolver-rules=MAP ${HOST} 127.0.0.1`,
+        // O SEI real é HTTPS: o SEI falso (HTTP) passa por origem segura, para valer o mesmo (área de transferência, userAgentData).
+        `--unsafely-treat-insecure-origin-as-secure=http://${HOST}:${PORTA}`,
+      ],
     });
     let [sw] = contexto.serviceWorkers();
     sw ??= await contexto.waitForEvent('serviceworker');

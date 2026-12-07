@@ -3,22 +3,34 @@
 Legenda: **Testado** = coberto por teste automatizado neste repositório · **Parcial** = coberto em parte ·
 **Não testado** = só por inspeção do código · **Precisa de SEI real** = só dá para confirmar num SEI de verdade.
 
+**Foco atual (decisão de 07/12/2026): SEI 5 ou mais novo, em navegadores Chromium (Brave, Chrome, Edge).** SEI 4.x
+e Firefox ficam para depois: o código não os bloqueia, mas não recebem correção nem validação por ora. A tela de
+Configurações marca versões anteriores ao SEI 5 como "não suportada".
+
 ## Versões do SEI
 
 | Versão | Situação | Evidência |
 |---|---|---|
-| SEI 4.1 | **Testado** com telas reais anonimizadas: Controle de Processos, árvore completa, árvore com relacionados, histórico e "trabalhar". | `tests/unit/adaptadores.test.ts`; `tests/e2e/extensao.spec.ts` |
-| SEI 5.0 | **Parcial**: o Controle de Processos real anonimizado é listado e alternado (e2e). **Não há captura real de árvore do SEI 5** no upstream, então painel, documentos e tramitações no SEI 5 **precisam de SEI real**. | e2e "SEI 5 (tela real anonimizada do Controle)" |
-| SEI 4.0 | **Não testado**. A leitura da caixa é a da `grade-controle`, que trata o 4.0. | — |
+| SEI 5.0 (**foco**) | **Parcial**: o Controle de Processos real anonimizado é listado, alternado e sondado pelo diagnóstico (e2e). A captura do upstream é reduzida: as linhas **não trazem o tooltip** com tipo e especificação, então a leitura desses campos no SEI 5 **não está provada**. **Não há captura real de árvore do SEI 5**: painel, documentos e tramitações **precisam de SEI real**. Em uso pelo mantenedor num SEI 5.0.4 desde 07/12/2026. | e2e "SEI 5 (tela real anonimizada do Controle)" e "diagnóstico (SEI 5)"; `tests/unit/diagnostico.test.ts` |
+| SEI 4.1 | Fora do foco atual. **Testado** com telas reais anonimizadas: Controle de Processos, árvore completa, árvore com relacionados, histórico e "trabalhar". | `tests/unit/adaptadores.test.ts`; `tests/e2e/extensao.spec.ts` |
+| SEI 4.0 | Fora do foco atual. A leitura da caixa é a da `grade-controle`, que trata o 4.0. | — |
 | SEI 3.x | Fora do escopo. | — |
 
 ## Navegadores
 
 | Navegador | Situação |
 |---|---|
-| Chromium (headless, o mesmo motor do Brave, Chrome e Edge) | **Testado**: a extensão (`dist/` e o pacote de `npm run empacotar`) carrega e passa nos 7 testes de ponta a ponta (6 com o SEI falso, 1 na demonstração). |
+| Chromium (headless, o mesmo motor do Brave, Chrome e Edge) | **Testado**: a extensão (`dist/` e o pacote de `npm run empacotar`) carrega e passa nos 8 testes de ponta a ponta (7 com o SEI falso, 1 na demonstração), também no CI a cada push. |
 | Brave, Chrome, Edge (interface gráfica) | **Não testado manualmente** neste ambiente. As instruções de instalação estão no [README do módulo](../area-trabalho/README.md). |
-| Firefox | **Não testado**. O build mira `firefox115` e o código não usa API exclusiva do Chrome (`inert` existe desde o Firefox 112). Pendente: carregar no Firefox e rodar a mesma checagem manual. |
+| Firefox | **Fora do foco atual**. O build mira `firefox115` e o código não usa API exclusiva do Chrome, mas nada foi testado. |
+
+## Diagnóstico
+
+Em Configurações, **Copiar diagnóstico** gera um texto para relatar problemas, com versões da extensão, do navegador
+e do SEI, as estruturas da tela que os leitores procuram (presente ou não), contagens (linhas, totais, campos lidos,
+documentos por formato) e os códigos das últimas falhas. Não leva número de processo ou documento, nomes, unidade nem
+o endereço do SEI (`tests/unit/diagnostico.test.ts` e o e2e "diagnóstico" conferem). É o primeiro passo para
+investigar um problema num SEI real sem expor dado processual.
 
 ## O que precisa de validação num SEI real
 

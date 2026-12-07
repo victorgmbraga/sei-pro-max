@@ -37,6 +37,21 @@ export interface ResultadoLista {
   aviso?: string;
 }
 
+/**
+ * O que o adaptador vê na tela do SEI, para o diagnóstico. Só presença de estruturas e contagens: nunca texto,
+ * número de processo, nome, unidade ou endereço.
+ */
+export interface SondasPagina {
+  /** Estrutura da tela (seletores que os leitores já usam) -> presente na página. */
+  estruturas: Record<string, boolean>;
+  /** Contagens lidas da tela (linhas das tabelas, totais e tamanho de página dos `caption`). */
+  contagens: Record<string, number>;
+  /** "resumida" ou "detalhada" (visão do Controle), quando a tela informa. */
+  visaoControle?: string;
+  /** Destinos do menu do SEI que a tela oferece. */
+  linksMenu: Record<string, boolean>;
+}
+
 /** Itens do menu do SEI que o SEI Pro Max sabe abrir na interface original (links assinados do próprio menu). */
 export type DestinoNativo = 'controle' | 'pesquisa' | 'blocosAssinatura' | 'acompanhamento' | 'trocarUnidade';
 
@@ -67,4 +82,6 @@ export interface FonteDados {
    * as permissões dele). Como `detalhe`, abre o processo no SEI: só por ação explícita do usuário.
    */
   localizar(referencia: string, sinal?: AbortSignal): Promise<{ processo: Processo; idDocumento?: string }>;
+  /** Sondas da tela atual para o diagnóstico (só presença e contagens). */
+  sondas(): SondasPagina;
 }

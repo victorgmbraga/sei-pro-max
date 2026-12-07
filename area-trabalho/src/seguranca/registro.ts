@@ -13,10 +13,34 @@ export function codigoDoErro(e: unknown): string {
   return 'DESCONHECIDO';
 }
 
+/** Falha guardada para o diagnóstico: onde (nome fixo do código, nunca dado) e o código do erro. Só em memória. */
+export interface FalhaRegistrada {
+  /** Milissegundos desde o início do content script (ou da página de demonstração). */
+  t: number;
+  onde: string;
+  codigo: string;
+}
+
+const MAX_FALHAS = 30;
+const diario: FalhaRegistrada[] = [];
+const inicio = Date.now();
+
 export function registrarFalha(onde: string, e: unknown): void {
   const codigo = codigoDoErro(e);
   if (codigo === 'CANCELADO') return;
   console.warn(`[SEI Pro Max] ${onde}: ${codigo}`);
+  diario.push({ t: Date.now() - inicio, onde, codigo });
+  if (diario.length > MAX_FALHAS) diario.splice(0, diario.length - MAX_FALHAS);
+}
+
+/** As últimas falhas desta aba (no máximo 30), da mais antiga para a mais recente. */
+export function falhasRecentes(): readonly FalhaRegistrada[] {
+  return diario.slice();
+}
+
+/** Só para testes. */
+export function limparFalhas(): void {
+  diario.length = 0;
 }
 
 /** Mensagem para o usuário (na tela, nunca no console). Erros do SEI já vêm em português. */

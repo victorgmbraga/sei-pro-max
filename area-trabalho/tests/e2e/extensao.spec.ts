@@ -141,3 +141,28 @@ test('SEI 5 (tela real anonimizada do Controle): lista e alterna', async ({ ext 
   await expect(ws).toBeHidden();
   await expect(botaoAlternar(p)).toBeVisible();
 });
+
+test('diagnóstico (SEI 5): copia só estrutura e contagens, sem endereço, unidade ou processo', async ({ ext }) => {
+  await ext.contexto.grantPermissions(['clipboard-read', 'clipboard-write']);
+  const p = await ext.contexto.newPage();
+  await p.goto(CONTROLE_SEI5);
+  const ws = workspace(p);
+  await expect(ws.getByRole('row').filter({ has: p.locator('.protocolo') }).first()).toBeVisible();
+  const protocolos = await p.locator('#tblProcessosRecebidos tr[id^="P"] a, #tblProcessosGerados tr[id^="P"] a').allTextContents();
+  expect(protocolos.length).toBeGreaterThan(0);
+
+  await ws.getByRole('navigation').getByRole('button', { name: /Configurações/ }).click();
+  await ws.getByRole('button', { name: 'Ver o texto' }).click();
+  const pre = ws.getByLabel('Texto do diagnóstico');
+  await expect(pre).toContainText('#tblProcessosGerados sim');
+  await expect(pre).toContainText('Extensão: 3.9.7');
+  await expect(pre).toContainText(/Navegador: .*Chromium \d+/);
+
+  await ws.getByRole('button', { name: 'Copiar diagnóstico' }).click();
+  await expect(ws.getByText('Diagnóstico copiado.')).toBeVisible();
+  const copiado = await p.evaluate(() => navigator.clipboard.readText());
+  expect(copiado).toContain('SEI Pro Max — diagnóstico');
+  for (const proibido of [HOST, 'infra_hash', ...protocolos.map((t) => t.trim()).filter(Boolean)]) {
+    expect(copiado, `vazou: ${proibido}`).not.toContain(proibido);
+  }
+});

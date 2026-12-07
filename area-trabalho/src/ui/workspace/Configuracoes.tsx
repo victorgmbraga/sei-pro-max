@@ -1,5 +1,9 @@
 /** Configurações: aparência, lista, comportamento, filtros salvos, privacidade e compatibilidade. */
 import type { ComponentChildren } from 'preact';
+import { useState } from 'preact/hooks';
+import { ambienteAtual } from '../../diagnostico/ambiente';
+import { montarDiagnostico } from '../../diagnostico/montar';
+import { falhasRecentes } from '../../seguranca/registro';
 import { VISOES } from '../../dominio/visoes';
 import { COLUNAS_TABELA } from '../../persistencia/preferencias';
 import { useStore } from '../../estado/store';
@@ -37,8 +41,10 @@ export function Configuracoes() {
   const s = useStore(ws.store, (e) => ({ prefs: e.prefs, contexto: e.contexto, carga: e.carga, n: e.processos.length }));
   const p = s.prefs;
   const c = s.contexto;
-  // SEI 4 e 5: lidos com telas reais anonimizadas nos testes, mas ainda sem validação num SEI de verdade.
-  const versaoEmTeste = c.maior === 4 || c.maior === 5;
+  // Foco atual: SEI 5 ou mais novo (lido com telas reais anonimizadas nos testes, ainda em validação num SEI real).
+  const versaoEmTeste = c.maior >= 5;
+  const [diagnostico, setDiagnostico] = useState<string | null>(null);
+  const gerarDiagnostico = () => montarDiagnostico(ws.store.get(), ws.fonte, falhasRecentes(), ambienteAtual());
   return (
     <div class="sm-pagina">
       <section>
@@ -125,7 +131,7 @@ export function Configuracoes() {
               <th>SEI</th>
               <td>
                 {c.demo ? 'Demonstração (dados fictícios)' : c.versao ? `versão ${c.versao}` : 'versão não informada pela tela'}{' '}
-                {!c.demo && (versaoEmTeste ? <Selo tom="info">experimental</Selo> : <Selo tom="aviso">não testada</Selo>)}
+                {!c.demo && (versaoEmTeste ? <Selo tom="info">experimental</Selo> : <Selo tom="aviso">não suportada (por ora, só SEI 5 ou mais novo)</Selo>)}
               </td>
             </tr>
             <tr>
@@ -147,6 +153,26 @@ export function Configuracoes() {
             </tr>
           </tbody>
         </table>
+      </section>
+      <section>
+        <h2>Diagnóstico</h2>
+        <p class="ajuda">
+          Para relatar um problema: um resumo técnico do que o SEI Pro Max encontrou nesta tela (versões, estruturas, contagens e códigos de erro). Não inclui
+          número de processo ou documento, nomes, unidade nem o endereço do SEI. Confira o texto antes de enviar.
+        </p>
+        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+          <Botao icone="copiar" onClick={() => ws.copiar(gerarDiagnostico(), 'Diagnóstico')}>
+            Copiar diagnóstico
+          </Botao>
+          <Botao onClick={() => setDiagnostico(diagnostico === null ? gerarDiagnostico() : null)} aria-expanded={diagnostico !== null} aria-controls="sm-diagnostico">
+            {diagnostico === null ? 'Ver o texto' : 'Esconder o texto'}
+          </Botao>
+        </div>
+        {diagnostico !== null && (
+          <pre id="sm-diagnostico" class="sm-diagnostico" tabIndex={0} aria-label="Texto do diagnóstico">
+            {diagnostico}
+          </pre>
+        )}
       </section>
       <section style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
         <Botao icone="recarregar" onClick={() => ws.restaurarPadroes()}>

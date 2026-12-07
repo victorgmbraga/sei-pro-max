@@ -80,6 +80,7 @@ dominio/       visões, consulta, externos, detalhe: regras puras sem DOM nem re
 adaptadores/   fonte.ts (contrato), sei/ (SEI real via sei-nucleo), demo/ (dados fictícios) (Adaptadores)
 persistencia/  preferências por instância e usuário (chrome.storage.local)                  (Persistência)
 seguranca/     links da mesma origem, registro de falhas sem dado processual                (Segurança)
+diagnostico/   texto de diagnóstico sem dado processual (Configurações → Copiar diagnóstico)
 demo/          página de demonstração (página da extensão)
 tests/unit     Vitest: domínio, adaptadores contra telas reais anonimizadas, workspace      (Testes)
 tests/e2e      Playwright: a extensão real no Chromium contra o SEI falso e a demonstração   (Testes)

@@ -14,8 +14,13 @@ Mudanças deste fork. O histórico do SEI Pro original está nas releases do ups
   lembrada até a pessoa reabrir a área de trabalho. Em Configurações, "Abrir automaticamente" desliga a abertura
   sozinha.
 - `opcoes-pagina` e `dist/html/options.js` voltam a ser idênticos aos do upstream.
+- Foco em **SEI 5+ e navegadores Chromium**. Em Configurações, versões anteriores ao SEI 5 aparecem como "não
+  suportada"; SEI 4.x e Firefox ficam para depois.
+- Copiar sem área de transferência (página sem HTTPS) mostra o aviso de falha em vez de lançar exceção.
 
 ### Adicionado
+- **Diagnóstico** em Configurações: "Copiar diagnóstico" e "Ver o texto", com versões, estruturas da tela,
+  contagens e códigos das últimas falhas, sem dado processual, nomes, unidade ou endereço do SEI.
 - GitHub Actions (`.github/workflows/sei-pro-max.yml`): a cada push no `main`, tipos, testes de unidade, build (falha se
   o `dist/` versionado não for o que o código gera), testes de ponta a ponta em `dist/` e no pacote, e um release
   (pré-lançamento) `v<versão>-build.<n>` com o `.zip`.

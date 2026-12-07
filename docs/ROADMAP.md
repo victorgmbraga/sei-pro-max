@@ -22,9 +22,10 @@ Estado em 07/12/2026. "Testado" significa coberto por teste automatizado. Num SE
 - [x] Volta à interface original (botão, atalho, "Abrir no SEI")
 - [x] Demonstração com dados fictícios (`html/area-trabalho-demo.html`)
 - [x] Pacote instalável descompactado (`npm run empacotar`)
-- [x] Testes: 55 de unidade, 7 de ponta a ponta (extensão real no Chromium)
-- [ ] **Validar num SEI real** (lista em [COMPATIBILITY](COMPATIBILITY.md))
-- [ ] Testar no Firefox
+- [x] Testes: 58 de unidade, 8 de ponta a ponta (extensão real no Chromium), no CI a cada push
+- [x] Diagnóstico sem dado processual (Configurações → Copiar diagnóstico)
+- [ ] **Validar num SEI 5 real** (lista em [COMPATIBILITY](COMPATIBILITY.md)); em andamento num SEI 5.0.4
+- [ ] Depois do SEI 5: Firefox e SEI 4.x (fora do foco atual)
 
 ## Fase 2 — produtividade
 

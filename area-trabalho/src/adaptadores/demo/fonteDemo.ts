@@ -74,6 +74,7 @@ export function criarFonteDemo(o: OpcoesDemo = {}): FonteDados & { base: BaseDem
 
     linkProcesso: () => undefined,
     linkNativo: () => undefined,
+    sondas: () => ({ estruturas: {}, contagens: {}, linksMenu: { controle: false, pesquisa: false, blocosAssinatura: false, acompanhamento: false } }),
 
     async externos(qual: OrigemExterna): Promise<ItemExterno[]> {
       await esperar(150 * lat);

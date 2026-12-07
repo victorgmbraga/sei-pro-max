@@ -121,6 +121,18 @@ describe('workspace', () => {
     expect(ws.store.get().aviso?.tom).toBe('erro');
   });
 
+  it('copiar sem área de transferência (página sem HTTPS) avisa, sem exceção', async () => {
+    const fonte = criarFonteDemo({ quantidade: 10, latencia: 0, hoje: HOJE });
+    const ws = criarWorkspace(fonte, criarArmazemPreferencias(null, 'h', 'u', 0), {
+      sairParaOriginal: () => {},
+      copiar: () => {
+        throw new TypeError('sem clipboard');
+      },
+    });
+    expect(() => ws.copiar('x', 'Diagnóstico')).not.toThrow();
+    await ate(() => ws.store.get().aviso?.tom === 'erro');
+  });
+
   it('seleção por intervalo e limpar', async () => {
     const { ws } = montar();
     await ws.iniciar();

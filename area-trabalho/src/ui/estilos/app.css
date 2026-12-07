@@ -286,6 +286,7 @@
 .sm-pagina section { margin-bottom: var(--sm-e-8); }
 .sm-pagina h2 { margin: 0 0 var(--sm-e-2); font-size: var(--sm-texto-lg); font-weight: var(--sm-peso-forte); }
 .sm-pagina p.ajuda { margin: 0 0 var(--sm-e-5); color: var(--sm-texto-suave); font-size: var(--sm-texto-sm); }
+.sm-diagnostico { margin: var(--sm-e-4) 0 0; padding: var(--sm-e-4); max-height: 320px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: var(--sm-texto-sm)/1.5 var(--sm-fonte-mono); background: var(--sm-superficie-2); border: 1px solid var(--sm-borda); border-radius: var(--sm-raio-md); color: var(--sm-texto); }
 .sm-campo { display: flex; align-items: center; justify-content: space-between; gap: var(--sm-e-6); padding: var(--sm-e-5) 0; border-bottom: 1px solid var(--sm-borda); }
 .sm-campo .textos { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .sm-campo .textos span:last-child { color: var(--sm-texto-suave); font-size: var(--sm-texto-sm); }

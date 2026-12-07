@@ -25,7 +25,7 @@ import type { ItemExterno, OrigemExterna } from '../../dominio/externos';
 import { processoExterno } from '../../dominio/externos';
 import type { LeituraTabela, Processo } from '../../dominio/processos';
 import { linkMesmaOrigem } from '../../seguranca/urls';
-import type { ContextoSessao, DestinoNativo, FonteDados, ResultadoLista } from '../fonte';
+import type { ContextoSessao, DestinoNativo, FonteDados, ResultadoLista, SondasPagina } from '../fonte';
 import { lerFavoritos, lerHistorico } from './externos';
 import { andamentoDe, conteudoDe, detalheDe } from './mapear';
 import { criarCacheLimitado, criarLimitador } from './cache';
@@ -36,6 +36,44 @@ const ACAO_DO_DESTINO: Record<Exclude<DestinoNativo, 'trocarUnidade'>, string> =
   blocosAssinatura: 'bloco_assinatura_listar',
   acompanhamento: 'acompanhamento_listar',
 };
+
+/** Estruturas da tela que os leitores (grade-controle, sei-nucleo e este adaptador) já procuram. Nenhum seletor novo. */
+const ESTRUTURAS = [
+  '#frmProcedimentoControlar',
+  '#divInfraAreaTabela',
+  '#tblProcessosRecebidos',
+  '#tblProcessosGerados',
+  '#tblProcessosDetalhado',
+  '#frmProtocoloPesquisaRapida',
+  '#lnkInfraUnidade',
+  '#selInfraUnidades',
+] as const;
+
+export function sondarPagina(doc: Document, linkDoDestino: (d: Exclude<DestinoNativo, 'trocarUnidade'>) => string | undefined): SondasPagina {
+  const estruturas: Record<string, boolean> = {};
+  for (const sel of ESTRUTURAS) estruturas[sel] = !!doc.querySelector(sel);
+  const contagens: Record<string, number> = {};
+  for (const id of ['tblProcessosRecebidos', 'tblProcessosGerados', 'tblProcessosDetalhado']) {
+    contagens[`linhas ${id}`] = doc.getElementById(id)?.querySelectorAll('tr[id^="P"]').length ?? 0;
+  }
+  let visaoControle: string | undefined;
+  if (estruturas['#frmProcedimentoControlar']) {
+    try {
+      const l = lerTabelas(doc);
+      contagens['lidos na tela'] = l.processos.length;
+      contagens['total recebidos (caption)'] = l.totais.recebidos;
+      contagens['total gerados (caption)'] = l.totais.gerados;
+      contagens['por página recebidos'] = l.porPagina.recebidos;
+      contagens['por página gerados'] = l.porPagina.gerados;
+      visaoControle = l.visao;
+    } catch {
+      contagens['falha ao ler a tela'] = 1;
+    }
+  }
+  const linksMenu: Record<string, boolean> = {};
+  for (const d of Object.keys(ACAO_DO_DESTINO) as Array<keyof typeof ACAO_DO_DESTINO>) linksMenu[d] = !!linkDoDestino(d);
+  return { estruturas, contagens, linksMenu, ...(visaoControle ? { visaoControle } : {}) };
+}
 
 export interface DependenciasFonteSei {
   doc: Document;
@@ -74,6 +112,15 @@ export function criarFonteSei(dep: DependenciasFonteSei): FonteDados {
     });
     arvores.gravar(p.id, arv);
     return arv;
+  }
+
+  function linkNativo(destino: DestinoNativo): string | undefined {
+    if (destino === 'trocarUnidade') return undefined;
+    try {
+      return linkMesmaOrigem(linkDoMenu(viva(), ACAO_DO_DESTINO[destino]), dep.url);
+    } catch {
+      return undefined;
+    }
   }
 
   return {
@@ -147,14 +194,9 @@ export function criarFonteSei(dep: DependenciasFonteSei): FonteDados {
 
     linkProcesso: (p) => linkMesmaOrigem(p.link, dep.url),
 
-    linkNativo(destino) {
-      if (destino === 'trocarUnidade') return undefined;
-      try {
-        return linkMesmaOrigem(linkDoMenu(viva(), ACAO_DO_DESTINO[destino]), dep.url);
-      } catch {
-        return undefined;
-      }
-    },
+    linkNativo,
+
+    sondas: () => sondarPagina(dep.doc, linkNativo),
 
     async externos(qual: OrigemExterna): Promise<ItemExterno[]> {
       if (!dep.armazenamento) return [];

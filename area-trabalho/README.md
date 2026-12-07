@@ -33,6 +33,14 @@ descompacte e siga do passo 2.
 Para ver sem SEI: abra `chrome-extension://<id>/html/area-trabalho-demo.html` (o id aparece em `brave://extensions`). É a
 demonstração com 1.200 processos fictícios. Parâmetros: `?n=3000` muda a quantidade; `?rapido` tira a latência simulada.
 
+## Relatar um problema
+
+Em **Configurações → Diagnóstico**, "Copiar diagnóstico" copia um resumo técnico do que o SEI Pro Max encontrou na tela
+(versões, estruturas, contagens, códigos de erro), sem número de processo ou documento, nomes, unidade nem endereço do
+SEI. "Ver o texto" mostra exatamente o que será copiado. Não mande prints do SEI real com dados de processos.
+
+Foco atual: **SEI 5 ou mais novo** em **Brave, Chrome ou Edge**. SEI 4.x e Firefox ficam para depois.
+
 ## Comandos
 
 Requer Node 20 ou mais novo.
@@ -71,6 +79,7 @@ src/dominio/       regras puras: visões, consulta, externos, tipos do painel
 src/adaptadores/   contrato FonteDados; sei/ (SEI real via sei-nucleo) e demo/ (dados fictícios)
 src/persistencia/  preferências por instância e usuário
 src/seguranca/     links da mesma origem, registro de falhas sem dado processual
+src/diagnostico/   diagnóstico sem dado processual (Configurações → Copiar diagnóstico)
 src/demo/          página de demonstração
 tests/unit/        Vitest     tests/e2e/   Playwright     scripts/   SEI falso e empacotamento
 estatico/          HTML da demonstração

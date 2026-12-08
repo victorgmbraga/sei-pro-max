@@ -13,6 +13,7 @@ import type { AcaoProcesso, ListaOpcoesAcao, OpcaoAcao, ResultadoAcao } from '..
 import type { AndamentoProcesso, ConteudoDocumento, DadosProcesso, DetalheProcesso, DocumentoProcesso } from '../dominio/detalhe';
 import type { ItemExterno, OrigemExterna } from '../dominio/externos';
 import type { Processo } from '../dominio/processos';
+import type { PdfGerado } from '../dominio/pdf'; // Entrega 3 · A
 
 export interface ContextoSessao {
   /** Host do SEI (isola preferências por instância). */
@@ -118,4 +119,12 @@ export interface FonteDados {
   executarAcao(p: Processo, acao: AcaoProcesso, o: { aplicar: boolean; sinal?: AbortSignal }): Promise<ResultadoAcao>;
   /** Opções de uma lista de apoio (usuários da unidade, marcadores, grupos), lidas dos formulários deste processo. */
   opcoesAcao(p: Processo, lista: ListaOpcoesAcao, sinal?: AbortSignal): Promise<OpcaoAcao[]>;
+  // Entrega 3 · A
+  /**
+   * Gera o PDF só com os documentos `idsDocumentos` (na ordem pedida) e devolve o link do arquivo, o nome proposto e
+   * os ids que ficaram de fora. No SEI real é a tela "Gerar Arquivo PDF do Processo" (um POST que não altera o
+   * processo), só por clique explícito do usuário. Sigiloso: rejeita com `SEI_SIGILOSO`, sem requisição. O link vem do
+   * SEI (validado com `linkMesmaOrigem`) e não é guardado em lugar nenhum. Ausente: a interface não oferece o recurso.
+   */
+  gerarPdf?(p: Processo, idsDocumentos: string[], sinal?: AbortSignal): Promise<PdfGerado>;
 }

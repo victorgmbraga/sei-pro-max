@@ -822,3 +822,108 @@ test('atalhos S e N: favoritar o processo em foco e abrir a nota local dele', as
   expect((await estado()).favorito).toBe(antes.favorito);
   expect(erros).toEqual([]);
 });
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Entrega 3 · A: PDF do processo (documentos escolhidos).
+type GlobalDemoPdf = { __seiProMax: { fonte: { pdfsGerados(): number } } };
+
+test('PDF do processo (demonstração): selecionar, gerar só no clique, baixar; tela cheia e paleta abrem o modo', async ({ ext }) => {
+  const p = await ext.contexto.newPage();
+  const erros: string[] = [];
+  p.on('pageerror', (e) => erros.push(e.name));
+  await p.goto(`chrome-extension://${ext.id}/html/area-trabalho-demo.html?rapido`);
+  const ws = workspace(p);
+  const gerados = () => p.evaluate(() => (globalThis as unknown as GlobalDemoPdf).__seiProMax.fonte.pdfsGerados());
+  await ws.locator('.sm-linha').filter({ hasNotText: 'Sigiloso' }).first().click();
+  const painel = ws.getByRole('complementary', { name: /^Processo / });
+  const lista = painel.getByRole('list', { name: 'Documentos do processo' });
+  await expect(lista.locator('.sm-doc').first()).toBeVisible();
+
+  await painel.getByRole('button', { name: 'Selecionar para PDF' }).click();
+  const barra = painel.getByRole('region', { name: 'Gerar PDF do processo' });
+  const gerar = barra.getByRole('button', { name: /^Gerar PDF/ });
+  await expect(gerar).toHaveText('Gerar PDF (0)');
+  await expect(gerar).toBeDisabled();
+  // Todos / Nenhum: só os que podem ir para o PDF (cancelados ficam desabilitados).
+  await barra.getByRole('button', { name: 'Todos' }).click();
+  const habilitadas = await lista.getByRole('checkbox', { disabled: false }).count();
+  expect(habilitadas).toBeGreaterThan(1);
+  await expect(gerar).toHaveText(`Gerar PDF (${habilitadas})`);
+  await barra.getByRole('button', { name: 'Nenhum' }).click();
+  await expect(gerar).toHaveText('Gerar PDF (0)');
+  const caixas = lista.getByRole('checkbox', { disabled: false });
+  await caixas.nth(0).check();
+  await caixas.nth(1).check();
+  await expect(gerar).toHaveText('Gerar PDF (2)');
+  await p.waitForTimeout(200);
+  expect(await gerados(), 'marcar não gera nada').toBe(0);
+
+  await gerar.click();
+  const baixar = barra.getByRole('link', { name: 'Baixar PDF' });
+  await expect(baixar).toBeVisible();
+  await expect(barra).toContainText('PDF pronto: 2 documentos.');
+  await expect(baixar).toBeFocused();
+  await expect(baixar).toHaveAttribute('href', /^blob:chrome-extension:\/\//);
+  await expect(baixar).toHaveAttribute('download', /^SEI-.*\.pdf$/);
+  await expect(barra.getByRole('link', { name: 'Abrir em nova aba' })).toHaveAttribute('target', '_blank');
+  expect(await gerados()).toBe(1);
+  const [download] = await Promise.all([p.waitForEvent('download'), baixar.click()]);
+  expect(download.suggestedFilename()).toMatch(/^SEI-.*\.pdf$/);
+
+  // Mudar a seleção descarta o resultado (o link some).
+  await caixas.nth(2).check();
+  await expect(baixar).toHaveCount(0);
+  await expect(gerar).toHaveText('Gerar PDF (3)');
+
+  // Tela cheia: a mesma seleção, na árvore.
+  await painel.getByRole('button', { name: /Tela cheia do processo/ }).click();
+  const cheia = ws.getByRole('complementary', { name: /em tela cheia$/ });
+  await expect(cheia.getByRole('region', { name: 'Gerar PDF do processo' }).getByRole('button', { name: /^Gerar PDF/ })).toHaveText('Gerar PDF (3)');
+  await cheia.getByRole('button', { name: 'Sair da seleção para PDF' }).click();
+  await expect(cheia.getByRole('region', { name: 'Gerar PDF do processo' })).toHaveCount(0);
+  await expect(cheia.getByRole('button', { name: 'Selecionar para PDF' })).toBeFocused();
+
+  // Paleta: só abre o modo (nada é gerado) e leva o foco à barra.
+  await p.keyboard.press('Control+k');
+  await p.keyboard.type('gerar pdf');
+  await p.keyboard.press('Enter');
+  const barraCheia = cheia.getByRole('region', { name: 'Gerar PDF do processo' });
+  await expect(barraCheia).toBeVisible();
+  await expect(barraCheia.getByRole('button', { name: 'Todos' })).toBeFocused();
+  await expect(barraCheia.getByRole('button', { name: /^Gerar PDF/ })).toHaveText('Gerar PDF (0)');
+  expect(await gerados()).toBe(1);
+  expect(erros).toEqual([]);
+});
+
+test('PDF do processo (demonstração): cancelar durante a geração; sigiloso não oferece', async ({ ext }) => {
+  const p = await ext.contexto.newPage();
+  // Sem "?rapido": a geração fictícia leva ~1 s, tempo de cancelar.
+  await p.goto(`chrome-extension://${ext.id}/html/area-trabalho-demo.html`);
+  const ws = workspace(p);
+  const gerados = () => p.evaluate(() => (globalThis as unknown as GlobalDemoPdf).__seiProMax.fonte.pdfsGerados());
+  await ws.locator('.sm-linha').filter({ hasNotText: 'Sigiloso' }).first().click();
+  const painel = ws.getByRole('complementary', { name: /^Processo / });
+  const lista = painel.getByRole('list', { name: 'Documentos do processo' });
+  await expect(lista.locator('.sm-doc').first()).toBeVisible();
+  await painel.getByRole('button', { name: 'Selecionar para PDF' }).click();
+  const barra = painel.getByRole('region', { name: 'Gerar PDF do processo' });
+  await lista.getByRole('checkbox', { disabled: false }).first().check();
+  await barra.getByRole('button', { name: 'Gerar PDF (1)' }).click();
+  await expect(barra.getByText('Gerando o PDF no SEI…')).toBeVisible();
+  await expect(barra.getByRole('button', { name: 'Gerar PDF (1)' })).toBeDisabled();
+  await expect(lista.getByRole('checkbox').first()).toBeDisabled();
+  await barra.getByRole('button', { name: 'Cancelar', exact: true }).click();
+  await expect(barra.getByRole('status').filter({ hasText: 'cancelada' })).toBeVisible();
+  await expect(barra.getByRole('button', { name: 'Gerar PDF (1)' })).toBeEnabled();
+  await p.waitForTimeout(1500);
+  await expect(barra.getByRole('link', { name: 'Baixar PDF' })).toHaveCount(0);
+  expect(await gerados(), 'cancelado: nenhum PDF').toBe(0);
+
+  // Processo sigiloso: nem botão nem entrada na paleta.
+  await ws.locator('.sm-linha').filter({ hasText: 'Sigiloso' }).first().click();
+  await expect(ws.getByRole('complementary', { name: /^Processo / }).getByText('Processo sigiloso', { exact: true }).first()).toBeVisible();
+  await expect(ws.getByRole('button', { name: 'Selecionar para PDF' })).toHaveCount(0);
+  await p.keyboard.press('Control+k');
+  await p.keyboard.type('gerar pdf');
+  await expect(ws.getByRole('dialog').getByRole('option', { name: /Gerar PDF do processo/ })).toHaveCount(0);
+});

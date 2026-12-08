@@ -15,6 +15,14 @@
  * Ações sem tela capturada ficam SEM rota (o SEI falso responde com a página de exceção): o autocompletar de unidade
  * do envio (`unidade_auto_completar_envio_processo`), a tela de Concluir Processo e a reabertura.
  *
+ * PDF do processo (Entrega 3 · A): `procedimento_gerar_pdf` é a tela REAL do SEI 4.1; a lupa `documento_selecionar` é
+ * SINTÉTICA (como a de `sei-nucleo/tests/verificar-acoes-lote.ts`, feita a partir de `documento_selecao.php` do SEI 5)
+ * e oferece os documentos da árvore menos os vídeos (sem PDF). O POST de geração NÃO é escrita de processo: fica num
+ * registro à parte e a resposta é a mesma tela com o `ifrDownload` apontando para um `exibir_arquivo`, que serve um PDF
+ * fictício.
+ *   GET  /__sei-falso/pdfs      -> { "pdfs": [{ "idProcedimento", "campos": [[nome, valor], ...] }] }
+ *   (o /__sei-falso/zerar também limpa este registro)
+ *
  * Uso: node scripts/servidor-sei-falso.mjs [porta]  (padrão 8765)
  * O endereço precisa casar com os padrões do manifesto (`*://*.br/sei/*`): no Chromium, mapeie um nome .br para
  * 127.0.0.1 com --host-resolver-rules="MAP sei.exemplo.gov.br 127.0.0.1" e abra
@@ -105,6 +113,7 @@ export function camposDoCorpo(bytes) {
 export function criarServidorSeiFalso() {
   /** Gravações recebidas desde o início (ou o último zerar). Só em memória. */
   const escritas = [];
+  const pdfs = []; // Entrega 3 · A: POSTs de geração de PDF (não são escrita)
   return createServer((req, res) => {
     const url = new URL(req.url ?? '/', 'http://localhost');
     const responder = (status, tipo, corpo) => {
@@ -118,6 +127,11 @@ export function criarServidorSeiFalso() {
       if (url.pathname === '/__sei-falso/escritas' && req.method === 'GET') {
         return responder(200, 'application/json; charset=utf-8', JSON.stringify({ escritas }));
       }
+      // Entrega 3 · A
+      if (url.pathname === '/__sei-falso/pdfs' && req.method === 'GET') {
+        return responder(200, 'application/json; charset=utf-8', JSON.stringify({ pdfs }));
+      }
+      if (url.pathname === '/__sei-falso/zerar' && req.method === 'POST') pdfs.length = 0;
       if (url.pathname === '/__sei-falso/zerar' && req.method === 'POST') {
         escritas.length = 0;
         res.writeHead(204, { 'Cache-Control': 'no-store' });
@@ -132,10 +146,93 @@ export function criarServidorSeiFalso() {
         res.writeHead(302, { Location: destino, 'Cache-Control': 'no-store' });
         return res.end();
       }
+      if (rotaPdf(req, url, acao, corpo, responder, res, pdfs)) return; // Entrega 3 · A
       // Os demais POSTs (paginação do Controle, histórico, pesquisa rápida) respondem com a fixture, como um GET.
       return rotear(url, acao, responder);
     });
   });
+}
+
+// Entrega 3 · A: PDF do processo ---------------------------------------------------------------------------------
+
+const H0 = '0'.repeat(64);
+/** Documentos da árvore `sei41/arvore_completa.html` que a lupa do PDF oferece (os vídeos 160177 e 160192 ficam de fora). */
+const OFERECIDOS_PDF = [
+  ['148266', 'Autorização 01 para assinatura de contrato 0094776'],
+  ['148268', 'Despacho teste 0094793'],
+  ['160172', 'Abaixo-Assinado Anexo Documentos da vistoria 0103925'],
+  ['160173', 'Despacho 0103947'],
+  ['160174', 'Despacho Maria Souza 0103948'],
+  ['160175', 'Despacho Joao Lima 0103926'],
+  ['160176', 'Despacho 0103927'],
+  ['160178', 'Abaixo-Assinado Documentos da vistoria 0103949'],
+  ['160179', 'Relatório Documentos da vistoria 0103969'],
+  ['160180', 'Laudo teste B1.3 0103950'],
+];
+
+/** `documento_selecao.php` do SEI 5 (sintética): uma linha por documento, `chkInfraItemN` com value = id_documento. */
+function telaSelecaoPdf(idProcedimento) {
+  const linhas = OFERECIDOS_PDF.map(
+    ([id, t], i) =>
+      `<tr class="infraTrClara"><td><input class="infraCheckbox" id="chkInfraItem${i}" name="chkInfraItem${i}" title="${escapar(t)}" type="checkbox" value="${id}" onclick="infraSelecionarItens(this,'Infra');"/></td><td>${escapar(t)}</td></tr>`,
+  ).join('\n');
+  return `<html><head><title>SEI - Selecionar Documentos</title></head><body>
+<form id="frmDocumentoSelecao" method="post" action="controlador.php?acao=documento_selecionar&acao_origem=documento_selecionar&id_procedimento=${escapar(idProcedimento)}&tipo_selecao_documento=PDF&infra_sistema=100000100&infra_unidade_atual=110000001&infra_hash=${H0}">
+<input type="hidden" id="hdnInfraPaginaAtual" name="hdnInfraPaginaAtual" value="0"/>
+<table class="infraTable"><tr><th class="infraTh"></th><th class="infraTh">Documento</th></tr>
+${linhas}
+</table>
+</form></body></html>`;
+}
+
+/** PDF 1.4 mínimo com uma página de texto fictício (ASCII). */
+function pdfFicticio(texto) {
+  const fluxo = `BT /F1 14 Tf 56 780 Td (${texto.replace(/[^\x20-\x7e]/g, '?').replace(/[\\()]/g, (c) => `\\${c}`)}) Tj ET`;
+  const objetos = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>',
+    `<< /Length ${fluxo.length} >>\nstream\n${fluxo}\nendstream`,
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+  ];
+  let saida = '%PDF-1.4\n';
+  const pos = objetos.map((o, i) => {
+    const p = saida.length;
+    saida += `${i + 1} 0 obj\n${o}\nendobj\n`;
+    return p;
+  });
+  const xref = saida.length;
+  saida += `xref\n0 ${objetos.length + 1}\n0000000000 65535 f \n${pos.map((p) => `${String(p).padStart(10, '0')} 00000 n \n`).join('')}`;
+  saida += `trailer\n<< /Size ${objetos.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  return Buffer.from(saida, 'latin1');
+}
+
+/** Rotas do PDF do processo. Devolve `true` se respondeu. */
+function rotaPdf(req, url, acao, corpo, responder, res, pdfs) {
+  if (!url.pathname.endsWith('/controlador.php')) return false;
+  const idProcedimento = url.searchParams.get('id_procedimento') ?? '';
+  if (acao === 'documento_selecionar' && url.searchParams.get('tipo_selecao_documento') === 'PDF') {
+    responder(200, 'text/html; charset=iso-8859-1', latin1(telaSelecaoPdf(idProcedimento)));
+    return true;
+  }
+  if (acao === 'procedimento_gerar_pdf' && req.method === 'POST') {
+    pdfs.push({ idProcedimento, campos: camposDoCorpo(corpo) });
+    const link = `controlador.php?acao=exibir_arquivo&nome_arquivo=sei_pdf_ficticio_${pdfs.length}.pdf&nome_download=SEI-99906.713-630.000032_2025-82.pdf&acao_origem=procedimento_gerar_pdf&acao_retorno=procedimento_gerar_pdf&infra_sistema=100000100&infra_unidade_atual=110000001&infra_hash=${H0}`;
+    const tela = fixture('sei41/p_procedimento_gerar_pdf.html').replace(/<\/body>/i, `<script type="text/javascript">function inicializarDownload(){ document.getElementById('ifrDownload').src = '${link}'; }</script></body>`);
+    responder(200, 'text/html; charset=iso-8859-1', latin1(tela));
+    return true;
+  }
+  if (acao === 'procedimento_gerar_pdf') {
+    responder(200, 'text/html; charset=iso-8859-1', latin1(fixture('sei41/p_procedimento_gerar_pdf.html')));
+    return true;
+  }
+  if (acao === 'exibir_arquivo' && req.method === 'GET') {
+    const nome = (url.searchParams.get('nome_download') ?? 'arquivo.pdf').replace(/[^\w.-]/g, '_');
+    res.writeHead(200, { 'Content-Type': 'application/pdf', 'Content-Disposition': `attachment; filename="${nome}"`, 'Cache-Control': 'no-store' });
+    res.end(pdfFicticio('PDF ficticio do SEI falso (testes do SEI Pro Max).'));
+    return true;
+  }
+  return false;
 }
 
 /** Telas de leitura: fixture por `acao` (GET, e os POSTs que não são gravação). */

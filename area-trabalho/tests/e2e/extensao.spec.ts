@@ -304,3 +304,53 @@ test('prévia do documento no SEI falso: desligada, passar o mouse não lê nada
   expect([...porDocumento.values()].every((v) => v === 1), `uma leitura por documento: ${JSON.stringify([...porDocumento])}`).toBe(true);
   expect(leituras.length).toBeLessThanOrEqual(n);
 });
+
+// Entrega 3 · A
+test('PDF do processo no SEI falso: abrir o modo não pede nada; gerar é UM POST, só no clique; baixar pelo link do SEI', async ({ ext }) => {
+  const base = `http://127.0.0.1:${PORTA}`;
+  const pdfs = async () => ((await (await fetch(`${base}/__sei-falso/pdfs`)).json()) as { pdfs: Array<{ campos: Array<[string, string]> }> }).pdfs;
+  const escritas = async () => ((await (await fetch(`${base}/__sei-falso/escritas`)).json()) as { escritas: unknown[] }).escritas;
+  await fetch(`${base}/__sei-falso/zerar`, { method: 'POST' });
+
+  const p = await ext.contexto.newPage();
+  await p.goto(CONTROLE);
+  const ws = workspace(p);
+  await ws.getByRole('row').filter({ hasText: '012.00000178/2025-23' }).click();
+  const painel = ws.getByRole('complementary', { name: /^Processo / });
+  const lista = painel.getByRole('list', { name: 'Documentos do processo' });
+  await expect(lista.locator('.sm-doc').first()).toBeVisible();
+
+  const pedidos: string[] = [];
+  p.on('request', (r) => {
+    const u = new URL(r.url());
+    if (u.hostname === HOST) pedidos.push(`${r.method()} ${u.searchParams.get('acao') ?? u.pathname}`);
+  });
+  await painel.getByRole('button', { name: 'Selecionar para PDF' }).click();
+  const barra = painel.getByRole('region', { name: 'Gerar PDF do processo' });
+  await lista.locator('label.sm-doc', { hasText: '0094793' }).getByRole('checkbox').check();
+  // Vídeo: a lupa do SEI (falso) não o oferece para PDF; vai aparecer como "de fora".
+  await lista.locator('label.sm-doc', { hasText: '0103968' }).getByRole('checkbox').check();
+  await expect(barra.getByRole('button', { name: /^Gerar PDF/ })).toHaveText('Gerar PDF (2)');
+  await p.waitForTimeout(300);
+  expect(pedidos, 'abrir o modo e marcar não pedem nada ao SEI').toEqual([]);
+  expect(await pdfs()).toEqual([]);
+
+  await barra.getByRole('button', { name: 'Gerar PDF (2)' }).click();
+  const baixar = barra.getByRole('link', { name: 'Baixar PDF' });
+  await expect(baixar).toBeVisible();
+  await expect(barra).toContainText('PDF pronto: 1 documento.');
+  await expect(barra).toContainText('1 documento ficou de fora');
+  await expect(barra.locator('.sm-pdf-fora li')).toHaveText(['Vídeo (0103968)']);
+  const gerados = await pdfs();
+  expect(gerados).toHaveLength(1);
+  expect(gerados[0]!.campos).toContainEqual(['rdoTipo', 'A']);
+  expect(pedidos.filter((x) => x.startsWith('POST'))).toEqual(['POST procedimento_gerar_pdf']);
+  expect(await escritas(), 'gerar PDF não é escrita no processo').toEqual([]);
+
+  // O link é o que o SEI entregou (mesma origem), e só é pedido no clique.
+  await expect(baixar).toHaveAttribute('href', new RegExp(`^http://${HOST}:${PORTA}/sei/controlador\\.php\\?acao=exibir_arquivo&`));
+  expect(pedidos.some((x) => x.includes('exibir_arquivo'))).toBe(false);
+  const [download] = await Promise.all([p.waitForEvent('download'), baixar.click()]);
+  expect(download.suggestedFilename()).toBe('SEI-99906.713-630.000032_2025-82.pdf');
+  expect(await pdfs()).toHaveLength(1);
+});

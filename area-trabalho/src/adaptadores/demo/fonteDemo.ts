@@ -9,6 +9,7 @@ import type { Processo } from '../../dominio/processos';
 import type { FonteDados } from '../fonte';
 import { extrairTrecho, temTrecho } from '../../dominio/trecho'; // Fase 2 · C
 import { OPCOES_DEMO, planejarAcaoDemo } from './acoesDemo';
+import { montarPdfMinimo } from './pdfDemo'; // Entrega 3 · A
 import { dadosDemo, gerarDemo, htmlDoDocumento, rotulosDasAcoes, UNIDADE_DEMO, USUARIO_DEMO, type BaseDemo } from './gerador';
 
 export interface OpcoesDemo {
@@ -30,7 +31,7 @@ function esperar(ms: number, sinal?: AbortSignal): Promise<void> {
   });
 }
 
-export function criarFonteDemo(o: OpcoesDemo = {}): FonteDados & { base: BaseDemo; leiturasDeTrecho(): number } {
+export function criarFonteDemo(o: OpcoesDemo = {}): FonteDados & { base: BaseDemo; leiturasDeTrecho(): number; pdfsGerados(): number } {
   const base = gerarDemo(o.quantidade ?? 1200, o.hoje ?? new Date());
   const lat = o.latencia ?? 1;
   const porId = new Map(base.processos.map((p) => [p.id, p]));
@@ -63,6 +64,9 @@ export function criarFonteDemo(o: OpcoesDemo = {}): FonteDados & { base: BaseDem
     return favoritos;
   }
   let leiturasDeTrecho = 0; // Fase 2 · C: contador para os testes (nenhuma leitura com a preferência desligada).
+  // Entrega 3 · A: o último PDF fictício (um `blob:` em memória; o anterior é liberado ao gerar outro).
+  let pdfsGerados = 0;
+  let ultimoPdf: string | null = null;
 
   /** Guarda o processo alterado por uma ação (objeto novo: quem já leu a versão anterior não é afetado). */
   function substituir(novo: Processo, naCaixa: boolean) {
@@ -211,6 +215,27 @@ export function criarFonteDemo(o: OpcoesDemo = {}): FonteDados & { base: BaseDem
       }
       return { alvo: processo.protocolo, mudancas: plano.mudancas, aplicado: true, resumo: plano.feito };
     },
+
+    // Entrega 3 · A: PDF fictício montado em memória (uma página por documento, só título e número fictícios), como
+    // `blob:` da própria página. Cancelados e sigilosos ficam de fora, como no SEI.
+    async gerarPdf(p, idsDocumentos, sinal) {
+      if (p.sigiloso) throw new ErroSei('SEI_SIGILOSO', 'Processo sigiloso: use a interface original.');
+      await esperar(1200 * lat, sinal);
+      const docs = base.detalhes.get(p.id)?.documentos ?? [];
+      const porIdDoc = new Map(docs.map((d) => [d.id, d]));
+      const pedidos = [...new Set(idsDocumentos)];
+      const dentro = pedidos.map((id) => porIdDoc.get(id)).filter((d): d is NonNullable<typeof d> => !!d && !d.cancelado && d.nivel !== 'sigiloso');
+      const foraDoPdf = pedidos.filter((id) => !dentro.some((d) => d.id === id));
+      if (!dentro.length) throw new ErroSei('SEI_ACAO_INDISPONIVEL', `Nenhum dos documentos escolhidos pode entrar no PDF do processo ${p.protocolo} (sem PDF, cancelado ou sem acesso).`);
+      const bytes = montarPdfMinimo(`Processo ${p.protocolo} (demonstracao)`, dentro.map((d) => ({
+        linhas: [`Processo ${p.protocolo} - demonstracao do SEI Pro Max`, `${d.titulo} (${d.numero})`, '', 'Documento ficticio: no SEI real, aqui viria o conteudo do documento.'],
+      })));
+      if (ultimoPdf) URL.revokeObjectURL(ultimoPdf);
+      ultimoPdf = URL.createObjectURL(new Blob([bytes as BlobPart], { type: 'application/pdf' }));
+      pdfsGerados += 1;
+      return { link: ultimoPdf, nome: `SEI-${p.protocolo.replace(/[^\d.-]/g, '_')}.pdf`, foraDoPdf };
+    },
+    pdfsGerados: () => pdfsGerados,
 
     async opcoesAcao(p, lista, sinal) {
       if (p.sigiloso) throw new ErroSei('SEI_SIGILOSO', 'Processo sigiloso: use a interface original.');

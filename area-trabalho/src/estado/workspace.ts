@@ -492,6 +492,9 @@ export function criarWorkspace(fonte: FonteDados, armazem: ArmazemPreferencias, 
     },
   });
 
+  /** Visão escolhida antes de as preferências carregarem: `iniciar` não a troca pela visão inicial. */
+  let visaoEscolhidaCedo: IdVisao | null = null;
+
   const ws: Workspace = {
     store,
     fonte,
@@ -502,10 +505,12 @@ export function criarWorkspace(fonte: FonteDados, armazem: ArmazemPreferencias, 
       // Fase 2 · C: a visita abre antes da primeira carga (a carga registra os vistos com o início dela).
       const [prefs] = await Promise.all([armazem.carregar(), novidades.iniciar().catch(() => undefined)]);
       publicarNovidades();
-      // Fase 2 · A: a visão inicial já entra com os filtros e a ordem que ela lembra.
-      const inicial = prefs.lembrarPorVisao && visaoLembravel(prefs.visaoInicial) ? estadoDaVisao(prefs.porVisao, prefs.visaoInicial, prefs) : { ordem: prefs.ordem, agrupar: prefs.agrupar };
-      store.set({ prefs, prefsCarregadas: true, visao: prefs.visaoInicial, ...inicial });
-      if (definicaoDe(prefs.visaoInicial).tipo === 'externa') ws.carregarExternos(prefs.visaoInicial as OrigemExterna);
+      // A visão que a pessoa escolheu enquanto as preferências carregavam vale mais que a visão inicial.
+      const visao = visaoEscolhidaCedo ?? prefs.visaoInicial;
+      // Fase 2 · A: a visão já entra com os filtros e a ordem que ela lembra.
+      const inicial = prefs.lembrarPorVisao && visaoLembravel(visao) ? estadoDaVisao(prefs.porVisao, visao, prefs) : { ordem: prefs.ordem, agrupar: prefs.agrupar };
+      store.set({ prefs, prefsCarregadas: true, visao, ...inicial });
+      if (!visaoEscolhidaCedo && definicaoDe(visao).tipo === 'externa') ws.carregarExternos(visao as OrigemExterna);
       void locais.iniciar(); // Fase 2 · B
       await ws.carregar();
     },
@@ -582,6 +587,7 @@ export function criarWorkspace(fonte: FonteDados, armazem: ArmazemPreferencias, 
         return;
       }
       if (def.tipo === 'externa') ws.carregarExternos(id as OrigemExterna);
+      if (!store.get().prefsCarregadas) visaoEscolhidaCedo = id;
       store.set({ ...estadoAoTrocar(store.get().visao, id), visao: id, selecao: new Set(), ancora: null, foco: null }); // Fase 2 · A
     },
 

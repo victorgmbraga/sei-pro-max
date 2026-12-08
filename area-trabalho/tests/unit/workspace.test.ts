@@ -250,3 +250,20 @@ describe('workspace', () => {
     expect(ws.store.get().selecao.size).toBe(0);
   });
 });
+
+describe('workspace: visão escolhida enquanto as preferências carregam', () => {
+  it('iniciar não troca a visão que a pessoa escolheu antes de as preferências chegarem', async () => {
+    const fonte = criarFonteDemo({ quantidade: 50, latencia: 0, hoje: HOJE });
+    const base = criarArmazemPreferencias(areaMemoria(), 'demonstracao.sei-pro-max', 'usuario.demo', 0);
+    let liberar: () => void = () => undefined;
+    const lento = { ...base, carregar: () => new Promise<Awaited<ReturnType<typeof base.carregar>>>((r) => (liberar = () => void base.carregar().then(r))) };
+    const ws = criarWorkspace(fonte, lento, { sairParaOriginal: () => undefined, hoje: () => '2026-12-07' });
+    const iniciando = ws.iniciar();
+    await espera();
+    ws.definirVisao('painel');
+    liberar();
+    await iniciando;
+    expect(ws.store.get().prefsCarregadas).toBe(true);
+    expect(ws.store.get().visao).toBe('painel');
+  });
+});

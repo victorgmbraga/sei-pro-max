@@ -11,6 +11,7 @@ import { Botao, BotaoIcone, Selo } from '../componentes/basicos';
 import { useWorkspace } from '../contexto';
 import { numero } from '../formato';
 import { I } from '../icones';
+import { SecoesNovidadesPrevia } from './SecoesNovidadesPrevia'; // Fase 2 · C
 
 function Segmentado<T extends string>({ rotulo, valor, opcoes, aoMudar }: { rotulo: string; valor: T; opcoes: Array<[T, string]>; aoMudar: (v: T) => void }) {
   return (
@@ -94,6 +95,7 @@ export function Configuracoes() {
           </Campo>
         </section>
       )}
+      <SecoesNovidadesPrevia /> {/* Fase 2 · C */}
       {p.filtrosSalvos.length > 0 && (
         <section>
           <h2>Filtros salvos</h2>

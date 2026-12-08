@@ -260,3 +260,47 @@ test('ações no SEI falso: a prévia não envia nada; confirmar envia UM POST a
   await p.waitForTimeout(300);
   expect((await escritas()).map((e) => e.acao)).toEqual(['anotacao_registrar']);
 });
+
+// Fase 2 · C
+test('prévia do documento no SEI falso: desligada, passar o mouse não lê nada; ligada, no máximo uma leitura por documento', async ({ ext }) => {
+  const p = await ext.contexto.newPage();
+  await p.goto(CONTROLE);
+  const ws = workspace(p);
+  const leituras: string[] = [];
+  p.on('request', (r) => {
+    if (/acao=documento_(visualizar|download_anexo)(&|$)/.test(r.url())) leituras.push(new URL(r.url()).searchParams.get('id_documento') ?? '?');
+  });
+  await ws.getByRole('row').filter({ hasText: '012.00000178/2025-23' }).click();
+  const docs = ws.getByRole('list', { name: 'Documentos do processo' }).locator('.sm-doc:not(.cancelado)');
+  await expect(docs.first()).toBeVisible();
+  const n = Math.min(4, await docs.count());
+  const cartao = ws.getByRole('tooltip');
+  const passar = async (i: number) => {
+    await docs.nth(i).hover();
+    await expect(cartao).toBeVisible();
+    await p.waitForTimeout(1000);
+    await ws.locator('.sm-painel-cab').first().hover();
+    await expect(cartao).toHaveCount(0);
+  };
+
+  for (let i = 0; i < n; i += 1) await passar(i);
+  expect(leituras, 'preferência desligada: nenhuma requisição').toEqual([]);
+
+  await ws.getByRole('navigation').getByRole('button', { name: /Configurações/ }).click();
+  await ws.getByRole('checkbox', { name: 'Prévia do conteúdo ao passar o mouse' }).check();
+  await ws.getByRole('navigation').getByRole('button', { name: /^Recebidos/ }).click();
+  await expect(docs.first()).toBeVisible();
+
+  // Primeiro documento gerado no SEI: o trecho chega como texto (o <script> do documento fictício não roda nem aparece).
+  await docs.first().hover();
+  await expect(cartao.locator('[data-trecho]')).toBeVisible();
+  await expect(cartao.locator('[data-trecho]')).not.toContainText('<');
+  await ws.locator('.sm-painel-cab').first().hover();
+  for (let i = 0; i < n; i += 1) await passar(i);
+  for (let i = 0; i < n; i += 1) await passar(i);
+  const porDocumento = new Map<string, number>();
+  for (const id of leituras) porDocumento.set(id, (porDocumento.get(id) ?? 0) + 1);
+  expect(leituras.length).toBeGreaterThan(0);
+  expect([...porDocumento.values()].every((v) => v === 1), `uma leitura por documento: ${JSON.stringify([...porDocumento])}`).toBe(true);
+  expect(leituras.length).toBeLessThanOrEqual(n);
+});

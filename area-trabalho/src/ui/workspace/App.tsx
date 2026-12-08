@@ -101,13 +101,14 @@ function Workspace({ ws }: { ws: Workspace }) {
     paletaAberta: e.paletaAberta,
     ajudaAberta: e.ajudaAberta,
     sessaoExpirada: e.sessaoExpirada,
+    visitaAnterior: e.novidades.visitaAnterior, // Fase 2 · C
   }));
   const escuroSistema = usePrefereEscuro();
   const [dialogoAcao, controleAcoes, fecharDialogoAcao] = useDialogoAcao();
   const telaCheia = !!s.aberto && s.leitorMaximizado;
   const tema = s.prefs.tema === 'auto' ? (escuroSistema ? 'escuro' : 'claro') : s.prefs.tema;
   // O "hoje" muda à meia-noite; recalcular junto com a carga basta para uma sessão de trabalho.
-  const ctx = useMemo(() => ws.ctx(), [s.processos]);
+  const ctx = useMemo(() => ws.ctx(), [s.processos, s.visitaAnterior]); // visitaAnterior: Fase 2 · C
   const def = definicaoDe(s.visao);
   const externos = useMemo(() => {
     if (def.tipo !== 'externa') return undefined;

@@ -7,6 +7,7 @@ import type { ItemExterno, OrigemExterna } from '../../dominio/externos';
 import { processoExterno } from '../../dominio/externos';
 import type { Processo } from '../../dominio/processos';
 import type { FonteDados } from '../fonte';
+import { extrairTrecho, temTrecho } from '../../dominio/trecho'; // Fase 2 · C
 import { OPCOES_DEMO, planejarAcaoDemo } from './acoesDemo';
 import { dadosDemo, gerarDemo, htmlDoDocumento, rotulosDasAcoes, UNIDADE_DEMO, USUARIO_DEMO, type BaseDemo } from './gerador';
 
@@ -29,7 +30,7 @@ function esperar(ms: number, sinal?: AbortSignal): Promise<void> {
   });
 }
 
-export function criarFonteDemo(o: OpcoesDemo = {}): FonteDados & { base: BaseDemo } {
+export function criarFonteDemo(o: OpcoesDemo = {}): FonteDados & { base: BaseDemo; leiturasDeTrecho(): number } {
   const base = gerarDemo(o.quantidade ?? 1200, o.hoje ?? new Date());
   const lat = o.latencia ?? 1;
   const porId = new Map(base.processos.map((p) => [p.id, p]));
@@ -38,6 +39,7 @@ export function criarFonteDemo(o: OpcoesDemo = {}): FonteDados & { base: BaseDem
   const posicao = new Map(base.processos.map((p, i) => [p.id, i]));
   const observacoes = new Map<string, string>();
   const relogio = () => o.hoje ?? new Date();
+  let leiturasDeTrecho = 0; // Fase 2 · C: contador para os testes (nenhuma leitura com a preferência desligada).
 
   /** Guarda o processo alterado por uma ação (objeto novo: quem já leu a versão anterior não é afetado). */
   function substituir(novo: Processo, naCaixa: boolean) {
@@ -97,6 +99,16 @@ export function criarFonteDemo(o: OpcoesDemo = {}): FonteDados & { base: BaseDem
       const p = porId.get(idProc) ?? { protocolo: '', tipo: '', especificacao: '' };
       return { tipo: 'html', html: htmlDoDocumento(p, d) };
     },
+
+    // Fase 2 · C: o trecho sai do mesmo HTML fictício que o leitor mostra, só como texto.
+    async trecho(d, sinal) {
+      const c = this.conteudo(d);
+      if (c.tipo !== 'html' || !temTrecho(d, c)) throw new ErroSei('SEI_ACAO_INDISPONIVEL', 'Este documento não tem prévia de conteúdo.');
+      leiturasDeTrecho += 1;
+      await esperar(250 * lat, sinal);
+      return extrairTrecho(c.html);
+    },
+    leiturasDeTrecho: () => leiturasDeTrecho,
 
     linkProcesso: () => undefined,
     linkNativo: () => undefined,

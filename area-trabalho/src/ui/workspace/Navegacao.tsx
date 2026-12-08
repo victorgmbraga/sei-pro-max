@@ -5,16 +5,18 @@ import { BotaoIcone } from '../componentes/basicos';
 import { useDerivados, useWorkspace } from '../contexto';
 import { numero } from '../formato';
 import { I } from '../icones';
+import { SeloNovosNav, useNovos } from './Novidades'; // Fase 2 · C
 
-function Item({ v, atual, n, aoEscolher }: { v: DefinicaoVisao; atual: boolean; n?: number; aoEscolher: () => void }) {
+function Item({ v, atual, n, aoEscolher, novos = 0 }: { v: DefinicaoVisao; atual: boolean; n?: number; aoEscolher: () => void; novos?: number }) {
   return (
-    <li>
+    <li class={novos > 0 ? 'com-novos' : undefined}>
       <button type="button" class="sm-nav-item" aria-current={atual ? 'page' : undefined} title={v.dica} onClick={aoEscolher}>
         <I n={v.icone} t={16} />
         <span class="rotulo">{v.rotulo}</span>
         {n !== undefined && n > 0 && <span class="n">{numero(n)}</span>}
         {v.tipo === 'nativo' && <I n="externo" t={12} classe="externo" />}
       </button>
+      <SeloNovosNav visao={v.id} n={novos} /> {/* Fase 2 · C */}
     </li>
   );
 }
@@ -30,6 +32,9 @@ export function Navegacao() {
     unidade: e.contexto.unidade,
     externos: e.externos,
   }));
+  // Fase 2 · C: selo de novos em Recebidos e Gerados (escondido com a navegação recolhida).
+  const novos = useNovos();
+  const novosDa = (id: string) => (s.recolhida ? 0 : id === 'recebidos' ? novos.recebidos : id === 'gerados' ? novos.gerados : 0);
   const contagemExterna = (id: string) => (id === 'favoritos' || id === 'historico' ? s.externos[id]?.dados?.length : undefined);
   return (
     <nav class={`sm-nav${s.recolhida ? ' recolhida' : ''}`} style={{ width: s.largura }} aria-label="Navegação do SEI Pro Max">
@@ -37,7 +42,7 @@ export function Navegacao() {
         <h2>Trabalho</h2>
         <ul>
           {VISOES.filter((v) => v.secao === 'trabalho').map((v) => (
-            <Item key={v.id} v={v} atual={s.visao === v.id} n={contagemDaVisao(v.id, contagens)} aoEscolher={() => ws.definirVisao(v.id)} />
+            <Item key={v.id} v={v} atual={s.visao === v.id} n={contagemDaVisao(v.id, contagens)} aoEscolher={() => ws.definirVisao(v.id)} novos={novosDa(v.id)} />
           ))}
         </ul>
         <h2>Ferramentas</h2>

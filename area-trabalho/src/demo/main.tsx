@@ -7,6 +7,7 @@ import { areaChrome, areaMemoria, type Area } from '../../../sei-comum/src/armaz
 import { criarFonteDemo } from '../adaptadores/demo/fonteDemo';
 import { criarWorkspace } from '../estado/workspace';
 import { criarArmazemPreferencias } from '../persistencia/preferencias';
+import { criarArmazemIdade } from '../persistencia/idade'; // Fase 2 · C
 import { montarWorkspace } from '../ui/montar';
 
 const parametros = new URLSearchParams(location.search);
@@ -23,7 +24,9 @@ const ws = criarWorkspace(fonte, criarArmazemPreferencias(area, ctx.host, ctx.us
   trocarUnidade() {
     ws.avisar('Na demonstração há uma única unidade fictícia.', 'info');
   },
+  idade: criarArmazemIdade(area, ctx.host, ctx.usuario.login, ctx.unidade.id), // Fase 2 · C
 });
 montarWorkspace(document, ws, document.body);
 void ws.iniciar();
+addEventListener('pagehide', () => void ws.encerrar(), { once: true }); // Fase 2 · C: grava a idade pendente ao sair
 (globalThis as { __seiProMax?: unknown }).__seiProMax = { ws, fonte };

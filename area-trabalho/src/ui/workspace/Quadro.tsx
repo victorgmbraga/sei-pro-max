@@ -10,6 +10,7 @@ import { useStore } from '../../estado/store';
 import { Botao, Marcador, MenuEscolha, Selo } from '../componentes/basicos';
 import { useDerivados, useWorkspace } from '../contexto';
 import { numero, prazoDe, responsavelDe } from '../formato';
+import { MarcaNovo } from './Novidades'; // Fase 2 · C
 
 const LIMITE = 60;
 const ROTULOS: Record<ColunasQuadro, string> = { marcador: 'Marcador', responsavel: 'Responsável', tipo: 'Tipo', prazo: 'Prazo' };
@@ -53,6 +54,7 @@ export function Quadro() {
                       <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                         {p.naoVisualizado && <span class="sm-ponto" title="Não visualizado" />}
                         <span class="protocolo" style={{ fontWeight: p.naoVisualizado ? 700 : 400 }}>{p.protocolo}</span>
+                        <MarcaNovo p={p} /> {/* Fase 2 · C */}
                       </span>
                       <span class="tipo sm-trunca">{p.tipo}</span>
                       {!p.sigiloso && p.especificacao && <span class="sm-trunca" style={{ fontSize: '12px' }}>{p.especificacao}</span>}

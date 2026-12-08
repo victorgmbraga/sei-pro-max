@@ -8,7 +8,7 @@
 import type { JSX } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { LinhaLista } from '../../dominio/consulta';
-import { diasParado, type CampoOrdem, type Processo } from '../../dominio/processos';
+import { diasNaCaixa, diasParado, rotuloIdade, type CampoOrdem, type Processo } from '../../dominio/processos';
 import { COLUNAS_TABELA, type ColunaTabela } from '../../persistencia/preferencias';
 import { useStore } from '../../estado/store';
 import { Marcador, Selo } from '../componentes/basicos';
@@ -17,6 +17,7 @@ import { prazoDe, responsavelDe } from '../formato';
 import { I } from '../icones';
 import { colunasQueCabem, LARGURAS } from '../colunas';
 import { useVirtual } from '../virtual';
+import { DICA_CAIXA, MarcaNovo } from './Novidades'; // Fase 2 · C
 
 function useLargura(ref: { current: HTMLElement | null }): number {
   const [largura, setLargura] = useState(0);
@@ -40,6 +41,7 @@ const ORDEM_DA_COLUNA: Partial<Record<ColunaTabela | 'processo', CampoOrdem>> = 
   prazo: 'prazo',
   movimentacao: 'parado',
   sinais: 'novo',
+  caixa: 'caixa', // Fase 2 · C
 };
 
 const idLinha = (id: string) => `sm-p-${id}`;
@@ -139,6 +141,15 @@ function Celula({ coluna, p, ctx }: { coluna: ColunaTabela; p: Processo; ctx: Re
           <Sinais p={p} fora={fora} />
         </div>
       );
+    // Fase 2 · C
+    case 'caixa': {
+      const dias = diasNaCaixa(p, ctx);
+      return (
+        <div role="gridcell" title={DICA_CAIXA}>
+          {dias === null ? <span class="sm-fraco">—</span> : <span class="sm-suave">{rotuloIdade(dias)}</span>}
+        </div>
+      );
+    }
   }
 }
 
@@ -181,6 +192,7 @@ function LinhaTabela({ p, topo, indice, colunas, grade, selecionada, focada, abe
         <span class="protocolo" title={p.protocolo}>
           {p.protocolo}
         </span>
+        <MarcaNovo p={p} /> {/* Fase 2 · C */}
         {p.sigiloso && <I n="cadeado" t={12} rotulo="Sigiloso" />}
         {p.urgente && (
           <span style={{ color: 'var(--sm-perigo)', display: 'inline-flex' }}>
@@ -214,6 +226,7 @@ function ItemCompacto({ p, topo, selecionada, focada, aberta, linhas }: PropsLin
         <div class="l1">
           {p.naoVisualizado && <span class="sm-ponto" title="Não visualizado" />}
           <span class="protocolo">{p.protocolo}</span>
+          <MarcaNovo p={p} /> {/* Fase 2 · C */}
           {p.sigiloso && <I n="cadeado" t={12} rotulo="Sigiloso" />}
           <span class="sm-trunca">{p.tipo}</span>
         </div>

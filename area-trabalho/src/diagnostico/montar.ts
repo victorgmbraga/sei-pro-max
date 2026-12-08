@@ -64,6 +64,8 @@ export function montarDiagnostico(s: EstadoWorkspace, fonte: FonteDados, falhas:
   l.push('', '## Carga da caixa');
   l.push(`Estado: ${cg.estado}; lidos ${cg.carregados} de ${cg.total}; completa ${sim(cg.completo)}; aviso ${sim(!!cg.aviso)}; erro ${sim(!!cg.erro)}`);
   l.push(`Sessão expirada: ${sim(s.sessaoExpirada)}`);
+  // Fase 2 · C: só contagem e presença, nunca ids nem instantes.
+  l.push(`Idade: ${s.novidades.ativo ? `registros ${s.novidades.registros}, visita anterior ${sim(s.novidades.visitaAnterior !== undefined)}` : 'desligada'}`);
 
   const ps = s.processos;
   const n = (f: (p: (typeof ps)[number]) => boolean) => ps.filter(f).length;

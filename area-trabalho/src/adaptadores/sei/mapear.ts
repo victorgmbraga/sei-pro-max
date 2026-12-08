@@ -3,9 +3,10 @@
  * telas reais (anonimizadas) de `sei-nucleo/tests/fixtures`.
  */
 import { lerRelacionados } from '../../../../sei-nucleo/src/dominio/painelProcesso';
-import type { Arvore, DocumentoArvore } from '../../../../sei-nucleo/src/dominio/arvore';
+import { acaoNaArvore, type Arvore, type DocumentoArvore } from '../../../../sei-nucleo/src/dominio/arvore';
 import type { Andamento } from '../../../../sei-nucleo/src/dominio/historico';
 import type { MetadadosProcesso } from '../../../../sei-nucleo/src/dominio/processo';
+import type { AcoesOferecidas, TipoAcao } from '../../dominio/acoes';
 import type { AndamentoProcesso, ConteudoDocumento, DadosProcesso, DetalheProcesso, DocumentoProcesso } from '../../dominio/detalhe';
 import { linkMesmaOrigem } from '../../seguranca/urls';
 
@@ -24,6 +25,32 @@ export function documentoDe(d: DocumentoArvore, base: string): DocumentoProcesso
     ...(d.unidadeGeradora ? { unidadeGeradora: d.unidadeGeradora } : {}),
     ...(linkMesmaOrigem(d.src, base) ? { linkConteudo: linkMesmaOrigem(d.src, base)! } : {}),
   };
+}
+
+/** Ação do painel -> `acao` do SEI que o núcleo procura na árvore (a mesma que a função de escrita abre). */
+const ACAO_NA_ARVORE: Record<Exclude<TipoAcao, 'reabrir'>, string> = {
+  anotacao: 'anotacao_registrar',
+  andamento: 'procedimento_atualizar_andamento',
+  atribuir: 'procedimento_atribuicao_cadastrar',
+  acompanhamento: 'acompanhamento_gerenciar',
+  marcador: 'andamento_marcador_gerenciar',
+  enviar: 'procedimento_enviar',
+  concluir: 'procedimento_concluir',
+};
+
+/**
+ * Que ações o SEI oferece neste processo, só com o que o núcleo já lê da árvore (os links da barra do processo).
+ * Reabrir não tem link na barra: o botão chama a função `reabrirProcesso()` da página, e o núcleo
+ * (`reabrirProcesso`) só reabre o que não oferece "Concluir". Sigiloso: nenhuma.
+ */
+export function acoesDe(arv: Arvore): AcoesOferecidas {
+  if (arv.nivel === 'sigiloso') return {};
+  const r: Partial<Record<TipoAcao, boolean>> = {};
+  for (const [tipo, acao] of Object.entries(ACAO_NA_ARVORE) as Array<[Exclude<TipoAcao, 'reabrir'>, string]>) {
+    r[tipo] = !!acaoNaArvore(arv, acao);
+  }
+  r.reabrir = !r.concluir && (arv.funcoesProcesso ?? []).includes('reabrirProcesso');
+  return r;
 }
 
 export function detalheDe(arv: Arvore, base: string): DetalheProcesso {
@@ -48,8 +75,7 @@ export function detalheDe(arv: Arvore, base: string): DetalheProcesso {
     documentos: arv.documentos.map((d) => documentoDe(d, base)),
     relacionados,
     acoesDisponiveis: [...new Set(arv.botoesProcesso.map((b) => b.trim()).filter(Boolean))],
-    // PROVISÓRIO (Entrega 2): o adaptador do SEI ainda não lê as ações oferecidas.
-    acoes: {},
+    acoes: acoesDe(arv),
     temHistorico: arv.nivel !== 'sigiloso' && /procedimento_consultar_historico/.test(arv.links.join(' ') + arv.acoesProcesso.join(' ')),
   };
 }

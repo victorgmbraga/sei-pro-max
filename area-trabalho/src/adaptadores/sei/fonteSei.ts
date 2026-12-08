@@ -6,7 +6,9 @@
  *  - `grade-controle`: leitura das tabelas do Controle de Processos (`lerTabelas`) e carga das páginas seguintes
  *    (`carregarRestante` + `criarFonteSei`, que sempre devolve a sessão à página 0);
  *  - `sei-nucleo`: árvore do processo (`abrirArvore`), histórico (`andamentosDaArvore`), pesquisa rápida
- *    (`Sei.localizar`), links do menu (`linkDoMenu`) e o contexto (`lerContexto`).
+ *    (`Sei.localizar`), links do menu (`linkDoMenu`), o contexto (`lerContexto`) e, desde a Entrega 2, as escritas do
+ *    processo (`definirAnotacao`, `registrarAndamento`, `atribuirProcesso`, `definirAcompanhamento`, `definirMarcador`,
+ *    `enviarProcesso`, `concluirProcesso`, `reabrirProcesso`) e as listas dos formulários (`listarOpcoes`).
  *
  * Diferenças entre versões (3.x, 4.0, 4.1, 5.x) ficam dentro desses leitores, que já as tratam e têm provas com
  * telas reais. Aqui não há seletor novo do SEI.
@@ -15,13 +17,18 @@ import type { Area } from '../../../../sei-comum/src/armazenamento/area';
 import { carregarRestante, criarFonteSei as criarPaginacao } from '../../../../grade-controle/src/paginas/carregar';
 import { lerTabelas } from '../../../../grade-controle/src/leitura/tabela';
 import { abrirArvore, type Arvore } from '../../../../sei-nucleo/src/dominio/arvore';
+import { atribuirProcesso, definirAcompanhamento, definirAnotacao, definirMarcador, registrarAndamento } from '../../../../sei-nucleo/src/dominio/acoesProcesso';
+import type { OpcoesEscrita, ResultadoEscrita } from '../../../../sei-nucleo/src/dominio/escrita';
 import { andamentosDaArvore } from '../../../../sei-nucleo/src/dominio/historico';
-import { consultarDaArvore } from '../../../../sei-nucleo/src/dominio/processo';
+import { listarOpcoes } from '../../../../sei-nucleo/src/dominio/opcoes';
+import { concluirProcesso, consultarDaArvore, reabrirProcesso } from '../../../../sei-nucleo/src/dominio/processo';
+import { enviarProcesso } from '../../../../sei-nucleo/src/dominio/tramitacao';
 import { linkDoMenu } from '../../../../sei-nucleo/src/links/links';
 import { lerContexto, Sei } from '../../../../sei-nucleo/src/sei';
 import { ErroSei } from '../../../../sei-nucleo/src/sessao/erros';
 import { paginaDe } from '../../../../sei-nucleo/src/sessao/pagina';
-import type { Pagina } from '../../../../sei-nucleo/src/sessao/http';
+import type { OpcoesHttp, Pagina } from '../../../../sei-nucleo/src/sessao/http';
+import type { AcaoProcesso, ResultadoAcao } from '../../dominio/acoes';
 import type { ItemExterno, OrigemExterna } from '../../dominio/externos';
 import { processoExterno } from '../../dominio/externos';
 import type { LeituraTabela, Processo } from '../../dominio/processos';
@@ -76,6 +83,90 @@ export function sondarPagina(doc: Document, linkDoDestino: (d: Exclude<DestinoNa
   return { estruturas, contagens, linksMenu, ...(visaoControle ? { visaoControle } : {}) };
 }
 
+/**
+ * O `Sei` do núcleo, com uma diferença: durante uma ação do painel, a árvore do processo da ação é aberta pelo link
+ * assinado que a própria linha da caixa trouxe (o mesmo do `detalhe`), e não pela pesquisa rápida. As funções de
+ * escrita do núcleo pedem a árvore por `sei.arvore(protocolo)`; sem isto, cada prévia faria um POST de pesquisa.
+ * Fora de uma ação, e para processo sem link, vale o comportamento do núcleo.
+ */
+class SeiDoPainel extends Sei {
+  private readonly emAcao = new Map<string, { abrir: (o: OpcoesHttp & { forcar?: boolean }) => Promise<Arvore>; n: number }>();
+
+  override arvore(referencia: string, op: OpcoesHttp & { forcar?: boolean } = {}): Promise<Arvore> {
+    const r = this.emAcao.get(referencia.trim());
+    return r ? r.abrir(op) : super.arvore(referencia, op);
+  }
+
+  /** A árvore como o núcleo a abriria (pesquisa rápida), sem passar pelo desvio acima. */
+  arvoreDoNucleo(referencia: string, op: OpcoesHttp & { forcar?: boolean } = {}): Promise<Arvore> {
+    return super.arvore(referencia, op);
+  }
+
+  async durante<T>(protocolo: string, abrir: (o: OpcoesHttp & { forcar?: boolean }) => Promise<Arvore>, fn: () => Promise<T>): Promise<T> {
+    const chave = protocolo.trim();
+    const atual = this.emAcao.get(chave);
+    this.emAcao.set(chave, { abrir, n: (atual?.n ?? 0) + 1 });
+    try {
+      return await fn();
+    } finally {
+      const r = this.emAcao.get(chave);
+      if (r && r.n > 1) r.n -= 1;
+      else this.emAcao.delete(chave);
+    }
+  }
+}
+
+const recusaSigiloso = () => new ErroSei('SEI_SIGILOSO', 'Processo sigiloso: use a interface original do SEI, que aplica as regras de credencial de acesso.');
+
+/** Uma ação do painel na função de escrita do núcleo correspondente. `referencia` é o protocolo. */
+function escritaDoNucleo(sei: Sei, referencia: string, a: AcaoProcesso, op: OpcoesEscrita): Promise<ResultadoEscrita> {
+  switch (a.tipo) {
+    case 'anotacao':
+      return definirAnotacao(sei, referencia, { texto: a.texto, prioridade: a.prioridade }, op);
+    case 'andamento':
+      return registrarAndamento(sei, referencia, a.texto, op);
+    case 'atribuir':
+      // O núcleo casa primeiro pelo valor da opção (id do usuário); `null` remove.
+      return atribuirProcesso(sei, referencia, a.usuario?.id ?? null, op);
+    case 'acompanhamento':
+      // Grupo: ausente = não mexe; null = sem grupo (o núcleo entende texto vazio como "nenhum"); senão o id da opção.
+      return definirAcompanhamento(
+        sei,
+        referencia,
+        {
+          ...(a.grupo === undefined ? {} : { grupo: a.grupo?.id ?? '' }),
+          ...(a.observacao === undefined ? {} : { observacao: a.observacao }),
+        },
+        op,
+      );
+    case 'marcador':
+      // Pelo NOME: é como o núcleo reconhece o marcador que o processo já tem (texto a alterar ou remoção).
+      return definirMarcador(
+        sei,
+        referencia,
+        { marcador: a.marcador.nome, ...(a.texto === undefined ? {} : { texto: a.texto }), ...(a.remover ? { remover: true } : {}) },
+        op,
+      );
+    case 'enviar':
+      return enviarProcesso(
+        sei,
+        referencia,
+        {
+          unidades: a.unidades,
+          manterAberto: a.manterAberto,
+          removerAnotacao: a.removerAnotacao,
+          enviarEmail: a.enviarEmail,
+          ...(a.retornoEm ? { retornoEm: a.retornoEm } : {}),
+        },
+        op,
+      );
+    case 'concluir':
+      return concluirProcesso(sei, referencia, a.reabrirEm ? { reabrirEm: a.reabrirEm } : {}, op);
+    case 'reabrir':
+      return reabrirProcesso(sei, referencia, op);
+  }
+}
+
 export interface DependenciasFonteSei {
   doc: Document;
   url: string;
@@ -85,7 +176,7 @@ export interface DependenciasFonteSei {
 
 export function criarFonteSei(dep: DependenciasFonteSei): FonteDados {
   const viva = (): Pagina => paginaDe(dep.doc, dep.url);
-  const sei = new Sei(dep.url, viva);
+  const sei = new SeiDoPainel(dep.url, viva);
   const ctx = lerContexto(viva());
   const contexto: ContextoSessao = {
     host: ctx.host,
@@ -99,6 +190,8 @@ export function criarFonteSei(dep: DependenciasFonteSei): FonteDados {
   const arvores = criarCacheLimitado<Arvore>(20, 60_000);
   // No máximo 2 leituras de processo ao mesmo tempo: o SEI é um servidor compartilhado.
   const limitar = criarLimitador(2);
+  // Uma escrita por vez nesta aba (prévia ou gravação), sempre dentro do limitador de leituras acima.
+  const escrever = criarLimitador(1);
   let primeiraCarga = true;
 
   const naTelaDoControle = (): boolean => new URL(dep.url).searchParams.get('acao') === 'procedimento_controlar' && !!dep.doc.querySelector('#frmProcedimentoControlar');
@@ -113,6 +206,24 @@ export function criarFonteSei(dep: DependenciasFonteSei): FonteDados {
     });
     arvores.gravar(p.id, arv);
     return arv;
+  }
+
+  /**
+   * A árvore para uma ação no processo `p`, já dentro do limitador: cache (a do detalhe), salvo quando o núcleo pede
+   * a árvore fresca (`forcar`, antes de enviar/concluir/reabrir e para conferir depois). Árvore sigilosa é recusada
+   * aqui também (a lista pode não ter marcado o sigilo), antes de qualquer formulário.
+   */
+  function abrirParaAcao(p: Processo) {
+    return async (op: OpcoesHttp & { forcar?: boolean }): Promise<Arvore> => {
+      let arv = op.forcar ? undefined : arvores.obter(p.id);
+      if (!arv) {
+        const link = linkMesmaOrigem(p.link, dep.url);
+        arv = link ? await abrirArvore(sei.http, link, { sinal: op.sinal }) : await sei.arvoreDoNucleo(p.protocolo, { sinal: op.sinal, forcar: !!op.forcar });
+        arvores.gravar(p.id, arv);
+      }
+      if (arv.nivel === 'sigiloso') throw recusaSigiloso();
+      return arv;
+    };
   }
 
   function linkNativo(destino: DestinoNativo): string | undefined {
@@ -219,14 +330,28 @@ export function criarFonteSei(dep: DependenciasFonteSei): FonteDados {
       return qual === 'favoritos' ? lerFavoritos(dep.armazenamento, c) : lerHistorico(dep.armazenamento, c);
     },
 
-    // PROVISÓRIO (Entrega 2): o adaptador do SEI implementa com o `sei-nucleo`.
-    async executarAcao(p) {
-      if (p.sigiloso) throw new ErroSei('SEI_SIGILOSO', 'Processo sigiloso: use a interface original.');
-      throw new ErroSei('SEI_ACAO_INDISPONIVEL', 'Ações do processo ainda não disponíveis no SEI Pro Max.');
+    async executarAcao(p, acao, o): Promise<ResultadoAcao> {
+      // Primeira barreira: nenhuma requisição para processo que a lista marca como sigiloso. A segunda é a árvore
+      // (`abrirParaAcao` e as próprias funções do núcleo).
+      if (p.sigiloso) throw recusaSigiloso();
+      const op: OpcoesEscrita = { aplicar: o.aplicar === true, ...(o.sinal ? { sinal: o.sinal } : {}) };
+      try {
+        const r = await escrever(() => limitar(() => sei.durante(p.protocolo, abrirParaAcao(p), () => escritaDoNucleo(sei, p.protocolo, acao, op))));
+        // Só o que o contrato pede: `dados` (extras do núcleo) fica de fora.
+        return { alvo: r.alvo, mudancas: r.mudancas.map((m) => ({ campo: m.campo, antes: m.antes, depois: m.depois })), aplicado: r.aplicado, resumo: r.resumo };
+      } finally {
+        // Depois de uma gravação (deu certo ou não), a árvore guardada pode estar velha: o detalhe relido vem do SEI.
+        if (op.aplicar) {
+          arvores.invalidar(p.id);
+          sei.invalidar(p.id);
+        }
+      }
     },
 
-    async opcoesAcao() {
-      throw new ErroSei('SEI_ACAO_INDISPONIVEL', 'Ações do processo ainda não disponíveis no SEI Pro Max.');
+    async opcoesAcao(p, lista, sinal) {
+      if (p.sigiloso) throw recusaSigiloso();
+      const itens = await limitar(() => sei.durante(p.protocolo, abrirParaAcao(p), () => listarOpcoes(sei, lista, p.protocolo, { sinal })));
+      return itens.map((i) => ({ id: i.id, nome: i.nome }));
     },
 
     async localizar(referencia, sinal) {

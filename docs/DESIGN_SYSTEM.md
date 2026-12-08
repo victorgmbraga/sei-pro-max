@@ -68,11 +68,27 @@ Padrões de tela (em `ui/workspace/`):
   exceto durante a gravação, clique fora não fecha) em três etapas: formulário ("Revisar") → prévia (tabela
   campo/antes/depois, foco no título "Confira antes de gravar", nunca no botão) → resultado. "Confirmar e gravar no
   SEI" fica vermelho nas ações de impacto. Ao fechar, o foco volta ao botão de origem.
+- Fase 2:
+  - **Filtros lembrados** (`.sm-lembrados`): indicação discreta na barra de filtros da visão, com "Limpar filtros
+    desta visão".
+  - **Atalhos** (Configurações → "Atalhos de teclado", `.sm-atalhos`): "Alterar" captura a próxima tecla (mensagem em
+    `aria-live`; Esc cancela; conflito não grava); "Restaurar padrão" por item e geral. A ajuda (`?`), a paleta
+    (`Kbd` nas opções) e os `title` mostram a tecla configurada.
+  - **Estrela** (`.sm-favorito`, `aria-pressed`, cheia em `--sm-aviso`) no cabeçalho do processo; na linha, estrela só
+    de estado (`.sm-estrela-linha`, não clicável). "Favoritar selecionados" na barra de seleção.
+  - **Nota local** (`.sm-nota-local`): na aba Detalhes e na coluna de dados da tela cheia; contador, salvar explícito
+    (botão ou Ctrl+Enter), Esc descarta; indicador `.sm-nota-linha` na coluna Sinais (ou junto ao número se ela não
+    couber). "Apagar todas as notas" pede confirmação na própria tela (`alertdialog`).
+  - **Novos** (`.sm-novo` na linha, `.sm-nav-novos` na navegação, bloco `.sm-novidades` na visão geral): a dica diz
+    de onde vem a contagem. A coluna do processo tem no mínimo 240 px para caber número, estrela e "novo".
+  - **Prévia do documento** (`.sm-previa-doc`, `role="tooltip"` ligado por `aria-describedby`): 500 ms de mouse
+    parado ou foco pelo teclado (`:focus-visible`); Esc, sair, clicar ou rolar fecham.
 
 ## Pendências
 
 - Contraste das células "depois" tingidas da prévia e do texto branco no botão de confirmar vermelho.
 - Diálogo de ação abaixo de 760 px e com `forced-colors`: não conferidos.
+- Fase 2: captura de tecla com leitor de tela real e teclados com tecla morta; contraste do selo "novo" (`-suave`).
 
 - Auditoria com leitor de tela real (NVDA/Orca): não feita.
 - Medir o contraste dos selos e marcadores tingidos.

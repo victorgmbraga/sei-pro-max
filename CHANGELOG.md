@@ -19,6 +19,18 @@ Mudanças deste fork. O histórico do SEI Pro original está nas releases do ups
 - Copiar sem área de transferência (página sem HTTPS) mostra o aviso de falha em vez de lançar exceção.
 
 ### Adicionado
+- **Fase 2 (produtividade)**:
+  - **Filtros e ordem por visão**: cada visão lembra seus filtros, ordem e agrupamento. Só os filtros de operador
+    com vocabulário da unidade são gravados; texto livre e dados do processo valem só na sessão.
+  - **Atalhos configuráveis** em Configurações → Atalhos de teclado (Ctrl+K, Alt+Shift+M e Esc continuam fixos).
+    Letras passam a valer sem caixa (Shift+J = J).
+  - **Notas locais por processo**, só neste navegador (aba Detalhes, tecla `n`), com indicador na lista.
+  - **Favoritar/desfavoritar** pelo SEI Pro Max (estrela no cabeçalho, tecla `s`, "Favoritar selecionados"), gravando
+    nos Favoritos do SEI Pro com o código do próprio módulo.
+  - **Novos desde a última visita**: contador na visão geral, selo na navegação, marca na linha, filtro `novo:visita`
+    e "Marcar todos como vistos"; coluna opcional "Na caixa".
+  - **Prévia do documento** ao passar o mouse ou focar: dados já carregados; o trecho do conteúdo só com a preferência
+    ligada (desligada por padrão).
 - **Ações do processo** (Entrega 2): anotação, atualizar andamento, atribuir, acompanhamento especial, marcador,
   enviar, concluir e reabrir, pelo botão "Ações" (ou tecla `a`) do processo aberto e pela paleta. Cada ação mostra
   antes a **prévia** calculada pelo SEI ("antes → depois", sem gravar nada) e só grava com um clique em "Confirmar e

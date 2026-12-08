@@ -28,9 +28,11 @@ São poucos pontos, todos aditivos. Num conflito, basta reaplicá-los:
 | `AGENTS.md`, `CHANGELOG.md`, `docs/{ARCHITECTURE,ROADMAP,SECURITY,COMPATIBILITY,DESIGN_SYSTEM,UPSTREAM}.md` | Arquivos novos (sem equivalente no upstream). | — |
 
 O SEI Pro Max **importa** do upstream, sem alterá-los: `sei-nucleo`, `sei-comum`, `grade-controle/src/{modelo,leitura,paginas}`,
-`prazos/src/modelo`, e as funções de chave de `favoritos` e `historico`. Se o upstream mover um desses arquivos, o
-ajuste fica concentrado em `area-trabalho/src/dominio/processos.ts` (fachada do modelo) e
-`area-trabalho/src/adaptadores/sei/` (leitura).
+`prazos/src/modelo`, as funções de chave de `favoritos` e `historico`, o `RepositorioFavoritos`
+(`favoritos/src/repositorio.ts`, para favoritar) e o modelo de idade da grade (`grade-controle/src/modelo/idade.ts`). Se
+o upstream mover um desses arquivos, o ajuste fica concentrado em `area-trabalho/src/dominio/processos.ts` (fachada do
+modelo), `area-trabalho/src/adaptadores/sei/` (leitura e favoritar) e `area-trabalho/src/persistencia/idade.ts`. Uma
+mudança no formato das chaves `favoritos/...` afeta o SEI Pro Max: `tests/unit/favoritar.test.ts` acusa.
 
 ## Procedimento de atualização
 

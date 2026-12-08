@@ -107,8 +107,15 @@ Tokens e componentes: [docs/DESIGN_SYSTEM.md](../docs/DESIGN_SYSTEM.md). Próxim
 | [ / ] | Documento anterior / seguinte no leitor |
 | f | Tela cheia do processo (entra e sai; Esc também sai) |
 | a | Menu "Ações" do processo aberto (abre o diálogo; nada grava sem prévia e clique em confirmar) |
+| s | Favoritar / remover dos favoritos (processo aberto ou em foco) |
+| n | Nota local do processo (abre o processo nos Detalhes com o cursor na nota) |
 | Esc | Fecha paleta, leitor, painel |
 | ? | Atalhos |
+
+As teclas de uma letra ou sinal podem ser trocadas em **Configurações → Atalhos de teclado** (Ctrl+K, Alt+Shift+M e Esc
+são fixos). Em Configurações também ficam: "Lembrar filtros e ordem por visão" (ligado), "Prévia do conteúdo ao passar
+o mouse" (desligado; lê um trecho do documento pelo mesmo caminho do leitor), as notas locais ("Apagar todas as notas")
+e "Novos desde a última visita" ("Marcar todos como vistos").
 
 ## Licença e créditos
 

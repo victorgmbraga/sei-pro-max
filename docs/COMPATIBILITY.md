@@ -84,7 +84,7 @@ aberto), troca de unidade e sessão expirada.
 |---|---|
 | Três colunas com divisórias redimensionáveis (mouse e teclado) | Testado (demonstração e SEI falso) |
 | Visões: Recebidos, Gerados, Atribuídos a mim, Pendências, Prazos, Acompanhamento especial | Testado (unidade e e2e) |
-| Favoritos e Histórico | Lidos do armazenamento do SEI Pro (só leitura). Precisam dos módulos Favoritos/Histórico em uso; os testes usam armazenamento em memória. |
+| Favoritos e Histórico | Lidos do armazenamento do SEI Pro. Favoritar/desfavoritar (estrela, `s`) grava com o código do módulo Favoritos: testado em unidade (o leitor lê de volta, nenhuma requisição) e na demonstração. **Não testado** com o módulo Favoritos aberto na mesma página do SEI real (estrelas dele, painel lateral) nem com aviso de outra aba via `chrome.storage`. |
 | Blocos de assinatura | Abre a tela nativa (link do menu do SEI) |
 | Pesquisa | Localiza processo ou documento pelo número (pesquisa rápida do SEI). A pesquisa avançada abre a tela nativa. |
 | Busca instantânea com operadores, filtros rápidos, facetas e filtros salvos | Testado |
@@ -93,7 +93,11 @@ aberto), troca de unidade e sessão expirada.
 | Dados do processo (Consultar/Alterar Processo: tipo, especificação, assuntos, interessados, observações, nível, autuação) | Testado com a tela real anonimizada do SEI 4.1 (unidade e SEI falso) e na demonstração; validado num SEI 5.0.4 real (assuntos, interessados, autuação, editável) |
 | Tela cheia do processo (árvore, leitor e dados; botão, `F`, paleta, Esc) | Testado (demonstração e SEI falso) |
 | Temas claro, escuro e automático; densidade | Testado (demonstração) |
-| Teclado: Ctrl+K, /, j/k, Enter, x, 1/2/3, [ ], f, a, ?, Esc, Alt+Shift+M | Testado em parte (e2e cobre Ctrl+K, j, Enter, f, Esc, Alt+Shift+M) |
+| Teclado: Ctrl+K, /, j/k, Enter, x, 1/2/3, [ ], f, a, s, n, ?, Esc, Alt+Shift+M | Testado em parte (e2e cobre Ctrl+K, j, Enter, f, s, n, Esc, Alt+Shift+M). Atalhos configuráveis: troca de tecla, conflito, Esc e "restaurar padrão" testados (unidade e demonstração); teclados com tecla morta e leitor de tela real não conferidos. |
+| Filtros e ordem por visão | Testado (unidade e demonstração, inclusive o que fica no `chrome.storage`) |
+| Notas locais | Testado (unidade e demonstração, inclusive recarregar). Limite de 1000 notas só em unidade. |
+| Novos desde a última visita | Testado (unidade e demonstração). **Precisa de SEI real**: depende do id da unidade em `lerContexto` (sem ele, fica desligado); várias abas na mesma unidade: a última gravação vence, como na grade. |
+| Prévia do documento ao passar o mouse | Cartão com dados em memória testado (demonstração); trecho do conteúdo testado no SEI falso (zero leitura com a preferência desligada, uma com ela ligada). **Precisa de SEI real**: documentos grandes, páginas que não são HTML e se ler o documento registra acesso no SEI 5. |
 | Ações: anotação, andamento, atribuir, acompanhamento, marcador | Prévia e gravação testadas com as telas reais anonimizadas do **SEI 4.1** (unidade: campos do POST conferidos; SEI falso: zero POST na prévia, um na confirmação) e na demonstração. **SEI 5.0.4: anotação gravada e validada pelo usuário.** Acompanhamento em processo que já tinha um: a lista de grupos falhava (o SEI mostra a lista, não o formulário); corrigido seguindo o link "Alterar" da própria tela (teste com a tela real da lista, SEI 4.1), falta reconferir no SEI 5. Demais: **precisam de SEI real**. |
 | Ações: enviar | Tela real do SEI 4.1 servida, mas **sem captura do autocompletar de unidades** (`unidade_auto_completar_envio_processo`): nem a prévia foi testada fora da demonstração. **Precisa de SEI real.** |
 | Ações: concluir e reabrir | Prévia testada (unidade). **Gravação sem captura** (tela de Concluir Processo, `procedimento_reabrir`); "reabrir disponível" testado só com variação sintética da árvore. A prévia de concluir não abre o formulário: ela pode dar certo e a gravação falhar. **Precisa de SEI real.** |

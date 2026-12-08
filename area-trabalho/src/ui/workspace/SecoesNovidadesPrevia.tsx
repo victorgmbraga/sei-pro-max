@@ -20,7 +20,7 @@ export function SecoesNovidadesPrevia() {
             <span id="sm-previa-rotulo">Prévia do conteúdo ao passar o mouse</span>
             <span>
               Lê um trecho de até 500 caracteres de documentos gerados no SEI, pelo mesmo endereço do leitor, um de cada vez. Fica só na memória desta aba. PDF e
-              documento externo mostram só os dados.
+              documento externo mostram só os dados. Ler o trecho equivale a abrir o documento no leitor: o SEI pode registrar o acesso.
             </span>
           </div>
           <input type="checkbox" checked={s.previa} aria-labelledby="sm-previa-rotulo" onChange={() => ws.mudarPrefs({ previaConteudo: !s.previa })} />

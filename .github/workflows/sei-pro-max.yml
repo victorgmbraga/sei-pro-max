@@ -127,7 +127,7 @@ jobs:
           {
             echo "Pacote do SEI Pro Max gerado do commit ${GITHUB_SHA} (\`${curto}\`)."
             echo
-            echo "**Experimental.** Leitura validada num SEI 5.0.4. Ações do processo (anotação, andamento, atribuir, acompanhamento, marcador, enviar, concluir, reabrir) gravam no SEI só depois da prévia e de um clique em confirmar; ainda não validadas num SEI 5 real. Assinar e editar documento continuam na interface original."
+            echo "**Experimental.** Leitura validada num SEI 5.0.4. Ações do processo (anotação, andamento, atribuir, acompanhamento, marcador, enviar, concluir, reabrir) gravam no SEI só depois da prévia e de um clique em confirmar; ainda não validadas num SEI 5 real (anotação validada). Fase 2: filtros por visão, atalhos configuráveis, notas locais, favoritar, novos desde a última visita e prévia do documento. Assinar e editar documento continuam na interface original."
             echo
             echo "### Instalar (Brave, Chrome ou Edge)"
             echo "1. Baixe e descompacte \`sei-pro-max-${ROTULO}.zip\`."

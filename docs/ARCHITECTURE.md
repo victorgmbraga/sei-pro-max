@@ -30,7 +30,8 @@ carregável é `dist/` (manifesto "SEI Pro Lab"). Há duas gerações de código
 | `grade-controle/src/leitura/tabela.ts` (`lerTabelas`) e `paginas/carregar.ts` (`carregarRestante`, paginação com volta à página 0) | **Reutilizar sem alterações** | Leitura da caixa da unidade, inclusive SEI 5. |
 | `prazos/src/modelo` (resumo de prazo) | **Reutilizar sem alterações** | Selos e visão "Prazos". |
 | `sei-comum` (área de armazenamento, `aguardarDecisaoModulo`, `normalizarTexto`, `hojeISO`) | **Reutilizar sem alterações** | Preferências, cessão ao módulo SEI do servidor. |
-| Dados de `favoritos` e `historico` (chaves no `chrome.storage.local`) | **Reutilizar mediante adaptação** | Leitor próprio, **só leitura**, em `src/adaptadores/sei/externos.ts`, com as funções de chave dos módulos. Os módulos não mudam. |
+| Dados de `favoritos` e `historico` (chaves no `chrome.storage.local`) | **Reutilizar mediante adaptação** | Leitor próprio em `src/adaptadores/sei/externos.ts`, com as funções de chave dos módulos. Histórico: só leitura. Favoritos: favoritar/desfavoritar (Fase 2) grava com o **código do módulo** (`RepositorioFavoritos`, `escoposDoContexto`, `idDispositivo`), em `src/adaptadores/sei/favoritar.ts`, com a regra de `favoritos/src/pagina/servico.ts`. Os módulos não mudam; `fractional-indexing` (CC0, dependência do `sei-comum/src/ordem`) entrou no `package.json` do `area-trabalho`. |
+| `grade-controle/src/modelo/idade.ts` e `derivados.ts` ("novo desde a última visita", dias na caixa) | **Reutilizar sem alterações** | Fase 2: `src/persistencia/idade.ts` e `src/estado/novidades.ts` usam `abrirVisita`, `registrarVistos` e `comIdade` com chave própria por instância, usuário e unidade. Diferença deliberada: a primeira carga da sessão registra os vistos com o início da visita (não com o fim da carga), senão a caixa inteira apareceria como nova na visita seguinte. |
 | `opcoes-pagina` (schema das opções) | **Não alterado** | O SEI Pro Max é sempre ativo e não tem opção na página de opções (houve uma, `seimodern`, removida em 07/12/2026). |
 | `dist/manifest.json` | **Reutilizar mediante adaptação** | Um bloco de `content_scripts` novo, com os mesmos padrões de URL do `init_grade_controle.js`, só no quadro de topo. Nenhuma permissão nova. |
 | Ações de escrita da `grade-controle` (`acoes/`) e do legado | **Substituir pelo `sei-nucleo`** | Entrega 2: as ações do processo usam as escritas do `sei-nucleo` (prévia `aplicar: false`, gravação `aplicar: true`), sem alterá-lo. As ações em lote da `grade-controle` não são usadas. |
@@ -78,7 +79,7 @@ ui/            Preact: workspace, componentes, ícones, virtualização, estilos
 estado/        store mínima + workspace (estado, ações, cache em memória, abas)             (Interface/Domínio)
 dominio/       visões, consulta, externos, detalhe: regras puras sem DOM nem rede           (Domínio)
 adaptadores/   fonte.ts (contrato), sei/ (SEI real via sei-nucleo), demo/ (dados fictícios) (Adaptadores)
-persistencia/  preferências por instância e usuário (chrome.storage.local)                  (Persistência)
+persistencia/  preferências, filtros por visão, notas locais e registro de "novos" (chrome.storage.local) (Persistência)
 seguranca/     links da mesma origem, registro de falhas sem dado processual                (Segurança)
 diagnostico/   texto de diagnóstico sem dado processual (Configurações → Copiar diagnóstico)
 demo/          página de demonstração (página da extensão)
@@ -109,6 +110,25 @@ A interface só conhece o contrato `FonteDados` (`src/adaptadores/fonte.ts`). H�
    Abrir a árvore registra a visualização no SEI, como na interface original. Por isso só acontece por ação do usuário.
 4. "Abrir no SEI" / "Interface original": esconde o workspace e, quando há link, navega para ele na mesma aba. Sem
    link (a pessoa escolheu a interface original), a escolha fica lembrada até ela reabrir o workspace.
+
+### 3.2 Fase 2 (produtividade)
+
+- **Filtros e ordem por visão** (`dominio/filtrosVisao.ts`, `persistencia/porVisao.ts`, `ui/workspace/FiltrosVisao.tsx`):
+  a busca inteira de cada visão vive numa `Map` em memória; as preferências (`lembrarPorVisao`, `porVisao`) guardam
+  ordem, agrupamento e só os termos de operador permitidos (ver SECURITY). Preferência antiga sem `porVisao`: os
+  `ordem`/`agrupar` globais viram o padrão.
+- **Atalhos configuráveis** (`dominio/atalhos.ts`, `ui/workspace/Atalhos.tsx`): registro `COMANDOS` (id, descrição,
+  tecla padrão, `daLista`) e despacho em `App.tsx` (`acoesDosAtalhos`, `Record<IdComando, …>`: comando sem tratamento
+  não compila). Escolhas em `prefs.atalhos`; Ctrl/⌘+K, Alt+Shift+M e Esc são fixos. Para acrescentar um comando: um
+  item em `COMANDOS` e o tratamento em `acoesDosAtalhos`.
+- **Notas locais e favoritos** (`persistencia/notas.ts`, `estado/locais.ts`, `adaptadores/sei/favoritar.ts`,
+  `ui/workspace/Locais.tsx`): `FonteDados` ganhou `alternarFavorito?` e `aoMudarFavoritos?` (opcionais: sem eles a
+  estrela some); `OpcoesWorkspace.notas`.
+- **Novos desde a última visita e prévia do documento** (`persistencia/idade.ts`, `estado/novidades.ts`,
+  `estado/previa.ts`, `dominio/trecho.ts`, `ui/workspace/Novidades.tsx`, `PreviaDocumento.tsx`,
+  `SecoesNovidadesPrevia.tsx`): `FonteDados.trecho?` lê só texto pelo link do leitor; `OpcoesWorkspace.idade`;
+  `ws.ctx()` passa a ter `visitaAnterior` e os processos, `vistoEm` (o operador `novo:visita` e a ordem `novo` da
+  grade passam a funcionar).
 
 ## 4. O que não foi feito de propósito
 

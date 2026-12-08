@@ -1,6 +1,6 @@
 # SEI Pro Max: roteiro
 
-Estado em 07/12/2026. "Testado" significa coberto por teste automatizado. Num SEI real, a leitura foi validada num
+Estado em 08/12/2026. "Testado" significa coberto por teste automatizado. Num SEI real, a leitura foi validada num
 SEI 5.0.4 (ver [COMPATIBILITY](COMPATIBILITY.md)).
 
 ## Fase 0 — diagnóstico e base ✅
@@ -46,12 +46,16 @@ SEI 5.0.4 (ver [COMPATIBILITY](COMPATIBILITY.md)).
 Feito antecipadamente (leitura): quadro Kanban (só leitura), abas internas, paleta de comandos, visão geral, filtros
 salvos, atalhos.
 
-- [ ] Favoritar/desfavoritar pelo SEI Pro Max (escrita no armazenamento do módulo Favoritos)
-- [ ] Notas locais por processo (só no navegador, por instância e usuário, sem conteúdo de documento)
-- [ ] Filtros persistentes por visão e ordem salva por visão
-- [ ] Atalhos configuráveis
-- [ ] Prévia rápida do documento ao passar o mouse
-- [ ] Contador de "novos desde a última visita"
+Concluída em 08/12/2026 (testada na demonstração e no SEI falso; falta conferir num SEI real):
+
+- [x] Favoritar/desfavoritar pelo SEI Pro Max (grava com o código do módulo Favoritos; tecla `s`)
+- [x] Notas locais por processo (só no navegador, por instância e usuário, sem conteúdo de documento; tecla `n`)
+- [x] Filtros persistentes por visão e ordem salva por visão (texto livre e dados do processo nunca gravados)
+- [x] Atalhos configuráveis (Configurações → Atalhos de teclado)
+- [x] Prévia rápida do documento ao passar o mouse (dados em memória; trecho do conteúdo só com a preferência ligada)
+- [x] Contador de "novos desde a última visita" (visão geral, selo na navegação, marca na linha, "marcar todos como vistos")
+- [ ] Validar no SEI 5 real: id da unidade no contexto (sem ele, "novos" fica desligado), convivência com o módulo
+  Favoritos na mesma página, trecho de documentos reais grandes
 
 ## Fase 3 — escrita e telas secundárias
 

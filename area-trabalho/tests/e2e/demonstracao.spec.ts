@@ -134,3 +134,295 @@ test('demonstração: processo sigiloso não mostra dados nem na tela cheia', as
   await expect(ws.getByRole('complementary', { name: /em tela cheia$/ }).getByText('Processo sigiloso', { exact: true }).first()).toBeVisible();
   await expect(ws.locator('.sm-tc iframe')).toHaveCount(0);
 });
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Ações do processo (Entrega 2): formulário → prévia "antes → depois" → confirmação explícita.
+
+type Pagina = import('@playwright/test').Page;
+interface Chamada {
+  tipo: string;
+  aplicar: boolean;
+}
+
+/** Abre a demonstração e espiona as chamadas de ação da fonte (a interface chama `fonte.executarAcao`). */
+async function abrirDemoComEspiao(ext: { contexto: import('@playwright/test').BrowserContext; id: string }) {
+  const p = await ext.contexto.newPage();
+  const erros: string[] = [];
+  p.on('pageerror', (e) => erros.push(e.name));
+  await p.goto(`chrome-extension://${ext.id}/html/area-trabalho-demo.html?rapido`);
+  const ws = workspace(p);
+  await expect(ws).toBeVisible();
+  await expect(ws.getByRole('navigation').getByRole('button', { name: /Recebidos/ })).toContainText(/\d+/);
+  await p.evaluate(() => {
+    const g = globalThis as unknown as { __seiProMax: { fonte: Record<string, unknown> }; __chamadas: unknown[] };
+    g.__chamadas = [];
+    const fonte = g.__seiProMax.fonte as { executarAcao: (p: unknown, a: { tipo: string }, o: { aplicar: boolean }) => Promise<unknown>; opcoesAcao: (...x: unknown[]) => Promise<unknown> };
+    const executar = fonte.executarAcao.bind(fonte);
+    const opcoes = fonte.opcoesAcao.bind(fonte);
+    fonte.executarAcao = (proc, a, o) => {
+      g.__chamadas.push({ tipo: a.tipo, aplicar: o.aplicar });
+      return executar(proc, a, o);
+    };
+    fonte.opcoesAcao = (...x) => {
+      g.__chamadas.push({ tipo: 'opcoes', aplicar: false });
+      return opcoes(...x);
+    };
+  });
+  return { p, ws, erros };
+}
+
+const chamadas = (p: Pagina) => p.evaluate(() => (globalThis as unknown as { __chamadas: Chamada[] }).__chamadas);
+
+/** Um processo da caixa que atende ao critério (estado fictício atual). */
+function escolher(p: Pagina, criterio: 'aberto-sem-anotacao' | 'aberto' | 'sigiloso') {
+  return p.evaluate((c) => {
+    const { ws, fonte } = (globalThis as unknown as { __seiProMax: { ws: { store: { get(): { processos: Array<{ id: string; protocolo: string; sigiloso: boolean; anotacao?: unknown }> } } }; fonte: { base: { detalhes: Map<string, { acoes: Record<string, boolean> }> } } } }).__seiProMax;
+    const x = ws.store.get().processos.find((q) => (c === 'sigiloso' ? q.sigiloso : !q.sigiloso && fonte.base.detalhes.get(q.id)!.acoes.concluir && (c === 'aberto' || !q.anotacao)));
+    return { id: x!.id, protocolo: x!.protocolo };
+  }, criterio);
+}
+
+/** Filtra a lista pelo número e abre o processo pela linha (como o usuário faria). */
+async function abrirProcesso(ws: ReturnType<typeof workspace>, protocolo: string) {
+  await ws.locator('#sm-busca').fill(protocolo);
+  const linha = ws.locator('.sm-linha', { hasText: protocolo });
+  await expect(linha).toHaveCount(1);
+  await linha.click();
+  const painel = ws.getByRole('complementary', { name: `Processo ${protocolo}` });
+  await expect(painel.getByRole('button', { name: 'Ações' })).toBeVisible();
+  return { linha, painel };
+}
+
+test('ações: anotação do começo ao fim (revisar → prévia → confirmar), sem foco automático no confirmar', async ({ ext }) => {
+  const { p, ws, erros } = await abrirDemoComEspiao(ext);
+  await p.evaluate(() => (globalThis as unknown as { __seiProMax: { ws: { alternarColuna(c: string): void } } }).__seiProMax.ws.alternarColuna('anotacao'));
+  const alvo = await escolher(p, 'aberto-sem-anotacao');
+  const { linha, painel } = await abrirProcesso(ws, alvo.protocolo);
+
+  // Menu "Ações": só as ações oferecidas.
+  const botaoAcoes = painel.getByRole('button', { name: 'Ações' });
+  await botaoAcoes.click();
+  const menu = ws.getByRole('menu', { name: /Ações no processo/ });
+  await expect(menu.getByRole('menuitem')).toHaveText(['Anotação…', 'Atribuir…', 'Marcador…', 'Acompanhamento especial…', 'Atualizar andamento…', 'Enviar processo…', 'Concluir processo…']);
+  await menu.getByRole('menuitem', { name: 'Anotação…' }).click();
+
+  // Diálogo modal acessível; o foco começa no formulário.
+  const dialogo = ws.getByRole('dialog', { name: 'Anotação' });
+  await expect(dialogo).toHaveAttribute('aria-modal', 'true');
+  const texto = dialogo.getByRole('textbox', { name: 'Anotação da unidade' });
+  await expect(texto).toBeFocused();
+  await texto.fill('Conferir a planilha fictícia antes de enviar.');
+  await dialogo.getByRole('checkbox', { name: 'Prioridade' }).check();
+  await dialogo.getByRole('button', { name: 'Revisar' }).click();
+
+  // Prévia: antes → depois calculado pelo "SEI"; nada foi gravado.
+  const tabela = dialogo.getByRole('table', { name: /O que muda/ });
+  await expect(tabela.getByRole('row', { name: /Anotação/ })).toContainText('(vazio)');
+  await expect(tabela.getByRole('row', { name: /Anotação/ })).toContainText('Conferir a planilha fictícia antes de enviar.');
+  await expect(tabela.getByRole('row', { name: /Prioridade/ })).toContainText(/Não\s*Sim/);
+  const confirmar = dialogo.getByRole('button', { name: 'Confirmar e gravar no SEI' });
+  await expect(confirmar).toBeVisible();
+  await expect(dialogo.getByRole('heading', { name: 'Confira antes de gravar' })).toBeFocused();
+  await expect(confirmar).not.toBeFocused();
+  // Teclas não gravam: Enter e Ctrl+Enter no foco inicial da prévia não fazem nada.
+  await p.keyboard.press('Enter');
+  await p.keyboard.press('Control+Enter');
+  await p.waitForTimeout(600);
+  expect((await chamadas(p)).filter((c) => c.aplicar)).toEqual([]);
+  await expect(confirmar).toBeVisible();
+
+  await confirmar.click();
+  await expect(ws.locator('.sm-avisos')).toContainText(`Anotação gravada no processo ${alvo.protocolo}.`);
+  await expect(dialogo.getByRole('table', { name: 'O que foi gravado' })).toBeVisible();
+  await dialogo.getByRole('button', { name: 'Fechar', exact: true }).click();
+  await expect(dialogo).toHaveCount(0);
+  // O foco volta ao botão de origem.
+  await expect(botaoAcoes).toBeFocused();
+  expect(await chamadas(p)).toEqual([
+    { tipo: 'anotacao', aplicar: false },
+    { tipo: 'anotacao', aplicar: true },
+  ]);
+
+  // O detalhe e a linha mostram a nova anotação (a coluna "Anotação" cabe com o painel fechado).
+  await painel.getByRole('tab', { name: /Detalhes/ }).click();
+  await expect(painel.locator('.sm-anotacao')).toHaveText('Conferir a planilha fictícia antes de enviar.');
+  await expect(painel.locator('.sm-anotacao')).toHaveClass(/prioridade/);
+  await painel.getByRole('button', { name: /Fechar painel/ }).click();
+  await expect(linha).toContainText('Conferir a planilha fictícia antes de enviar.');
+  expect(erros).toEqual([]);
+});
+
+test('ações: Esc antes de confirmar não grava nada; foco preso no diálogo; paleta e atalho A abrem sem gravar', async ({ ext }) => {
+  const { p, ws, erros } = await abrirDemoComEspiao(ext);
+  const alvo = await escolher(p, 'aberto');
+  const { painel } = await abrirProcesso(ws, alvo.protocolo);
+  const botaoAcoes = painel.getByRole('button', { name: 'Ações' });
+
+  // Atalho A abre o menu (com o foco fora de campo de texto).
+  await ws.locator('.sm-lista').focus();
+  await p.keyboard.press('a');
+  await expect(ws.getByRole('menu', { name: /Ações no processo/ })).toBeVisible();
+  await ws.getByRole('menuitem', { name: 'Atualizar andamento…' }).click();
+  const dialogo = ws.getByRole('dialog', { name: 'Atualizar andamento' });
+  // Andamento é de impacto: o aviso já aparece no formulário.
+  await expect(dialogo.getByText(/não pode ser apagado depois/)).toBeVisible();
+  // Texto obrigatório: sem ele, nada é pedido ao SEI.
+  await dialogo.getByRole('button', { name: 'Revisar' }).click();
+  await expect(dialogo.getByRole('alert')).toHaveText('Escreva o texto do andamento.');
+  expect(await chamadas(p)).toEqual([]);
+  await dialogo.getByRole('textbox').fill('Andamento fictício de teste.');
+  await dialogo.getByRole('button', { name: 'Revisar' }).click();
+  await expect(dialogo.getByRole('button', { name: 'Confirmar e gravar no SEI' })).toBeVisible();
+  await expect(dialogo.getByText(/Atenção:/)).toBeVisible();
+
+  // Foco preso: Tab e Shift+Tab não saem do diálogo.
+  for (let i = 0; i < 6; i += 1) await p.keyboard.press('Tab');
+  expect(await dialogo.evaluate((el) => el.contains((el.getRootNode() as ShadowRoot).activeElement))).toBe(true);
+  for (let i = 0; i < 6; i += 1) await p.keyboard.press('Shift+Tab');
+  expect(await dialogo.evaluate((el) => el.contains((el.getRootNode() as ShadowRoot).activeElement))).toBe(true);
+
+  // Esc fecha sem gravar, e o painel continua aberto (o Esc não vaza para o workspace).
+  await p.keyboard.press('Escape');
+  await expect(dialogo).toHaveCount(0);
+  await expect(painel).toBeVisible();
+  await expect(botaoAcoes).toBeFocused();
+  expect((await chamadas(p)).filter((c) => c.aplicar)).toEqual([]);
+  expect(await p.evaluate(() => (globalThis as unknown as { __seiProMax: { ws: { store: { get(): { acao: unknown } } } } }).__seiProMax.ws.store.get().acao)).toBeNull();
+
+  // Paleta: as ações do processo aberto só abrem o diálogo.
+  await ws.locator('#sm-busca').focus();
+  await p.keyboard.press('Control+k');
+  const paleta = ws.getByRole('dialog', { name: 'Paleta de comandos' });
+  await expect(paleta).toBeVisible();
+  await p.keyboard.type('atribuir');
+  await expect(paleta.getByRole('option', { name: /Atribuir…/ })).toBeVisible();
+  await p.keyboard.press('Enter');
+  const atribuir = ws.getByRole('dialog', { name: 'Atribuir' });
+  await expect(atribuir.getByRole('combobox', { name: 'Atribuir a' })).toBeVisible();
+  await p.keyboard.press('Escape');
+  await expect(atribuir).toHaveCount(0);
+  await expect(botaoAcoes).toBeFocused();
+  expect((await chamadas(p)).filter((c) => c.aplicar)).toEqual([]);
+
+  // A ajuda lista o atalho.
+  await ws.locator('.sm-lista').focus();
+  await p.keyboard.press('?');
+  await expect(ws.getByRole('dialog', { name: 'Atalhos de teclado' }).getByText(/Ações do processo aberto/)).toBeVisible();
+  await p.keyboard.press('Escape');
+  expect(erros).toEqual([]);
+});
+
+test('ações: enviar com sigla ambígua mostra o erro (nada enviado) e nada muda', async ({ ext }) => {
+  const { p, ws, erros } = await abrirDemoComEspiao(ext);
+  const alvo = await escolher(p, 'aberto');
+  const { linha, painel } = await abrirProcesso(ws, alvo.protocolo);
+  await painel.getByRole('button', { name: 'Ações' }).click();
+  await ws.getByRole('menuitem', { name: 'Enviar processo…' }).click();
+  const dialogo = ws.getByRole('dialog', { name: 'Enviar processo' });
+  await expect(dialogo.getByText(/sairá da caixa desta unidade/)).toBeVisible();
+  await dialogo.getByRole('textbox', { name: 'Unidades de destino (siglas)' }).fill('DEMO-CG');
+  await dialogo.getByRole('button', { name: 'Revisar' }).click();
+  const erro = dialogo.getByRole('alert');
+  await expect(erro).toContainText('Nada foi enviado ao SEI.');
+  await expect(erro).toContainText(/corresponde a 3 unidades: DEMO-CGL .*DEMO-CGP .*DEMO-CGO/);
+  await expect(erro).toContainText('Escreva a sigla completa');
+  // O formulário continua para corrigir, sem botão de confirmar.
+  await expect(dialogo.getByRole('textbox', { name: 'Unidades de destino (siglas)' })).toHaveValue('DEMO-CG');
+  await expect(dialogo.getByRole('button', { name: 'Confirmar e gravar no SEI' })).toHaveCount(0);
+  expect(await chamadas(p)).toEqual([{ tipo: 'enviar', aplicar: false }]);
+  await dialogo.getByRole('button', { name: 'Cancelar' }).click();
+  await expect(dialogo).toHaveCount(0);
+  await expect(linha).toBeVisible();
+  expect(await p.evaluate((id) => (globalThis as unknown as { __seiProMax: { fonte: { base: { processos: Array<{ id: string }> } } } }).__seiProMax.fonte.base.processos.some((x) => x.id === id), alvo.id)).toBe(true);
+  expect(erros).toEqual([]);
+});
+
+test('ações: concluir tira o processo da lista e a aba do painel continua; reabrir o traz de volta', async ({ ext }) => {
+  const { p, ws, erros } = await abrirDemoComEspiao(ext);
+  const alvo = await escolher(p, 'aberto');
+  const { linha, painel } = await abrirProcesso(ws, alvo.protocolo);
+  await painel.getByRole('button', { name: 'Ações' }).click();
+  await ws.getByRole('menuitem', { name: 'Concluir processo…' }).click();
+  const dialogo = ws.getByRole('dialog', { name: 'Concluir processo' });
+  await dialogo.getByRole('button', { name: 'Revisar' }).click();
+  await expect(dialogo.getByText(/Atenção:.*sairá da caixa desta unidade/)).toBeVisible();
+  await expect(dialogo.getByRole('table', { name: /O que muda/ })).toContainText('Concluído: sai da caixa');
+  await dialogo.getByRole('button', { name: 'Confirmar e gravar no SEI' }).click();
+  await expect(dialogo.getByText(/A aba dele no painel continua aberta/)).toBeVisible();
+  await dialogo.getByRole('button', { name: 'Fechar', exact: true }).click();
+
+  await expect(linha).toHaveCount(0);
+  await expect(painel).toBeVisible();
+  await expect(painel.getByText('fora da caixa', { exact: true })).toBeVisible();
+  // O SEI fictício agora só oferece reabrir (e acompanhamento).
+  await painel.getByRole('button', { name: 'Ações' }).click();
+  await expect(ws.getByRole('menu', { name: /Ações no processo/ }).getByRole('menuitem')).toHaveText(['Acompanhamento especial…', 'Reabrir processo…']);
+  await ws.getByRole('menuitem', { name: 'Reabrir processo…' }).click();
+  const reabrir = ws.getByRole('dialog', { name: 'Reabrir processo' });
+  await reabrir.getByRole('button', { name: 'Revisar' }).click();
+  await reabrir.getByRole('button', { name: 'Confirmar e gravar no SEI' }).click();
+  await reabrir.getByRole('button', { name: 'Fechar', exact: true }).click();
+  await expect(ws.locator('.sm-linha', { hasText: alvo.protocolo })).toHaveCount(1);
+  expect((await chamadas(p)).filter((c) => c.aplicar).map((c) => c.tipo)).toEqual(['concluir', 'reabrir']);
+  expect(erros).toEqual([]);
+});
+
+test('ações: processo sigiloso não tem ações (nem menu, nem atalho, nem paleta)', async ({ ext }) => {
+  const { p, ws, erros } = await abrirDemoComEspiao(ext);
+  await ws.locator('.sm-linha').filter({ hasText: 'Sigiloso' }).first().click();
+  const painel = ws.getByRole('complementary', { name: /^Processo / });
+  await expect(painel.getByRole('heading', { name: 'Processo sigiloso' })).toBeVisible();
+  await expect(painel.getByRole('button', { name: 'Ações' })).toHaveCount(0);
+  await ws.locator('.sm-lista').focus();
+  await p.keyboard.press('a');
+  await expect(ws.getByRole('menu')).toHaveCount(0);
+  await ws.locator('#sm-busca').focus();
+  await p.keyboard.press('Control+k');
+  const paleta = ws.getByRole('dialog', { name: 'Paleta de comandos' });
+  await expect(paleta).toBeVisible();
+  await p.keyboard.type('anotação');
+  await expect(paleta.getByRole('option', { name: /Anotação…/ })).toHaveCount(0);
+  await p.keyboard.press('Escape');
+  expect(await chamadas(p)).toEqual([]);
+  expect(erros).toEqual([]);
+});
+
+test('ações: durante a gravação nada se cancela; erro na gravação manda conferir no SEI antes de repetir', async ({ ext }) => {
+  const { p, ws, erros } = await abrirDemoComEspiao(ext);
+  // A gravação fica pendente até o teste mandar falhar (simula o SEI sem responder e depois um erro de rede).
+  await p.evaluate(() => {
+    const g = globalThis as unknown as { __seiProMax: { fonte: { executarAcao: (...x: unknown[]) => Promise<unknown> } }; __falhar?: () => void };
+    const original = g.__seiProMax.fonte.executarAcao;
+    g.__seiProMax.fonte.executarAcao = (proc, a, o) => {
+      if (!(o as { aplicar: boolean }).aplicar) return original(proc, a, o);
+      return new Promise((_, rejeitar) => {
+        g.__falhar = () => rejeitar(new TypeError('Failed to fetch'));
+      });
+    };
+  });
+  const alvo = await escolher(p, 'aberto');
+  const { painel } = await abrirProcesso(ws, alvo.protocolo);
+  await painel.getByRole('button', { name: 'Ações' }).click();
+  await ws.getByRole('menuitem', { name: 'Anotação…' }).click();
+  const dialogo = ws.getByRole('dialog', { name: 'Anotação' });
+  await dialogo.getByRole('textbox').fill('Texto fictício para a falha.');
+  await dialogo.getByRole('button', { name: 'Revisar' }).click();
+  await dialogo.getByRole('button', { name: 'Confirmar e gravar no SEI' }).click();
+  await expect(dialogo.getByText('Gravando no SEI…')).toBeVisible();
+  await expect(dialogo.getByRole('button')).toHaveCount(0);
+  await p.keyboard.press('Escape');
+  await expect(dialogo).toBeVisible();
+  await expect(dialogo.getByText('Gravando no SEI…')).toBeVisible();
+
+  await p.evaluate(() => (globalThis as unknown as { __falhar: () => void }).__falhar());
+  const alerta = dialogo.getByRole('alert');
+  await expect(alerta).toContainText('Não deu para confirmar a gravação.');
+  await expect(alerta).toContainText('O SEI pode ter gravado mesmo assim: confira o processo no SEI antes de tentar de novo.');
+  await expect(dialogo.getByRole('button', { name: 'Confirmar e gravar no SEI' })).toHaveCount(0);
+  // "Voltar ao formulário" leva a uma nova prévia, nunca a uma nova gravação direta.
+  await dialogo.getByRole('button', { name: 'Voltar ao formulário' }).click();
+  await expect(dialogo.getByRole('textbox')).toHaveValue('Texto fictício para a falha.');
+  await p.keyboard.press('Escape');
+  await expect(dialogo).toHaveCount(0);
+  expect(erros).toEqual([]);
+});

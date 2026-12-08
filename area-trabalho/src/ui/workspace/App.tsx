@@ -16,6 +16,7 @@ import type { Workspace } from '../../estado/workspace';
 import { Botao, Divisor } from '../componentes/basicos';
 import { ContextoDerivados, ContextoWorkspace, type Derivados } from '../contexto';
 import { I } from '../icones';
+import { ContextoAcoes, DialogoAcao, useDialogoAcao } from './Acoes';
 import { BarraTopo } from './BarraTopo';
 import { Centro } from './Centro';
 import { Ajuda, Paleta } from './Paleta';
@@ -102,6 +103,7 @@ function Workspace({ ws }: { ws: Workspace }) {
     sessaoExpirada: e.sessaoExpirada,
   }));
   const escuroSistema = usePrefereEscuro();
+  const [dialogoAcao, controleAcoes, fecharDialogoAcao] = useDialogoAcao();
   const telaCheia = !!s.aberto && s.leitorMaximizado;
   const tema = s.prefs.tema === 'auto' ? (escuroSistema ? 'escuro' : 'claro') : s.prefs.tema;
   // O "hoje" muda à meia-noite; recalcular junto com a carga basta para uma sessão de trabalho.
@@ -159,6 +161,14 @@ function Workspace({ ws }: { ws: Workspace }) {
       case '?':
         ws.abrirAjuda(true);
         break;
+      case 'a': {
+        // Menu "Ações" do processo aberto (o mesmo botão do cabeçalho; ele só existe quando o SEI oferece alguma ação).
+        const raiz = (e.currentTarget as HTMLElement).getRootNode() as ShadowRoot | Document;
+        const botao = raiz.querySelector<HTMLButtonElement>('.sm-painel [data-menu-acoes]');
+        if (!botao) return;
+        botao.click();
+        break;
+      }
       case 'j':
         ws.moverFoco(1, linhas);
         break;
@@ -202,6 +212,7 @@ function Workspace({ ws }: { ws: Workspace }) {
 
   return (
     <ContextoDerivados.Provider value={derivados}>
+      <ContextoAcoes.Provider value={controleAcoes}>
       <div
         class="sm-raiz"
         data-tema={tema}
@@ -255,8 +266,10 @@ function Workspace({ ws }: { ws: Workspace }) {
         </div>
         {s.paletaAberta && <Paleta />}
         {s.ajudaAberta && <Ajuda />}
+        {dialogoAcao && <DialogoAcao key={`${dialogoAcao.tipo}:${dialogoAcao.id}`} dialogo={dialogoAcao} aoFechar={fecharDialogoAcao} />}
         <Avisos ws={ws} />
       </div>
+      </ContextoAcoes.Provider>
     </ContextoDerivados.Provider>
   );
 }

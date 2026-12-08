@@ -7,7 +7,8 @@
  *
  * Leitor: o documento abre no MESMO endereço que o SEI usa no quadro da árvore (`#ifrArvoreHtml`). Documento HTML
  * gerado no SEI vai num quadro `sandbox` sem scripts; PDF usa o leitor do navegador. Nada é copiado nem guardado.
- * Ações de escrita (assinar, editar, enviar...) continuam na interface original: "Abrir no SEI".
+ * Ações do processo (anotação, atribuir, enviar...): menu "Ações" do cabeçalho, sempre com prévia antes de gravar
+ * (`Acoes.tsx`). Assinar, incluir e editar documentos continuam na interface original: "Abrir no SEI".
  */
 import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
@@ -19,6 +20,8 @@ import { Alerta, Botao, BotaoIcone, Esqueleto, Marcador, Selo, Vazio } from '../
 import { useDerivados, useWorkspace } from '../contexto';
 import { numero, plural, prazoDe, ROTULO_NIVEL } from '../formato';
 import { I, type Icone } from '../icones';
+import { acoesDoProcesso } from '../formularioAcao';
+import { MenuAcoes } from './Acoes';
 
 /** Largura a partir da qual a tela cheia mostra os dados do processo numa coluna fixa (abaixo, vira gaveta). */
 const LARGURA_COLUNA_DADOS = 1100;
@@ -142,6 +145,7 @@ function Cabecalho({ p, detalhe, dadosVisiveis, alternarDados }: { p: Processo; 
         ))}
       </div>
       <div class="acoes">
+        <MenuAcoes p={p} detalhe={detalhe} />
         {link ? (
           <>
             <Botao pequeno variante="primario" icone="externo" title="Abre o processo na interface original do SEI, nesta aba" onClick={() => ws.sairParaOriginal(link)}>
@@ -153,7 +157,7 @@ function Cabecalho({ p, detalhe, dadosVisiveis, alternarDados }: { p: Processo; 
           </>
         ) : (
           <span class="sm-fraco" style={{ fontSize: '12px' }}>
-            Para editar, assinar ou enviar, abra o processo pela pesquisa do SEI.
+            Para assinar ou incluir documentos, abra o processo pela pesquisa do SEI.
           </span>
         )}
       </div>
@@ -599,14 +603,16 @@ function Detalhes({ p, detalhe }: { p: Processo; detalhe?: DetalheProcesso }) {
       )}
       {detalhe && detalhe.acoesDisponiveis.length > 0 && (
         <section class="sm-secao">
-          <h3>Ações que o SEI oferece neste processo</h3>
+          <h3>Botões que o SEI oferece neste processo</h3>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
             {detalhe.acoesDisponiveis.slice(0, 40).map((a) => (
               <Selo key={a}>{a}</Selo>
             ))}
           </div>
           <p class="sm-fraco" style={{ fontSize: '12px', margin: '8px 0 0' }}>
-            Nesta versão do SEI Pro Max, as ações de escrita são feitas na interface original (botão "Abrir no SEI").
+            {acoesDoProcesso(p, detalhe).length
+              ? 'As ações do botão "Ações" (anotação, atribuição, marcador, andamento, envio...) mostram uma prévia antes de gravar. As demais ações de escrita são feitas na interface original ("Abrir no SEI").'
+              : 'Neste processo, as ações de escrita são feitas na interface original (botão "Abrir no SEI").'}
           </p>
         </section>
       )}

@@ -4,11 +4,14 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { normalizarTexto } from '../../../../sei-comum/src/texto';
+import { ROTULO_ACAO } from '../../dominio/acoes';
 import { VISAO_CONFIGURACOES, VISOES } from '../../dominio/visoes';
 import { useStore } from '../../estado/store';
 import { BotaoIcone, Kbd } from '../componentes/basicos';
 import { useWorkspace } from '../contexto';
+import { acoesDoProcesso } from '../formularioAcao';
 import { I, type Icone } from '../icones';
+import { ICONE_ACAO, useAcoes } from './Acoes';
 
 interface Comando {
   id: string;
@@ -24,7 +27,17 @@ const pareceNumero = (q: string) => (q.replace(/\D/g, '').length >= 5 ? q.trim()
 
 export function Paleta() {
   const ws = useWorkspace();
-  const s = useStore(ws.store, (e) => ({ porId: e.porId, filtros: e.prefs.filtrosSalvos, prefs: e.prefs, localizando: e.localizando, busca: e.busca, aberto: e.aberto, telaCheia: e.leitorMaximizado }));
+  const acoesProcesso = useAcoes();
+  const s = useStore(ws.store, (e) => ({
+    porId: e.porId,
+    filtros: e.prefs.filtrosSalvos,
+    prefs: e.prefs,
+    localizando: e.localizando,
+    busca: e.busca,
+    aberto: e.aberto,
+    telaCheia: e.leitorMaximizado,
+    detalheAberto: e.aberto ? e.detalhes[e.aberto]?.dados : undefined,
+  }));
   const [q, setQ] = useState('');
   const [ativo, setAtivo] = useState(0);
   const entrada = useRef<HTMLInputElement>(null);
@@ -34,6 +47,24 @@ export function Paleta() {
   const fechar = () => ws.abrirPaleta(false);
   const comandos = useMemo<Comando[]>(() => {
     const base: Comando[] = [];
+    // Ações do processo aberto: só abrem o diálogo (formulário → prévia → confirmação). Nada é gravado daqui.
+    const pAberto = s.aberto ? s.porId.get(s.aberto) : undefined;
+    if (pAberto) {
+      for (const t of acoesDoProcesso(pAberto, s.detalheAberto)) {
+        base.push({
+          id: `acao:${t}`,
+          grupo: 'Processo aberto',
+          rotulo: `${ROTULO_ACAO[t]}…`,
+          sub: pAberto.protocolo,
+          icone: ICONE_ACAO[t],
+          chaves: `${ROTULO_ACAO[t]} acao processo aberto ${t}`,
+          executar: () => {
+            fechar();
+            acoesProcesso.abrir(t, pAberto.id);
+          },
+        });
+      }
+    }
     for (const v of [...VISOES, VISAO_CONFIGURACOES]) {
       base.push({ id: `v:${v.id}`, grupo: 'Ir para', rotulo: v.rotulo, sub: v.tipo === 'nativo' ? 'interface original' : undefined, icone: v.icone, chaves: `${v.rotulo} ${v.dica}`, executar: () => { ws.definirVisao(v.id); fechar(); } });
     }
@@ -75,7 +106,7 @@ export function Paleta() {
       base.push({ id: `a:${rotulo}`, grupo: 'Ações', rotulo, icone, chaves: `${rotulo} ${chaves}`, executar: () => { f(); if (!/Atalhos/.test(rotulo)) fechar(); } });
     }
     return base;
-  }, [s.filtros, s.prefs.densidade, s.busca, s.aberto, s.telaCheia]);
+  }, [s.filtros, s.prefs.densidade, s.busca, s.aberto, s.telaCheia, s.detalheAberto, s.porId]);
 
   const visiveis = useMemo<Comando[]>(() => {
     const termo = normalizarTexto(q.trim());
@@ -195,6 +226,7 @@ export const ATALHOS: ReadonlyArray<[string[], string]> = [
   [['['], 'Documento anterior'],
   [[']'], 'Próximo documento'],
   [['F'], 'Tela cheia do processo aberto (entrar e sair)'],
+  [['A'], 'Ações do processo aberto (anotação, atribuir, enviar…), sempre com prévia antes de gravar'],
   [['1'], 'Modo tabela'],
   [['2'], 'Modo lista compacta'],
   [['3'], 'Modo quadro'],

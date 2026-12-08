@@ -203,6 +203,41 @@ describe('workspace', () => {
     await ate(() => ws.store.get().aviso?.tom === 'erro');
   });
 
+  it('demonstração: ação com prévia e confirmação reflete na linha, no detalhe e no histórico; concluir tira da caixa', async () => {
+    const { ws, fonte } = montar();
+    await ws.carregar();
+    const p = ws.store.get().processos.find((x) => !x.sigiloso && fonte.base.detalhes.get(x.id)!.acoes.concluir && !x.anotacao)!;
+    ws.abrir(p.id, { aba: 'tramitacoes' });
+    await ate(() => ws.store.get().detalhes[p.id]?.estado === 'pronto' && ws.store.get().andamentos[p.id]?.estado === 'pronto');
+    ws.preverAcao(p.id, { tipo: 'anotacao', texto: 'Nota da demonstração', prioridade: true });
+    await ate(() => ws.store.get().acao?.fase === 'revisar');
+    expect(ws.store.get().acao?.previa?.mudancas.map((m) => m.campo)).toEqual(['Anotação', 'Prioridade']);
+    expect(ws.store.get().porId.get(p.id)!.anotacao).toBeUndefined();
+    await ws.confirmarAcao();
+    expect(ws.store.get().acao?.fase).toBe('feito');
+    expect(ws.store.get().porId.get(p.id)!.anotacao).toMatchObject({ texto: 'Nota da demonstração', prioridade: true });
+    // Recarregar a caixa (o "SEI" fictício) mantém a anotação gravada.
+    await ws.carregar();
+    expect(ws.store.get().porId.get(p.id)!.anotacao?.texto).toBe('Nota da demonstração');
+
+    ws.preverAcao(p.id, { tipo: 'concluir' });
+    await ate(() => ws.store.get().acao?.fase === 'revisar');
+    await ws.confirmarAcao();
+    const s = ws.store.get();
+    expect(s.processos.some((x) => x.id === p.id)).toBe(false);
+    expect(s.foraDaCaixa.has(p.id)).toBe(true);
+    expect(s.aberto).toBe(p.id);
+    await ate(() => ws.store.get().detalhes[p.id]?.estado === 'pronto' && !!ws.store.get().detalhes[p.id]?.dados?.acoes.reabrir);
+    await ate(() => ws.store.get().andamentos[p.id]?.dados?.itens[0]?.descricao === 'Conclusão do processo na unidade');
+
+    // Reabrir: a caixa é relida e o processo volta.
+    ws.preverAcao(p.id, { tipo: 'reabrir' });
+    await ate(() => ws.store.get().acao?.fase === 'revisar');
+    await ws.confirmarAcao();
+    await ate(() => ws.store.get().carga.estado === 'pronto' && ws.store.get().processos.some((x) => x.id === p.id));
+    expect(ws.store.get().foraDaCaixa.has(p.id)).toBe(false);
+  });
+
   it('seleção por intervalo e limpar', async () => {
     const { ws } = montar();
     await ws.iniciar();

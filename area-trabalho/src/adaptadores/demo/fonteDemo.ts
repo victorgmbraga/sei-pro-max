@@ -7,7 +7,8 @@ import type { ItemExterno, OrigemExterna } from '../../dominio/externos';
 import { processoExterno } from '../../dominio/externos';
 import type { Processo } from '../../dominio/processos';
 import type { FonteDados } from '../fonte';
-import { dadosDemo, gerarDemo, htmlDoDocumento, UNIDADE_DEMO, USUARIO_DEMO, type BaseDemo } from './gerador';
+import { OPCOES_DEMO, planejarAcaoDemo } from './acoesDemo';
+import { dadosDemo, gerarDemo, htmlDoDocumento, rotulosDasAcoes, UNIDADE_DEMO, USUARIO_DEMO, type BaseDemo } from './gerador';
 
 export interface OpcoesDemo {
   quantidade?: number;
@@ -33,6 +34,24 @@ export function criarFonteDemo(o: OpcoesDemo = {}): FonteDados & { base: BaseDem
   const lat = o.latencia ?? 1;
   const porId = new Map(base.processos.map((p) => [p.id, p]));
   const porProtocolo = new Map(base.processos.map((p) => [p.protocolo, p]));
+  // Estado das ações, só em memória: posição original na caixa (para a reabertura) e observação do acompanhamento.
+  const posicao = new Map(base.processos.map((p, i) => [p.id, i]));
+  const observacoes = new Map<string, string>();
+  const relogio = () => o.hoje ?? new Date();
+
+  /** Guarda o processo alterado por uma ação (objeto novo: quem já leu a versão anterior não é afetado). */
+  function substituir(novo: Processo, naCaixa: boolean) {
+    porId.set(novo.id, novo);
+    porProtocolo.set(novo.protocolo, novo);
+    const i = base.processos.findIndex((x) => x.id === novo.id);
+    if (naCaixa && i >= 0) base.processos[i] = novo;
+    else if (!naCaixa && i >= 0) base.processos.splice(i, 1);
+    else if (naCaixa) {
+      const alvo = posicao.get(novo.id) ?? base.processos.length;
+      const j = base.processos.findIndex((x) => (posicao.get(x.id) ?? 0) > alvo);
+      base.processos.splice(j < 0 ? base.processos.length : j, 0, novo);
+    }
+  }
   return {
     base,
     contexto: () => ({ host: 'demonstracao.sei-pro-max', versao: '', maior: 0, unidade: UNIDADE_DEMO, usuario: USUARIO_DEMO, demo: true }),
@@ -109,16 +128,50 @@ export function criarFonteDemo(o: OpcoesDemo = {}): FonteDados & { base: BaseDem
       throw new ErroSei('SEI_NAO_ENCONTRADO', `Nada encontrado no SEI para "${ref}", ou você não tem acesso a ele.`);
     },
 
-    // PROVISÓRIO (Entrega 2): a demonstração simula as ações sem rede.
+    // Ações simuladas sobre o estado fictício em memória (`acoesDemo.ts`): a prévia não muda nada; a gravação muda.
     async executarAcao(p, acao, { aplicar, sinal }) {
       if (p.sigiloso) throw new ErroSei('SEI_SIGILOSO', 'Processo sigiloso: use a interface original.');
-      await esperar(300 * lat, sinal);
-      return { alvo: p.protocolo, mudancas: [{ campo: acao.tipo, antes: '', depois: 'fictício' }], aplicado: aplicar, resumo: aplicar ? 'Feito (demonstração).' : 'Vai fazer (demonstração).' };
+      await esperar((aplicar ? 700 : 300) * lat, sinal);
+      const atual = porId.get(p.id);
+      const detalhe = base.detalhes.get(p.id);
+      if (!atual || !detalhe) throw new ErroSei('SEI_ACAO_INDISPONIVEL', 'Este processo não está nesta unidade: as ações dele só podem ser feitas pela unidade onde está aberto.');
+      const agora = new Date();
+      const plano = planejarAcaoDemo(
+        { processo: atual, acoes: detalhe.acoes, ...(observacoes.has(p.id) ? { observacaoAcompanhamento: observacoes.get(p.id)! } : {}) },
+        acao,
+        { hoje: relogio(), agora, login: USUARIO_DEMO.login },
+      );
+      if (!aplicar || !plano.mudancas.length) return { alvo: atual.protocolo, mudancas: plano.mudancas, aplicado: false, resumo: plano.resumo };
+
+      const { processo, acoes, observacaoAcompanhamento } = plano.depois;
+      substituir(processo, plano.naCaixa);
+      if (observacaoAcompanhamento) observacoes.set(p.id, observacaoAcompanhamento);
+      base.detalhes.set(p.id, { ...detalhe, acoes, acoesDisponiveis: rotulosDasAcoes(acoes), marcadores: processo.marcadores.map((m) => m.nome) });
+      if (plano.andamento) {
+        const hoje = relogio();
+        const pad = (n: number) => String(n).padStart(2, '0');
+        const anteriores = (base.andamentos.get(p.id) ?? []).map(({ aberto: _, ...a }) => a);
+        base.andamentos.set(p.id, [
+          {
+            data: `${pad(hoje.getDate())}/${pad(hoje.getMonth() + 1)}/${hoje.getFullYear()} ${pad(agora.getHours())}:${pad(agora.getMinutes())}`,
+            dataISO: `${hoje.getFullYear()}-${pad(hoje.getMonth() + 1)}-${pad(hoje.getDate())}`,
+            unidade: UNIDADE_DEMO.sigla,
+            unidadeNome: UNIDADE_DEMO.nome,
+            usuario: USUARIO_DEMO.login,
+            usuarioNome: USUARIO_DEMO.nome,
+            descricao: plano.andamento,
+            ...(plano.naCaixa ? { aberto: true } : {}),
+          },
+          ...anteriores,
+        ]);
+      }
+      return { alvo: processo.protocolo, mudancas: plano.mudancas, aplicado: true, resumo: plano.feito };
     },
 
-    async opcoesAcao(_p, _lista, sinal) {
+    async opcoesAcao(p, lista, sinal) {
+      if (p.sigiloso) throw new ErroSei('SEI_SIGILOSO', 'Processo sigiloso: use a interface original.');
       await esperar(200 * lat, sinal);
-      return [];
+      return OPCOES_DEMO[lista].map((x) => ({ ...x }));
     },
   };
 }

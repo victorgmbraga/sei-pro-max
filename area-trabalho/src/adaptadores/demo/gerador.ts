@@ -2,6 +2,7 @@
  * Dados FICTÍCIOS para a demonstração e os testes de interface. Nada aqui veio de um SEI real: órgão "00001",
  * unidades e pessoas inventadas, textos genéricos. Geração determinística (mesma semente = mesmos dados).
  */
+import type { AcoesOferecidas } from '../../dominio/acoes';
 import type { AndamentoProcesso, DadosProcesso, DetalheProcesso, DocumentoProcesso } from '../../dominio/detalhe';
 import type { MarcadorLinha, Processo } from '../../dominio/processos';
 
@@ -61,7 +62,7 @@ const OBJETOS = [
   'serviço de limpeza e conservação',
   'sistema de gestão de documentos',
 ];
-const MARCADORES: Array<Omit<MarcadorLinha, 'texto'>> = [
+export const MARCADORES: ReadonlyArray<Omit<MarcadorLinha, 'texto'>> = [
   { nome: 'Urgente', cor: 'vermelho' },
   { nome: 'Aguardando assinatura', cor: 'azul' },
   { nome: 'Em análise', cor: 'amarelo' },
@@ -70,7 +71,7 @@ const MARCADORES: Array<Omit<MarcadorLinha, 'texto'>> = [
   { nome: 'Arquivar', cor: 'cinza' },
   { nome: 'Pendência documental', cor: 'roxo' },
 ];
-const PESSOAS = [
+export const PESSOAS: ReadonlyArray<{ sigla: string; nome: string }> = [
   { sigla: 'ana.lima', nome: 'Ana Lima' },
   { sigla: 'bruno.costa', nome: 'Bruno Costa' },
   { sigla: 'carla.dias', nome: 'Carla Dias' },
@@ -79,6 +80,44 @@ const PESSOAS = [
   { sigla: USUARIO_DEMO.login, nome: USUARIO_DEMO.nome },
 ];
 const UNIDADES = ['DEMO-GAB', 'DEMO-CTI', 'DEMO-CGL', 'DEMO-DOF', 'DEMO-CGP', 'DEMO-AJU'];
+/**
+ * Unidades fictícias para onde a demonstração "envia" processos. Três começam com "DEMO-CG" de propósito: digitar só
+ * o começo da sigla é ambíguo, como acontece no SEI real.
+ */
+export const UNIDADES_ENVIO: ReadonlyArray<{ sigla: string; nome: string }> = [
+  { sigla: 'DEMO-GAB', nome: 'Gabinete (fictício)' },
+  { sigla: 'DEMO-CTI', nome: UNIDADE_DEMO.nome },
+  { sigla: 'DEMO-CGL', nome: 'Coordenação-Geral de Licitações (fictícia)' },
+  { sigla: 'DEMO-CGP', nome: 'Coordenação-Geral de Pessoas (fictícia)' },
+  { sigla: 'DEMO-CGO', nome: 'Coordenação-Geral de Orçamento (fictícia)' },
+  { sigla: 'DEMO-DOF', nome: 'Divisão de Orçamento e Finanças (fictícia)' },
+  { sigla: 'DEMO-AJU', nome: 'Assessoria Jurídica (fictícia)' },
+  { sigla: 'DEMO-PROT', nome: 'Protocolo (fictício)' },
+];
+/** Grupos de acompanhamento especial fictícios da unidade. */
+export const GRUPOS_ACOMPANHAMENTO: ReadonlyArray<string> = ['Contratos estratégicos', 'Prioridades da chefia (fictício)', 'Prazos legais (fictício)'];
+
+/** Tudo o que a demonstração simula num processo aberto na unidade. */
+export const ACOES_ABERTO: AcoesOferecidas = { anotacao: true, andamento: true, atribuir: true, acompanhamento: true, marcador: true, enviar: true, concluir: true };
+/** Processo fechado (concluído) na unidade: só reabrir e o acompanhamento especial. */
+export const ACOES_FECHADO: AcoesOferecidas = { reabrir: true, acompanhamento: true };
+
+/**
+ * Ações que o SEI fictício oferece num processo. Semente própria (não muda os dados já gerados): a maioria tem todas;
+ * cerca de 8% estão como se tivessem sido concluídos na unidade; sigiloso não tem nenhuma.
+ */
+export function acoesDemo(id: string, sigiloso: boolean, semente = 20261207): AcoesOferecidas {
+  if (sigiloso) return {};
+  const r = sorteador((semente ^ 0x5bd1e995) ^ Math.imul(Number(id.replace(/\D/g, '')) || 0, 0x2c1b3c6d));
+  return r.chance(0.08) ? ACOES_FECHADO : ACOES_ABERTO;
+}
+
+/** Rótulos da barra do processo (só informativos), coerentes com as ações oferecidas. */
+export function rotulosDasAcoes(a: AcoesOferecidas): string[] {
+  if (a.reabrir) return ['Reabrir Processo', 'Acompanhamento Especial', 'Consultar Andamento'];
+  if (!Object.keys(a).length) return [];
+  return ['Incluir Documento', 'Enviar Processo', 'Atualizar Andamento', 'Atribuir Processo', 'Gerenciar Marcador', 'Anotações', 'Acompanhamento Especial', 'Concluir Processo'];
+}
 const DOCUMENTOS: Array<{ titulo: string; formato: string; externo: boolean }> = [
   { titulo: 'Documento de Formalização da Demanda', formato: 'interno', externo: false },
   { titulo: 'Estudo Técnico Preliminar', formato: 'interno', externo: false },
@@ -211,9 +250,8 @@ export function gerarDemo(quantidade = 1200, hoje = new Date(), semente = 202612
       marcadores: marcadores.map((m) => m.nome),
       documentos,
       relacionados: r.chance(0.2) ? [{ protocolo: protocoloDemo(r.inteiro(1, quantidade)), tipo: 'Relacionado', descricao: `${r.item(TIPOS)}` }] : [],
-      acoesDisponiveis: ['Incluir Documento', 'Enviar Processo', 'Atualizar Andamento', 'Atribuir Processo', 'Gerenciar Marcador', 'Anotações', 'Concluir Processo'],
-      // PROVISÓRIO (Entrega 2): a demonstração ainda não simula as ações.
-      acoes: {},
+      acoesDisponiveis: rotulosDasAcoes(acoesDemo(id, sigiloso, semente)),
+      acoes: acoesDemo(id, sigiloso, semente),
       temHistorico: true,
     });
     const nAnd = r.inteiro(3, 14);

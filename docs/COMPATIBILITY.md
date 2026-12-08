@@ -51,8 +51,10 @@ scripts; a aba Tramitações funciona; o Controle nativo continua na página 1 d
 Build 6, no mesmo SEI: **dados do processo lidos** da tela Consultar/Alterar Processo do SEI 5 (assuntos, autuação,
 editável; sem falha); tramitações com 200 andamentos (o limite); processo de 173 documentos em 9 pastas.
 
-Falta conferir nesse SEI: interessados nos dados do processo (vieram vazios no único processo testado), pastas num
-processo pequeno (o diagnóstico agora mostra documentos e pastas por processo
+Build 7, no mesmo SEI: **interessados** lidos num processo que os tem, iguais aos da tela nativa (o processo anterior
+simplesmente não tinha interessado; o campo é opcional).
+
+Falta conferir nesse SEI: pastas num processo pequeno (o diagnóstico mostra documentos e pastas por processo
 aberto), troca de unidade e sessão expirada.
 
 ## O que precisa de validação num SEI real
@@ -88,7 +90,7 @@ aberto), troca de unidade e sessão expirada.
 | Busca instantânea com operadores, filtros rápidos, facetas e filtros salvos | Testado |
 | Tabela, lista compacta e quadro (Kanban só leitura), agrupamento e ordenação | Testado |
 | Painel: documentos, leitor, tramitações, detalhes, relacionados, abas internas | Testado no SEI 4.1 (SEI falso) e na demonstração; validado num SEI 5.0.4 real |
-| Dados do processo (Consultar/Alterar Processo: tipo, especificação, assuntos, interessados, observações, nível, autuação) | Testado com a tela real anonimizada do SEI 4.1 (unidade e SEI falso) e na demonstração. **Tela do SEI 5 não capturada: precisa de SEI real.** |
+| Dados do processo (Consultar/Alterar Processo: tipo, especificação, assuntos, interessados, observações, nível, autuação) | Testado com a tela real anonimizada do SEI 4.1 (unidade e SEI falso) e na demonstração; validado num SEI 5.0.4 real (assuntos, interessados, autuação, editável) |
 | Tela cheia do processo (árvore, leitor e dados; botão, `F`, paleta, Esc) | Testado (demonstração e SEI falso) |
 | Temas claro, escuro e automático; densidade | Testado (demonstração) |
 | Teclado: Ctrl+K, /, j/k, Enter, x, 1/2/3, [ ], f, ?, Esc, Alt+Shift+M | Testado em parte (e2e cobre Ctrl+K, j, Enter, f, Esc, Alt+Shift+M) |

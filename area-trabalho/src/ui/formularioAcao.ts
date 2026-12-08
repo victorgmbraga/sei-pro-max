@@ -7,12 +7,14 @@ import type { DetalheProcesso } from '../dominio/detalhe';
 import type { AcaoProcesso, ListaOpcoesAcao, OpcaoAcao, TipoAcao } from '../dominio/acoes';
 import type { Processo } from '../dominio/processos';
 import { normalizarTexto } from '../../../sei-comum/src/texto';
+import { documentoInicial, montarIncluirDocumento, type ValoresDocumento } from './formularioDocumento'; // Entrega 3 · B
 
 /** Limites de tamanho do contrato (`dominio/acoes.ts`). */
 export const LIMITE = { anotacao: 500, andamento: 4000, observacao: 500, marcador: 250 } as const;
 
 /** Ordem no menu: primeiro o que só organiza a unidade; depois o que deixa registro ou tira o processo da caixa. */
-export const ORDEM_ACOES: readonly TipoAcao[] = ['anotacao', 'atribuir', 'marcador', 'acompanhamento', 'andamento', 'enviar', 'concluir', 'reabrir'];
+// Entrega 3 · B: "Incluir documento" primeiro, como na barra do processo do SEI.
+export const ORDEM_ACOES: readonly TipoAcao[] = ['incluirDocumento', 'anotacao', 'atribuir', 'marcador', 'acompanhamento', 'andamento', 'enviar', 'concluir', 'reabrir'];
 /** A partir destas, o menu põe um separador (ações com registro permanente ou que tiram o processo da unidade). */
 export const ACOES_DE_REGISTRO: ReadonlySet<TipoAcao> = new Set(['andamento', 'enviar', 'concluir', 'reabrir']);
 
@@ -57,6 +59,9 @@ export interface ValoresAcao {
   /** "aaaa-mm-dd" (campo de data do navegador). */
   data: string;
   dias: string;
+  // Entrega 3 · B
+  /** Incluir documento (`formularioDocumento.ts`). */
+  documento: ValoresDocumento;
 }
 
 export function valoresIniciais(p: Processo): ValoresAcao {
@@ -76,6 +81,7 @@ export function valoresIniciais(p: Processo): ValoresAcao {
     programar: 'nao',
     data: '',
     dias: '',
+    documento: documentoInicial(), // Entrega 3 · B
   };
 }
 
@@ -185,6 +191,9 @@ export function montarAcao(tipo: TipoAcao, v: ValoresAcao, opcoes: Partial<Recor
     }
     case 'reabrir':
       return { acao: { tipo } };
+    // Entrega 3 · B
+    case 'incluirDocumento':
+      return montarIncluirDocumento(v.documento, opcoes);
   }
 }
 

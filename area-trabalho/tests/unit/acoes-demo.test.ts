@@ -219,7 +219,7 @@ describe('formulários das ações (interface)', () => {
 
   it('só as ações oferecidas, na ordem do menu; sigiloso e sem árvore: nenhuma', () => {
     const d = gerarDemo(1, HOJE).detalhes.values().next().value!;
-    expect(acoesDoProcesso(p, { ...d, acoes: ACOES_ABERTO })).toEqual(['anotacao', 'atribuir', 'marcador', 'acompanhamento', 'andamento', 'enviar', 'concluir']);
+    expect(acoesDoProcesso(p, { ...d, acoes: ACOES_ABERTO })).toEqual(['incluirDocumento', 'anotacao', 'atribuir', 'marcador', 'acompanhamento', 'andamento', 'enviar', 'concluir']);
     expect(acoesDoProcesso(p, { ...d, acoes: ACOES_FECHADO })).toEqual(['acompanhamento', 'reabrir']);
     expect(acoesDoProcesso({ ...p, sigiloso: true }, { ...d, acoes: ACOES_ABERTO })).toEqual([]);
     expect(acoesDoProcesso(p, undefined)).toEqual([]);

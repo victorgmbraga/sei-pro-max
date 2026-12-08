@@ -10,6 +10,8 @@ import { normalizarTexto } from '../../../../sei-comum/src/texto';
 import { ROTULO_ACAO, type AcaoProcesso, type AcoesOferecidas, type MudancaAcao } from '../../dominio/acoes';
 import type { MarcadorLinha, Processo } from '../../dominio/processos';
 import { ACOES_ABERTO, ACOES_FECHADO, GRUPOS_ACOMPANHAMENTO, MARCADORES, PESSOAS, UNIDADE_DEMO, UNIDADES_ENVIO } from './gerador';
+import type { DocumentoProcesso } from '../../dominio/detalhe'; // Entrega 3 · B
+import { HIPOTESES_DEMO, planejarDocumentoDemo, TIPOS_DOCUMENTO_DEMO } from './documentoDemo'; // Entrega 3 · B
 
 /** Limites do contrato (`dominio/acoes.ts`). */
 export const LIMITES_ACAO = { anotacao: 500, andamento: 4000, observacao: 500, marcador: 250 } as const;
@@ -35,6 +37,9 @@ export interface PlanoAcaoDemo {
   naCaixa: boolean;
   /** Andamento que o SEI registraria no histórico, quando registra. */
   andamento?: string;
+  // Entrega 3 · B
+  /** Documento novo que a gravação acrescenta à árvore fictícia (incluir documento). */
+  documento?: DocumentoProcesso;
 }
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -47,6 +52,9 @@ export const OPCOES_DEMO = {
   usuarios: PESSOAS.map((p) => ({ id: p.sigla, nome: `${p.sigla} - ${p.nome}` })),
   marcadores: MARCADORES.map((m, i) => ({ id: `mc-${i + 1}`, nome: m.nome })),
   grupos_acompanhamento: GRUPOS_ACOMPANHAMENTO.map((g, i) => ({ id: `ga-${i + 1}`, nome: g })),
+  // Entrega 3 · B
+  tipos_documento: TIPOS_DOCUMENTO_DEMO,
+  hipoteses_legais: HIPOTESES_DEMO,
 } as const;
 
 /**
@@ -109,7 +117,17 @@ function semMudanca(e: EstadoAcaoDemo, naCaixa = true): PlanoAcaoDemo {
  * Calcula a ação sobre o estado fictício: o antes → depois (prévia) e o estado depois de gravar.
  * Lança `ErroSei` como o adaptador do SEI real: `SEI_SIGILOSO`, `SEI_ACAO_INDISPONIVEL` e `ARGUMENTO_INVALIDO`.
  */
-export function planejarAcaoDemo(e: EstadoAcaoDemo, acao: AcaoProcesso, o: { hoje: Date; agora: Date; login: string }): PlanoAcaoDemo {
+export function planejarAcaoDemo(
+  e: EstadoAcaoDemo,
+  acao: AcaoProcesso,
+  o: {
+    hoje: Date;
+    agora: Date;
+    login: string;
+    // Entrega 3 · B: nº SEI e id do documento novo, e se um nº SEI existe (documento modelo).
+    documentoNovo?: { numero: string; id: string; existe: (numero: string) => boolean };
+  },
+): PlanoAcaoDemo {
   const p = e.processo;
   if (p.sigiloso) throw new ErroSei('SEI_SIGILOSO', 'Processo sigiloso: use a interface original.');
   if (!e.acoes[acao.tipo]) {
@@ -272,6 +290,11 @@ export function planejarAcaoDemo(e: EstadoAcaoDemo, acao: AcaoProcesso, o: { hoj
         naCaixa: true,
         andamento: 'Reabertura do processo na unidade',
       };
+    // Entrega 3 · B
+    case 'incluirDocumento': {
+      const plano = planejarDocumentoDemo(p, acao, o.documentoNovo ?? { numero: '', id: `${p.id}-novo`, existe: () => false });
+      return { ...plano, depois: e, naCaixa };
+    }
   }
 }
 

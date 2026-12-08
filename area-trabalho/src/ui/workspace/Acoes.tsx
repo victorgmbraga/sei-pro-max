@@ -34,6 +34,7 @@ import {
   type ValoresAcao,
 } from '../formularioAcao';
 import { I, type Icone } from '../icones';
+import { FormularioIncluirDocumento } from './IncluirDocumento'; // Entrega 3 · B
 
 export const ICONE_ACAO: Record<TipoAcao, Icone> = {
   anotacao: 'nota',
@@ -44,6 +45,7 @@ export const ICONE_ACAO: Record<TipoAcao, Icone> = {
   enviar: 'enviados',
   concluir: 'ok',
   reabrir: 'recarregar',
+  incluirDocumento: 'documentoMais', // Entrega 3 · B
 };
 
 /** Tempo em que "Confirmar" fica desabilitado depois que a prévia aparece (o segundo clique de um duplo clique). */
@@ -199,7 +201,7 @@ function TabelaMudancas({ mudancas, legenda }: { mudancas: ReadonlyArray<{ campo
 }
 
 /** Contador de caracteres de um campo com limite. */
-function Contador({ n, max }: { n: number; max: number }) {
+export function Contador({ n, max }: { n: number; max: number }) {
   return (
     <span class={`sm-contador${n > max ? ' excedido' : ''}`} aria-live={n > max * 0.9 ? 'polite' : 'off'}>
       {n}/{max}
@@ -207,7 +209,7 @@ function Contador({ n, max }: { n: number; max: number }) {
   );
 }
 
-function Campo({ rotulo, id, ajuda, children, contador }: { rotulo: string; id: string; ajuda?: ComponentChildren; children: ComponentChildren; contador?: ComponentChildren }) {
+export function Campo({ rotulo, id, ajuda, children, contador }: { rotulo: string; id: string; ajuda?: ComponentChildren; children: ComponentChildren; contador?: ComponentChildren }) {
   return (
     <div class="sm-campo-form">
       <div class="cab">
@@ -224,7 +226,7 @@ function Campo({ rotulo, id, ajuda, children, contador }: { rotulo: string; id: 
   );
 }
 
-function Opcoes({ r, aoTentar, nome }: { r: Remoto<OpcaoAcao[]> | undefined; aoTentar: () => void; nome: string }) {
+export function Opcoes({ r, aoTentar, nome }: { r: Remoto<OpcaoAcao[]> | undefined; aoTentar: () => void; nome: string }) {
   if (!r || r.estado === 'carregando') return <Carregando texto={`Carregando ${nome} da unidade…`} t={14} />;
   if (r.estado === 'erro')
     return (
@@ -531,6 +533,9 @@ function Formulario({
       return <Programar v={v} mudar={mudar} rotulo="Reabertura programada" />;
     case 'reabrir':
       return <p class="sm-suave">O processo volta a ficar aberto nesta unidade e reaparece na caixa.</p>;
+    // Entrega 3 · B
+    case 'incluirDocumento':
+      return <FormularioIncluirDocumento p={p} v={v.documento} mudar={(d) => mudar('documento', d)} opcoes={opcoes} />;
   }
 }
 
@@ -793,21 +798,60 @@ export function DialogoAcao({ dialogo, aoFechar }: { dialogo: DialogoAberto; aoF
         </Alerta>
         {r.mudancas.length > 0 && <TabelaMudancas mudancas={r.mudancas} legenda="O que foi gravado" />}
         {saiu && <p class="sm-suave">O processo saiu da caixa desta unidade. A aba dele no painel continua aberta para consulta.</p>}
+        {/* Entrega 3 · B */}
+        {tipo === 'incluirDocumento' && (
+          <p class="sm-suave">
+            O documento aparece na aba Documentos do painel. O texto se escreve no editor do SEI{link ? ': abra o processo no SEI e escolha o documento na árvore.' : '.'}
+            {s.demo && ' Demonstração: não há editor; o documento fica só nesta página.'}
+          </p>
+        )}
       </div>
     );
     rodape = (
-      <Botao variante="primario" data-fechar-feito="" onClick={fechar}>
-        Fechar
-      </Botao>
+      <>
+        {/* Entrega 3 · B: a edição do texto continua no SEI (pelo link do processo que o SEI entregou). */}
+        {tipo === 'incluirDocumento' && link && (
+          <Botao icone="externo" onClick={() => ws.sairParaOriginal(link)}>
+            Abrir no SEI para editar
+          </Botao>
+        )}
+        <Botao variante="primario" data-fechar-feito="" onClick={fechar}>
+          Fechar
+        </Botao>
+      </>
+    );
+  } else if (acao?.nadaGravado) {
+    // Entrega 3 · B: erro de gravação em que o adaptador sabe que nada foi gravado (ex.: antes do POST do cadastro).
+    corpo = (
+      <div tabIndex={-1} data-foco-erro="" class="sm-foco-alvo">
+        <Alerta tom="perigo">
+          <strong>Nada foi gravado no SEI.</strong> {acao.erro} Volte ao formulário, corrija e revise de novo.
+        </Alerta>
+      </div>
+    );
+    rodape = (
+      <>
+        <Botao onClick={() => ws.cancelarAcao()}>Voltar ao formulário</Botao>
+        <Botao variante="primario" onClick={fechar}>
+          Fechar
+        </Botao>
+      </>
     );
   } else {
     // Erro na gravação: o SEI pode ter gravado. Conferir antes de tentar de novo.
     corpo = (
       <div tabIndex={-1} data-foco-erro="" class="sm-foco-alvo">
         <Alerta tom="perigo">
-          <strong>Não deu para confirmar a gravação.</strong> {acao?.erro} O SEI pode ter gravado mesmo assim: confira o processo no SEI antes de tentar de novo.
+          <strong>Não deu para confirmar a gravação.</strong> {acao?.erro}{' '}
+          {/* Entrega 3 · B */}
+          {tipo === 'incluirDocumento'
+            ? 'O documento pode ter sido criado mesmo assim: confira a árvore do processo no SEI antes de tentar de novo, para não criar dois.'
+            : 'O SEI pode ter gravado mesmo assim: confira o processo no SEI antes de tentar de novo.'}
         </Alerta>
-        <p class="sm-suave sm-nota-previa">Ao revisar de novo, a prévia mostra o estado atual: se a ação já foi gravada, ela dirá que não há nada a alterar.</p>
+        {/* Entrega 3 · B: incluir documento não tem "estado atual" a comparar: a prévia sempre diria "Vai criar". */}
+        {tipo !== 'incluirDocumento' && (
+          <p class="sm-suave sm-nota-previa">Ao revisar de novo, a prévia mostra o estado atual: se a ação já foi gravada, ela dirá que não há nada a alterar.</p>
+        )}
       </div>
     );
     rodape = (

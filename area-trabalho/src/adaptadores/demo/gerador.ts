@@ -98,7 +98,7 @@ export const UNIDADES_ENVIO: ReadonlyArray<{ sigla: string; nome: string }> = [
 export const GRUPOS_ACOMPANHAMENTO: ReadonlyArray<string> = ['Contratos estratégicos', 'Prioridades da chefia (fictício)', 'Prazos legais (fictício)'];
 
 /** Tudo o que a demonstração simula num processo aberto na unidade. */
-export const ACOES_ABERTO: AcoesOferecidas = { anotacao: true, andamento: true, atribuir: true, acompanhamento: true, marcador: true, enviar: true, concluir: true };
+export const ACOES_ABERTO: AcoesOferecidas = { anotacao: true, andamento: true, atribuir: true, acompanhamento: true, marcador: true, enviar: true, concluir: true, incluirDocumento: true }; // Entrega 3 · B: incluirDocumento
 /** Processo fechado (concluído) na unidade: só reabrir e o acompanhamento especial. */
 export const ACOES_FECHADO: AcoesOferecidas = { reabrir: true, acompanhamento: true };
 

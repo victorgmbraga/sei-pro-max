@@ -11,7 +11,17 @@
  */
 import type { MarcadorLinha, Processo } from './processos';
 
-export type TipoAcao = 'anotacao' | 'andamento' | 'atribuir' | 'acompanhamento' | 'marcador' | 'enviar' | 'concluir' | 'reabrir';
+export type TipoAcao =
+  | 'anotacao'
+  | 'andamento'
+  | 'atribuir'
+  | 'acompanhamento'
+  | 'marcador'
+  | 'enviar'
+  | 'concluir'
+  | 'reabrir'
+  // Entrega 3 · B
+  | 'incluirDocumento';
 
 /** Uma opção de lista do SEI (usuário da unidade, marcador, grupo de acompanhamento), como o formulário a mostra. */
 export interface OpcaoAcao {
@@ -21,7 +31,13 @@ export interface OpcaoAcao {
 }
 
 /** Listas de apoio dos formulários, lidas de um processo aberto na unidade. */
-export type ListaOpcoesAcao = 'usuarios' | 'marcadores' | 'grupos_acompanhamento';
+export type ListaOpcoesAcao =
+  | 'usuarios'
+  | 'marcadores'
+  | 'grupos_acompanhamento'
+  // Entrega 3 · B: tipos de documento que a unidade pode gerar no processo e hipóteses legais (documento restrito).
+  | 'tipos_documento'
+  | 'hipoteses_legais';
 
 export type AcaoProcesso =
   /** Define a anotação da unidade; texto vazio remove (e a prioridade cai junto). Até 500 caracteres. */
@@ -42,7 +58,33 @@ export type AcaoProcesso =
   /** Conclui na unidade. `reabrirEm`: "dd/mm/aaaa" ou número de dias (reabertura programada). */
   | { tipo: 'concluir'; reabrirEm?: string }
   /** Reabre na unidade um processo concluído. */
-  | { tipo: 'reabrir' };
+  | { tipo: 'reabrir' }
+  // Entrega 3 · B
+  /**
+   * Inclui um documento interno (gerado no SEI) no processo, sem texto (ou com o texto de um documento modelo, pelo nº
+   * SEI). O texto em si continua no editor do SEI. `tipoDocumento`: opção da lista `tipos_documento` (o id é exato: id
+   * fora da lista da unidade é recusado). Restrito exige `hipotese` (opção da lista `hipoteses_legais`). Limites:
+   * descrição 250, número e nome na árvore 50 (como a tela do SEI). Texto padrão fica de fora: no SEI 4.1 ele é um
+   * autocompletar sem captura.
+   */
+  | IncluirDocumento;
+
+// Entrega 3 · B
+export interface IncluirDocumento {
+  tipo: 'incluirDocumento';
+  tipoDocumento: OpcaoAcao;
+  descricao?: string;
+  nomeArvore?: string;
+  numero?: string;
+  nivel: 'publico' | 'restrito';
+  hipotese?: OpcaoAcao;
+  /** Nº SEI de um documento cujo texto vira o texto inicial. */
+  documentoModelo?: string;
+}
+
+// Entrega 3 · B
+/** Limites de tamanho do documento novo (os da tela "Cadastrar Documento" do SEI; descrição como no `sei-nucleo`). */
+export const LIMITE_DOCUMENTO = { descricao: 250, nomeArvore: 50, numero: 50 } as const;
 
 export interface MudancaAcao {
   campo: string;
@@ -73,9 +115,13 @@ export const ROTULO_ACAO: Record<TipoAcao, string> = {
   enviar: 'Enviar processo',
   concluir: 'Concluir processo',
   reabrir: 'Reabrir processo',
+  incluirDocumento: 'Incluir documento', // Entrega 3 · B
 };
 
-/** Ações que tiram o processo da unidade ou deixam registro permanente: a confirmação avisa com mais ênfase. */
+/**
+ * Ações que tiram o processo da unidade ou deixam registro permanente: a confirmação avisa com mais ênfase.
+ * Incluir documento não é de impacto: documento ainda não assinado pode ser excluído no SEI.
+ */
 export function acaoDeImpacto(a: AcaoProcesso): boolean {
   return a.tipo === 'concluir' || a.tipo === 'andamento' || (a.tipo === 'enviar' && !a.manterAberto);
 }
@@ -135,5 +181,25 @@ export function efeitoNaLinha(
       return { saiDaCaixa: true };
     case 'reabrir':
       return { recarregar: true };
+    // Entrega 3 · B: o documento novo aparece na árvore (relida pelo painel); a linha da caixa não muda.
+    case 'incluirDocumento':
+      return {};
   }
+}
+
+// Entrega 3 · B
+/**
+ * Erro de GRAVAÇÃO em que se sabe que nada chegou a ser gravado (ex.: a escolha do tipo falhou antes do POST do
+ * cadastro, ou o SEI recusou o cadastro com mensagem de validação). Marca o próprio erro, sem mudar código nem texto.
+ * Sem a marca, um erro de gravação é tratado como "o SEI pode ter gravado: confira antes de repetir".
+ */
+const semGravacao = new WeakSet<object>();
+
+export function marcarNadaGravado<T>(e: T): T {
+  if (e && typeof e === 'object') semGravacao.add(e);
+  return e;
+}
+
+export function nadaGravado(e: unknown): boolean {
+  return !!e && typeof e === 'object' && semGravacao.has(e);
 }

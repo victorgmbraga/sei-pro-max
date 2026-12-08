@@ -109,7 +109,8 @@ afterEach(() => {
 });
 
 describe('ações oferecidas, lidas das árvores reais', () => {
-  const TODAS_ABERTO = { anotacao: true, andamento: true, atribuir: true, acompanhamento: true, marcador: true, enviar: true, concluir: true, reabrir: false };
+  // Entrega 3 · B: incluirDocumento (botão "Incluir Documento" da barra do processo).
+  const TODAS_ABERTO = { anotacao: true, andamento: true, atribuir: true, acompanhamento: true, marcador: true, enviar: true, concluir: true, reabrir: false, incluirDocumento: true };
 
   it.each(['arvore.html', 'arvore_completa.html', 'arvore_atribuido.html', 'arvore_relacionados.html'])('%s: processo aberto na unidade', (f) => {
     const d = detalheDe(lerArvore(paginaDaFixture(`${SEI41}${f}`)), BASE.href);

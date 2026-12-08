@@ -846,6 +846,8 @@ test('atalhos I e P: incluir documento abre o formulário; P abre a seleção pa
   await expect(painel.getByRole('region', { name: 'Gerar PDF do processo' })).toBeVisible();
   await expect(painel.getByRole('tab', { name: /Documentos/ })).toHaveAttribute('aria-selected', 'true');
   await painel.getByRole('button', { name: 'Sair da seleção para PDF' }).click();
+  // O foco volta a "Selecionar para PDF" (no quadro seguinte): só então a tecla chega ao workspace.
+  await expect(painel.getByRole('button', { name: 'Selecionar para PDF' })).toBeFocused();
   await p.keyboard.press('i');
   const dialogo = ws.getByRole('dialog', { name: 'Incluir documento' });
   await expect(dialogo).toBeVisible();

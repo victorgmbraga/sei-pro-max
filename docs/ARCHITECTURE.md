@@ -33,7 +33,7 @@ carregável é `dist/` (manifesto "SEI Pro Lab"). Há duas gerações de código
 | Dados de `favoritos` e `historico` (chaves no `chrome.storage.local`) | **Reutilizar mediante adaptação** | Leitor próprio, **só leitura**, em `src/adaptadores/sei/externos.ts`, com as funções de chave dos módulos. Os módulos não mudam. |
 | `opcoes-pagina` (schema das opções) | **Não alterado** | O SEI Pro Max é sempre ativo e não tem opção na página de opções (houve uma, `seimodern`, removida em 07/12/2026). |
 | `dist/manifest.json` | **Reutilizar mediante adaptação** | Um bloco de `content_scripts` novo, com os mesmos padrões de URL do `init_grade_controle.js`, só no quadro de topo. Nenhuma permissão nova. |
-| Ações de escrita da `grade-controle` (`acoes/`) e do legado | **Refatorar (futuro)** | Fora da Fase 1: as escritas continuam na interface original. Para a Fase 2/3, o caminho é levá-las ao `sei-nucleo` com confirmação explícita. |
+| Ações de escrita da `grade-controle` (`acoes/`) e do legado | **Substituir pelo `sei-nucleo`** | Entrega 2: as ações do processo usam as escritas do `sei-nucleo` (prévia `aplicar: false`, gravação `aplicar: true`), sem alterá-lo. As ações em lote da `grade-controle` não são usadas. |
 | Interface da `grade-controle` (DOM próprio da tabela/quadro) e telas jQuery do legado | **Substituir** | O SEI Pro Max tem a sua própria interface (Preact em Shadow DOM). As originais seguem intactas para quem não usa o SEI Pro Max. |
 | `estilo-avancado` (tema por tokens da tela nativa) | **Substituir** (no escopo do SEI Pro Max) | O SEI Pro Max tem tokens próprios dentro do Shadow DOM; o tema da tela nativa não o alcança nem é alcançado. |
 | Casca de três colunas, estado, virtualização, painel e leitor, paleta, visão geral, sistema de design, dados de demonstração, SEI falso e testes de ponta a ponta | **Do zero** | `area-trabalho/`. |
@@ -112,7 +112,9 @@ A interface só conhece o contrato `FonteDados` (`src/adaptadores/fonte.ts`). H�
 
 ## 4. O que não foi feito de propósito
 
-- **Nenhuma escrita no SEI na Fase 1**: assinar, enviar, editar, atribuir e marcar continuam na interface original.
+- **Escrita só com prévia e confirmação** (Entrega 2): anotação, andamento, atribuir, acompanhamento, marcador, enviar,
+  concluir e reabrir, pelas funções do `sei-nucleo` (a mesma função faz a prévia com `aplicar: false` e grava com
+  `aplicar: true`). **Assinar, editar documento e incluir documento continuam na interface original.**
 - **Nenhum link montado**: só links que o SEI entregou (com `infra_hash`), validados como da mesma origem.
 - **Processo sigiloso não é lido** pelo painel: vai para a interface original, que aplica a credencial de acesso.
 - **Sem IA, sem telemetria, sem servidor externo.**

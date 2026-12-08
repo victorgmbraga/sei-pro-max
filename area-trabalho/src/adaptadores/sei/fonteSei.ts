@@ -28,7 +28,7 @@ import { lerContexto, Sei } from '../../../../sei-nucleo/src/sei';
 import { ErroSei } from '../../../../sei-nucleo/src/sessao/erros';
 import { paginaDe } from '../../../../sei-nucleo/src/sessao/pagina';
 import type { OpcoesHttp, Pagina } from '../../../../sei-nucleo/src/sessao/http';
-import type { AcaoProcesso, ResultadoAcao } from '../../dominio/acoes';
+import { ROTULO_ACAO, type AcaoProcesso, type ResultadoAcao } from '../../dominio/acoes';
 import type { ItemExterno, OrigemExterna } from '../../dominio/externos';
 import { processoExterno } from '../../dominio/externos';
 import type { LeituraTabela, Processo } from '../../dominio/processos';
@@ -337,8 +337,10 @@ export function criarFonteSei(dep: DependenciasFonteSei): FonteDados {
       const op: OpcoesEscrita = { aplicar: o.aplicar === true, ...(o.sinal ? { sinal: o.sinal } : {}) };
       try {
         const r = await escrever(() => limitar(() => sei.durante(p.protocolo, abrirParaAcao(p), () => escritaDoNucleo(sei, p.protocolo, acao, op))));
+        // Algumas prévias do núcleo vêm no passado ("Andamento registrado em X."): na prévia, nada foi gravado.
+        const resumo = !op.aplicar && r.mudancas.length && !/^Vai /.test(r.resumo) ? `Ao confirmar: ${ROTULO_ACAO[acao.tipo].toLowerCase()} em ${r.alvo}.` : r.resumo;
         // Só o que o contrato pede: `dados` (extras do núcleo) fica de fora.
-        return { alvo: r.alvo, mudancas: r.mudancas.map((m) => ({ campo: m.campo, antes: m.antes, depois: m.depois })), aplicado: r.aplicado, resumo: r.resumo };
+        return { alvo: r.alvo, mudancas: r.mudancas.map((m) => ({ campo: m.campo, antes: m.antes, depois: m.depois })), aplicado: r.aplicado, resumo };
       } finally {
         // Depois de uma gravação (deu certo ou não), a árvore guardada pode estar velha: o detalhe relido vem do SEI.
         if (op.aplicar) {

@@ -33,11 +33,13 @@ SEI 5.0.4 (ver [COMPATIBILITY](COMPATIBILITY.md)).
 - [x] Tela cheia do processo: árvore, leitor grande e dados; botão, atalho `f`, paleta, Esc
 - [ ] Validar a tela Consultar/Alterar Processo do SEI 5 num SEI real
 
-## Entrega 2 — ações do processo (escrita, com confirmação)
+## Entrega 2 (07/12/2026) — ações do processo (escrita, com confirmação)
 
-- [ ] Contrato das ações e diálogo de confirmação "antes → depois" (prévia do `sei-nucleo` com `aplicar: false`)
-- [ ] Atribuir, marcadores, anotação, acompanhamento especial, andamento, enviar, concluir/reabrir
-- [ ] Incluir documento pelo fluxo nativo do SEI (escolher tipo e editor)
+- [x] Contrato das ações e diálogo de confirmação "antes → depois" (prévia do `sei-nucleo` com `aplicar: false`)
+- [x] Atribuir, marcadores, anotação, acompanhamento especial, andamento, enviar, concluir/reabrir
+- [ ] Validar no SEI 5 real (formulários só testados com telas do SEI 4.1; enviar e concluir sem captura completa)
+- [ ] Incluir documento pelo fluxo nativo do SEI (escolher tipo e editor): falta captura das telas
+- [ ] Unidades candidatas do envio como botões (hoje vêm no texto do erro); cor do marcador recém-aplicado na linha
 
 ## Fase 2 — produtividade
 

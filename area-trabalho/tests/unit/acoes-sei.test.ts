@@ -158,6 +158,8 @@ describe('fonte do SEI real: executarAcao — prévia (aplicar: false)', () => {
     expect(posts()).toEqual([]);
     expect(r.mudancas).toEqual([{ campo: 'Andamento', antes: '', depois: 'Andamento fictício' }]);
     expect(r.aplicado).toBe(false);
+    // O núcleo devolve "Andamento registrado em ..." também na prévia: o adaptador não deixa parecer já gravado.
+    expect(r.resumo).toBe('Ao confirmar: atualizar andamento em 99906.713-630.000032/2025-82.');
   });
 
   it('atribuir: casa pelo id da opção, sem POST', async () => {

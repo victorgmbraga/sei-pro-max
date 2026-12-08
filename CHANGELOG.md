@@ -19,6 +19,12 @@ Mudanças deste fork. O histórico do SEI Pro original está nas releases do ups
 - Copiar sem área de transferência (página sem HTTPS) mostra o aviso de falha em vez de lançar exceção.
 
 ### Adicionado
+- **Ações do processo** (Entrega 2): anotação, atualizar andamento, atribuir, acompanhamento especial, marcador,
+  enviar, concluir e reabrir, pelo botão "Ações" (ou tecla `a`) do processo aberto e pela paleta. Cada ação mostra
+  antes a **prévia** calculada pelo SEI ("antes → depois", sem gravar nada) e só grava com um clique em "Confirmar e
+  gravar no SEI". O menu só mostra o que o SEI oferece no processo; sigiloso não tem ações. Testado com telas do
+  SEI 4.1; no SEI 5 ainda precisa de validação.
+- Diagnóstico conta as ações por tipo, etapa e resultado (sem o que foi escrito).
 - **Dados do processo** (tela Consultar/Alterar Processo do SEI: tipo, especificação, assuntos, interessados,
   observações desta e de outras unidades, nível, hipótese, autuação) na aba Detalhes, lidos só quando a aba ou a tela
   cheia são exibidas. Sigiloso não é lido.

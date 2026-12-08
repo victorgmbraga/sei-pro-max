@@ -63,7 +63,16 @@ Padrões de tela (em `ui/workspace/`):
   abaixo de 760 px a árvore fica acima do leitor. Ao entrar pelo teclado o foco vai ao título; ao sair, volta para onde
   estava.
 
+- Ações do processo (`ui/workspace/Acoes.tsx`): botão "Ações" no cabeçalho do processo (painel e tela cheia; tecla
+  `a`), menu só com as ações que o SEI oferece. Diálogo modal (`role="dialog"`, `aria-modal`, foco preso, Esc fecha
+  exceto durante a gravação, clique fora não fecha) em três etapas: formulário ("Revisar") → prévia (tabela
+  campo/antes/depois, foco no título "Confira antes de gravar", nunca no botão) → resultado. "Confirmar e gravar no
+  SEI" fica vermelho nas ações de impacto. Ao fechar, o foco volta ao botão de origem.
+
 ## Pendências
+
+- Contraste das células "depois" tingidas da prévia e do texto branco no botão de confirmar vermelho.
+- Diálogo de ação abaixo de 760 px e com `forced-colors`: não conferidos.
 
 - Auditoria com leitor de tela real (NVDA/Orca): não feita.
 - Medir o contraste dos selos e marcadores tingidos.

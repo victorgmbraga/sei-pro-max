@@ -5,9 +5,10 @@ documentos. Funciona **sobre** a interface original, que continua intacta por ba
 alterna entre as duas. É parte deste fork do SEI Pro e reaproveita a leitura do SEI que ele já tem (`sei-nucleo`,
 `grade-controle`).
 
-> **Experimental.** Nesta fase o SEI Pro Max só **lê**. Assinar, enviar, editar, atribuir e marcar continuam na
-> interface original (botão "Abrir no SEI"). Ainda não foi validado num SEI real: ver
-> [docs/COMPATIBILITY.md](../docs/COMPATIBILITY.md).
+> **Experimental.** A leitura foi validada num SEI 5.0.4. As **ações do processo** (anotação, andamento, atribuir,
+> acompanhamento, marcador, enviar, concluir, reabrir) mostram antes a prévia calculada pelo SEI e só gravam com um
+> clique em "Confirmar e gravar no SEI"; ainda não foram validadas num SEI 5 real. Assinar, editar e incluir documento
+> continuam na interface original (botão "Abrir no SEI"). Ver [docs/COMPATIBILITY.md](../docs/COMPATIBILITY.md).
 
 ## Instalar no Brave (ou Chrome/Edge), modo desenvolvedor
 
@@ -105,6 +106,7 @@ Tokens e componentes: [docs/DESIGN_SYSTEM.md](../docs/DESIGN_SYSTEM.md). Próxim
 | 1 / 2 / 3 | Tabela / lista / quadro |
 | [ / ] | Documento anterior / seguinte no leitor |
 | f | Tela cheia do processo (entra e sai; Esc também sai) |
+| a | Menu "Ações" do processo aberto (abre o diálogo; nada grava sem prévia e clique em confirmar) |
 | Esc | Fecha paleta, leitor, painel |
 | ? | Atalhos |
 

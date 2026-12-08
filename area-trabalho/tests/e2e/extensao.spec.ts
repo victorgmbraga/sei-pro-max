@@ -2,6 +2,7 @@
  * A extensão de verdade (dist/) no Chromium contra o SEI falso (telas reais anonimizadas do SEI 4.1 e 5).
  * O que isto NÃO prova: comportamento de um SEI real (paginação, sessões, permissões). Ver docs/COMPATIBILITY.md.
  */
+import { PORTA } from '../../playwright.config';
 import { CONTROLE, CONTROLE_SEI5, HOST, botaoAlternar, expect, test, workspace } from './apoio';
 
 test('sempre ativo: abre sozinho no Controle de Processos e lista a caixa real', async ({ ext }) => {
@@ -206,4 +207,56 @@ test('dados do processo e tela cheia no SEI falso: uma leitura do formulário, s
   await p.keyboard.press('Escape');
   await expect(cheia).toHaveCount(0);
   expect(formularios).toHaveLength(1);
+});
+
+test('ações no SEI falso: a prévia não envia nada; confirmar envia UM POST ao formulário real', async ({ ext }) => {
+  // O teste fala com o SEI falso direto (Node não usa o mapeamento de nome do Chromium).
+  const base = `http://127.0.0.1:${PORTA}`;
+  const escritas = async () => ((await (await fetch(`${base}/__sei-falso/escritas`)).json()) as { escritas: Array<{ acao: string; campos: Array<[string, string]> }> }).escritas;
+  await fetch(`${base}/__sei-falso/zerar`, { method: 'POST' });
+
+  const p = await ext.contexto.newPage();
+  await p.goto(CONTROLE);
+  const ws = workspace(p);
+  await ws.getByRole('row').filter({ hasText: '012.00000178/2025-23' }).click();
+  const painel = ws.getByRole('complementary', { name: /^Processo / });
+  await expect(painel.getByRole('list', { name: 'Documentos do processo' }).locator('.sm-doc').first()).toBeVisible();
+
+  // O menu mostra o que a árvore real oferece (não há "Reabrir": o processo está aberto na unidade).
+  const botaoAcoes = painel.getByRole('button', { name: 'Ações' });
+  await botaoAcoes.click();
+  const menu = ws.getByRole('menu', { name: /Ações no processo/ });
+  await expect(menu.getByRole('menuitem', { name: 'Anotação…' })).toBeVisible();
+  await expect(menu.getByRole('menuitem', { name: /Reabrir/ })).toHaveCount(0);
+  await menu.getByRole('menuitem', { name: 'Anotação…' }).click();
+
+  const dialogo = ws.getByRole('dialog', { name: 'Anotação' });
+  await dialogo.getByRole('textbox', { name: 'Anotação da unidade' }).fill('Anotação fictícia do teste de ponta a ponta');
+  await dialogo.getByRole('button', { name: 'Revisar' }).click();
+  // "Antes" vem da tela real anonimizada (a anotação atual é "teste").
+  const tabela = dialogo.getByRole('table', { name: /O que muda/ });
+  await expect(tabela.getByRole('row', { name: /Anotação/ })).toContainText('teste');
+  await expect(tabela.getByRole('row', { name: /Anotação/ })).toContainText('Anotação fictícia do teste de ponta a ponta');
+  await expect(dialogo).not.toContainText('registrad');
+  await p.waitForTimeout(300);
+  expect(await escritas(), 'a prévia não grava').toEqual([]);
+
+  await dialogo.getByRole('button', { name: 'Confirmar e gravar no SEI' }).click();
+  await expect(dialogo.getByRole('table', { name: 'O que foi gravado' })).toBeVisible();
+  const gravadas = await escritas();
+  expect(gravadas.map((e) => e.acao)).toEqual(['anotacao_registrar']);
+  expect(gravadas[0]!.campos).toContainEqual(['txaDescricao', 'Anotação fictícia do teste de ponta a ponta']);
+  await dialogo.getByRole('button', { name: 'Fechar', exact: true }).click();
+
+  // Desistir depois da prévia: nada vai ao SEI.
+  await botaoAcoes.click();
+  await ws.getByRole('menuitem', { name: 'Atualizar andamento…' }).click();
+  const andamento = ws.getByRole('dialog', { name: /andamento/i });
+  await andamento.getByRole('textbox', { name: /Texto do andamento/ }).fill('Andamento fictício');
+  await andamento.getByRole('button', { name: 'Revisar' }).click();
+  await expect(andamento.getByRole('button', { name: 'Confirmar e gravar no SEI' })).toBeVisible();
+  await p.keyboard.press('Escape');
+  await expect(andamento).toHaveCount(0);
+  await p.waitForTimeout(300);
+  expect((await escritas()).map((e) => e.acao)).toEqual(['anotacao_registrar']);
 });

@@ -84,8 +84,17 @@ export interface FonteDados {
   linkProcesso(p: Processo): string | undefined;
   /** Link do menu do SEI para um destino nativo, quando a tela o oferece. */
   linkNativo(destino: DestinoNativo): string | undefined;
-  /** Favoritos ou Histórico do SEI Pro (só leitura; vazio quando o módulo não tem dados). */
+  /** Favoritos ou Histórico do SEI Pro (vazio quando o módulo não tem dados). */
   externos(qual: OrigemExterna): Promise<ItemExterno[]>;
+  // Fase 2 · B
+  /**
+   * Favorita (`favoritar: true`) ou desfavorita o processo no módulo Favoritos do SEI Pro, com o código do próprio
+   * módulo. Usa só os dados da linha (nenhuma requisição ao SEI). Devolve o estado final. Ausente: a fonte não
+   * favorita (a interface esconde a estrela).
+   */
+  alternarFavorito?(p: Processo, favoritar: boolean): Promise<boolean>;
+  /** Avisa quando os favoritos mudam por fora (outra aba, módulo Favoritos). Devolve a função que para de ouvir. */
+  aoMudarFavoritos?(cb: () => void): () => void;
   /**
    * Localiza processo ou documento pelo número, pela pesquisa rápida do SEI (o mesmo caminho do usuário, que respeita
    * as permissões dele). Como `detalhe`, abre o processo no SEI: só por ação explícita do usuário.

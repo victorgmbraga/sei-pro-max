@@ -38,6 +38,29 @@ export function criarFonteDemo(o: OpcoesDemo = {}): FonteDados & { base: BaseDem
   const posicao = new Map(base.processos.map((p, i) => [p.id, i]));
   const observacoes = new Map<string, string>();
   const relogio = () => o.hoje ?? new Date();
+  // Fase 2 · B: favoritos da demonstração, em memória (os mesmos de antes como ponto de partida).
+  let favoritos: Map<string, ItemExterno> | null = null;
+  const itemFavorito = (p: Processo, quando: number): ItemExterno => ({
+    id: p.id,
+    protocolo: p.protocolo,
+    tipo: p.tipo,
+    ...(p.sigiloso ? { sigiloso: true } : { titulo: p.especificacao }),
+    quando,
+    lista: UNIDADE_DEMO.sigla,
+  });
+  function favoritosDemo(): Map<string, ItemExterno> {
+    if (favoritos) return favoritos;
+    const agora = Date.now();
+    favoritos = new Map(
+      [3, 8, 15, 21, 42, 77]
+        .map((n) => base.processos[n])
+        .filter((p): p is Processo => !!p)
+        .map((p, i) => [p.id, itemFavorito(p, agora - i * 3_600_000)]),
+    );
+    // Um item fora da caixa, para mostrar o caso.
+    favoritos.set('999999', { id: '999999', protocolo: '00001.999999/2025-01', tipo: 'Comunicação: Ofício', titulo: 'Processo de outra unidade (fictício)', quando: agora - 86_400_000 * 3 });
+    return favoritos;
+  }
 
   /** Guarda o processo alterado por uma ação (objeto novo: quem já leu a versão anterior não é afetado). */
   function substituir(novo: Processo, naCaixa: boolean) {
@@ -104,15 +127,24 @@ export function criarFonteDemo(o: OpcoesDemo = {}): FonteDados & { base: BaseDem
 
     async externos(qual: OrigemExterna): Promise<ItemExterno[]> {
       await esperar(150 * lat);
-      const escolhidos = qual === 'favoritos' ? [3, 8, 15, 21, 42, 77] : [1, 2, 5, 13, 34, 55, 89, 144];
+      // Fase 2 · B: os favoritos da demonstração vivem em memória e mudam pela estrela.
+      if (qual === 'favoritos') return [...favoritosDemo().values()].sort((a, b) => (b.quando ?? 0) - (a.quando ?? 0));
+      const escolhidos = [1, 2, 5, 13, 34, 55, 89, 144];
       const agora = Date.now();
       const itens: ItemExterno[] = escolhidos
         .map((n, i) => base.processos[n])
         .filter((p): p is Processo => !!p)
         .map((p, i) => ({ id: p.id, protocolo: p.protocolo, tipo: p.tipo, ...(p.sigiloso ? { sigiloso: true } : { titulo: p.especificacao }), quando: agora - i * 3_600_000 }));
-      // Um item fora da caixa, para mostrar o caso.
-      itens.push({ id: '999999', protocolo: '00001.999999/2025-01', tipo: 'Comunicação: Ofício', titulo: 'Processo de outra unidade (fictício)', quando: agora - 86_400_000 * 3 });
       return itens;
+    },
+
+    // Fase 2 · B: favoritar na demonstração (só em memória; some ao recarregar a página).
+    async alternarFavorito(p, favoritar) {
+      await esperar(60 * lat);
+      const favs = favoritosDemo();
+      if (!favoritar) favs.delete(p.id);
+      else if (!favs.has(p.id)) favs.set(p.id, itemFavorito(p, Date.now()));
+      return favoritar;
     },
 
     async localizar(referencia, sinal) {

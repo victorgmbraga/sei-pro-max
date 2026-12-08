@@ -15,6 +15,7 @@ import { ICONE_ACAO, useAcoes } from './Acoes';
 // Fase 2 · A
 import { ATALHOS_FIXOS, COMANDOS, type IdComando } from '../../dominio/atalhos';
 import { useTeclas } from './Atalhos';
+import { useComandosLocais } from './Locais'; // Fase 2 · B
 
 interface Comando {
   id: string;
@@ -61,6 +62,7 @@ export function Paleta() {
   useEffect(() => entrada.current?.focus(), []);
 
   const fechar = () => ws.abrirPaleta(false);
+  const comandosB = useComandosLocais(fechar); // Fase 2 · B
   const comandos = useMemo<Comando[]>(() => {
     const base: Comando[] = [];
     // Ações do processo aberto: só abrem o diálogo (formulário → prévia → confirmação). Nada é gravado daqui.
@@ -81,6 +83,7 @@ export function Paleta() {
         });
       }
     }
+    base.push(...comandosB.processo); // Fase 2 · B
     for (const v of [...VISOES, VISAO_CONFIGURACOES]) {
       base.push({ id: `v:${v.id}`, grupo: 'Ir para', rotulo: v.rotulo, sub: v.tipo === 'nativo' ? 'interface original' : undefined, icone: v.icone, chaves: `${v.rotulo} ${v.dica}`, executar: () => { ws.definirVisao(v.id); fechar(); } });
     }
@@ -122,8 +125,9 @@ export function Paleta() {
       const atalho = ATALHO_DA_ACAO[rotulo]; // Fase 2 · A
       base.push({ id: `a:${rotulo}`, grupo: 'Ações', rotulo, icone, chaves: `${rotulo} ${chaves}`, executar: () => { f(); if (!/Atalhos/.test(rotulo)) fechar(); }, ...(atalho ? { tecla: teclasConfig[atalho] } : {}) });
     }
+    base.push(...comandosB.outros); // Fase 2 · B
     return base;
-  }, [s.filtros, s.prefs.densidade, s.busca, s.aberto, s.telaCheia, s.detalheAberto, s.porId, teclasConfig]);
+  }, [s.filtros, s.prefs.densidade, s.busca, s.aberto, s.telaCheia, s.detalheAberto, s.porId, teclasConfig, comandosB]);
 
   const visiveis = useMemo<Comando[]>(() => {
     const termo = normalizarTexto(q.trim());

@@ -23,6 +23,7 @@ import { I, type Icone } from '../icones';
 import { acoesDoProcesso } from '../formularioAcao';
 import { MenuAcoes } from './Acoes';
 import { DicaDocumentos } from './Atalhos'; // Fase 2 · A
+import { BotaoFavorito, NotaLocalProcesso } from './Locais'; // Fase 2 · B
 
 /** Largura a partir da qual a tela cheia mostra os dados do processo numa coluna fixa (abaixo, vira gaveta). */
 const LARGURA_COLUNA_DADOS = 1100;
@@ -117,6 +118,7 @@ function Cabecalho({ p, detalhe, dadosVisiveis, alternarDados }: { p: Processo; 
         </span>
         <BotaoIcone icone="copiar" rotulo="Copiar número do processo" pequeno onClick={() => ws.copiar(p.protocolo, 'Número do processo')} />
         <span style={{ marginLeft: 'auto', display: 'flex', gap: '2px' }}>
+          <BotaoFavorito p={p} /> {/* Fase 2 · B */}
           {s.telaCheia && (
             <BotaoIcone icone="info" rotulo="Dados do processo" pequeno aria-pressed={dadosVisiveis} aria-controls="sm-tc-dados" onClick={alternarDados} />
           )}
@@ -521,6 +523,7 @@ function Detalhes({ p, detalhe }: { p: Processo; detalhe?: DetalheProcesso }) {
   return (
     <div class="sm-rolagem" style={{ flex: 1 }}>
       <DadosDoProcesso p={p} detalhe={detalhe} />
+      <NotaLocalProcesso key={p.id} p={p} /> {/* Fase 2 · B */}
       <section class="sm-secao">
         <h3>Na unidade</h3>
         <dl class="sm-ficha-tecnica sm-ficha-secao">
@@ -747,6 +750,12 @@ export function Painel() {
       else if (!ativo || !el.contains(ativo)) el.querySelector<HTMLElement>('[data-tela-cheia]')?.focus();
     }
   }, [s.telaCheia]);
+
+  // Fase 2 · B: "Nota local do processo" (paleta) na tela cheia abre a gaveta dos dados, onde fica a nota.
+  const focarNota = useStore(ws.store, (e) => e.focarNota);
+  useEffect(() => {
+    if (focarNota && s.telaCheia) setDadosVisiveis(true);
+  }, [focarNota]);
 
   const r = s.aberto ? s.detalhes[s.aberto] : undefined;
   const nDocs = r?.dados?.documentos.length;

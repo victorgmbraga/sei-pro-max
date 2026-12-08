@@ -51,7 +51,7 @@ export const VISOES: DefinicaoVisao[] = [
   { id: 'pendencias', rotulo: 'Pendências', icone: 'alerta', tipo: 'lista', dica: 'Não visualizados, documentos novos, prazos vencendo, retornos atrasados e anotações prioritárias', secao: 'trabalho' },
   { id: 'prazos', rotulo: 'Prazos', icone: 'relogio', tipo: 'lista', dica: 'Processos com prazo ou retorno programado, do mais urgente ao mais distante', secao: 'trabalho' },
   { id: 'monitorados', rotulo: 'Acompanhamento especial', icone: 'olho', tipo: 'lista', dica: 'Processos em acompanhamento especial da unidade', secao: 'trabalho' },
-  { id: 'favoritos', rotulo: 'Favoritos', icone: 'estrela', tipo: 'externa', dica: 'Favoritos do SEI Pro (somente leitura)', secao: 'ferramentas' },
+  { id: 'favoritos', rotulo: 'Favoritos', icone: 'estrela', tipo: 'externa', dica: 'Favoritos do SEI Pro', secao: 'ferramentas' },
   { id: 'historico', rotulo: 'Histórico', icone: 'historico', tipo: 'externa', dica: 'Processos visitados, do Histórico do SEI Pro (somente leitura)', secao: 'ferramentas' },
   { id: 'blocos', rotulo: 'Blocos de assinatura', icone: 'caneta', tipo: 'nativo', dica: 'Abre os blocos de assinatura na interface original do SEI', secao: 'ferramentas' },
   { id: 'pesquisa', rotulo: 'Pesquisa', icone: 'busca', tipo: 'pesquisa', dica: 'Localizar processo ou documento pelo número; pesquisa avançada do SEI', secao: 'ferramentas' },

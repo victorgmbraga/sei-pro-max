@@ -152,6 +152,12 @@ function BarraSelecao() {
         <Botao pequeno icone="externo" onClick={() => ids.slice(0, 8).forEach((id) => ws.abrir(id))} title="Abre até 8 processos nas abas do painel">
           Abrir em abas
         </Botao>
+        {/* Fase 2 · B */}
+        {ws.podeFavoritar() && (
+          <Botao pequeno icone="estrela" onClick={() => void ws.favoritarVarios(ids)} title="Adiciona os selecionados aos favoritos do SEI Pro">
+            Favoritar selecionados
+          </Botao>
+        )}
         <Botao pequeno variante="fantasma" icone="fechar" onClick={() => ws.limparSelecao()}>
           Limpar
         </Botao>
@@ -198,7 +204,7 @@ function CorpoLista() {
         </Vazio>
       );
     if (def.id === 'favoritos')
-      return <Vazio icone="estrela" titulo="Nenhum favorito">Os favoritos do SEI Pro (módulo Favoritos) aparecem aqui. Favorite processos pela estrela do SEI Pro na interface original.</Vazio>;
+      return <Vazio icone="estrela" titulo="Nenhum favorito">Os favoritos do SEI Pro (módulo Favoritos) aparecem aqui. Favorite processos pela estrela no cabeçalho do processo.</Vazio>;
     if (def.id === 'historico') return <Vazio icone="historico" titulo="Histórico vazio">O Histórico do SEI Pro registra os processos que você abre no SEI.</Vazio>;
     return <Vazio icone="ok" titulo="Nada por aqui">{def.dica}.</Vazio>;
   }

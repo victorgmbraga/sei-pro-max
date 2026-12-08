@@ -24,6 +24,9 @@ const comum = {
   jsxImportSource: 'preact',
   loader: { '.css': 'text' },
   logLevel: 'warning',
+  // Fase 2 · B: o repositório do módulo Favoritos (importado sem cópia) usa `fractional-indexing` via sei-comum; o
+  // pacote vem do node_modules daqui (o CI só instala este módulo). O alias `@comum` vem do tsconfig de cada módulo.
+  nodePaths: [fileURLToPath(new URL('node_modules', import.meta.url))],
 };
 
 const saidas = [

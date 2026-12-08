@@ -15,6 +15,7 @@
     "sei-falso": "node scripts/servidor-sei-falso.mjs"
   },
   "dependencies": {
+    "fractional-indexing": "^3.4.0",
     "preact": "10.29.8"
   },
   "devDependencies": {

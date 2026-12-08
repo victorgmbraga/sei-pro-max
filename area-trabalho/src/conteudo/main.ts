@@ -20,6 +20,7 @@ import { paginaDe } from '../../../sei-nucleo/src/sessao/pagina';
 import { criarFonteSei } from '../adaptadores/sei/fonteSei';
 import { criarWorkspace, type Workspace } from '../estado/workspace';
 import { criarArmazemPreferencias } from '../persistencia/preferencias';
+import { criarArmazemNotas } from '../persistencia/notas'; // Fase 2 · B
 import { linkMesmaOrigem } from '../seguranca/urls';
 import { montarWorkspace, type Montagem } from '../ui/montar';
 import { instalarBotao, type BotaoAlternar } from './botao';
@@ -96,6 +97,7 @@ function criar(): Montagem {
       else document.querySelector<HTMLElement>('#selInfraUnidades')?.focus();
     },
     copiar: (t) => navigator.clipboard.writeText(t),
+    notas: criarArmazemNotas(local, ctx.host, ctx.usuario.login), // Fase 2 · B
   });
   const m = montarWorkspace(document, ws);
   void ws.iniciar();

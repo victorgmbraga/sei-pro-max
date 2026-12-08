@@ -28,6 +28,9 @@ export interface OpcaoAcao {
   id: string;
   /** Texto da opção no SEI (usuário: "sigla - Nome"). */
   nome: string;
+  // Entrega 3 · C
+  /** Marcadores: cor do ícone, como na grade (`marcador_azul_marinho.svg` → `azul_marinho`). */
+  cor?: string;
 }
 
 /** Listas de apoio dos formulários, lidas de um processo aberto na unidade. */
@@ -168,7 +171,7 @@ export function efeitoNaLinha(
       if (a.remover) return { processo: { ...p, marcadores: p.marcadores.filter((m) => !mesmo(m)) } };
       const atual = p.marcadores.find(mesmo);
       const texto = (a.texto ?? atual?.texto ?? '').slice(0, 250);
-      const novo: MarcadorLinha = { nome: a.marcador.nome, cor: atual?.cor ?? '', texto };
+      const novo: MarcadorLinha = { nome: a.marcador.nome, cor: a.marcador.cor || atual?.cor || '', texto }; // cor da opção: Entrega 3 · C
       return { processo: { ...p, marcadores: atual ? p.marcadores.map((m) => (mesmo(m) ? novo : m)) : [...p.marcadores, novo] } };
     }
     case 'enviar': {

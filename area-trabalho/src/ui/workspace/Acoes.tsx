@@ -35,6 +35,9 @@ import {
 } from '../formularioAcao';
 import { I, type Icone } from '../icones';
 import { FormularioIncluirDocumento } from './IncluirDocumento'; // Entrega 3 · B
+// Entrega 3 · C
+import { aplicarPreenchimento, descreverPreenchimento, type PreenchimentoAcao } from '../preenchimentoAcao';
+import { CandidatasUnidade, trocarSigla } from './CandidatasUnidade';
 
 export const ICONE_ACAO: Record<TipoAcao, Icone> = {
   anotacao: 'nota',
@@ -59,10 +62,14 @@ export interface DialogoAberto {
   id: string;
   /** Para onde o foco volta ao fechar. */
   origem: HTMLElement | null;
+  // Entrega 3 · C
+  /** Valores iniciais (quadro). Só escolhem campos do formulário: nada é gravado sem prévia e confirmação. */
+  inicial?: PreenchimentoAcao;
 }
 
 export interface ControleAcoes {
-  abrir(tipo: TipoAcao, id: string, origem?: HTMLElement | null): void;
+  /** `inicial` (Entrega 3 · C): abre o formulário já preenchido. */
+  abrir(tipo: TipoAcao, id: string, origem?: HTMLElement | null, inicial?: PreenchimentoAcao): void;
 }
 
 export const ContextoAcoes = createContext<ControleAcoes | null>(null);
@@ -432,11 +439,12 @@ function Formulario({
                 >
                   <option value="">Escolha o marcador…</option>
                   {lista.map((m) => (
-                    <option key={m.id} value={m.id}>
+                    <option key={m.id} value={m.id} data-cor={m.cor || undefined}>
                       {m.nome}
                     </option>
                   ))}
                 </select>
+                <MarcadorEscolhido op={lista.find((m) => m.id === v.marcadorId)} />{/* Entrega 3 · C */}
               </Campo>
               <Campo rotulo="Texto do marcador (opcional)" id="sm-acao-marcador-texto" contador={<Contador n={v.marcadorTexto.trim().length} max={LIMITE.marcador} />}>
                 <input
@@ -550,6 +558,10 @@ export function DialogoAcao({ dialogo, aoFechar }: { dialogo: DialogoAberto; aoF
   const acao = s.acao && s.acao.id === id && s.acao.acao.tipo === tipo ? s.acao : null;
   const fase: Fase = acao ? acao.fase : 'formulario';
   const [v, setV] = useState<ValoresAcao>(() => (p ? valoresDaAcao(tipo, p) : ({} as ValoresAcao)));
+  // Entrega 3 · C: preenchimento do quadro (aplicado quando a lista de apoio chega) e troca de sigla pelas candidatas.
+  const inicial = dialogo.inicial;
+  const [preenchido, setPreenchido] = useState<'pendente' | 'ok' | 'sem-opcao'>(inicial ? 'pendente' : 'ok');
+  const [siglaTrocada, setSiglaTrocada] = useState<string | null>(null);
   const [erroForm, setErroForm] = useState<{ erro: string; campo: string } | null>(null);
   const [nErros, setNErros] = useState(0);
   const caixa = useRef<HTMLDivElement>(null);
@@ -571,6 +583,14 @@ export function DialogoAcao({ dialogo, aoFechar }: { dialogo: DialogoAberto; aoF
   const dadosLista = lista ? s.opcoes[lista]?.dados : undefined;
   useEffect(() => {
     if (!p || !dadosLista) return;
+    // Entrega 3 · C: aberto já preenchido (quadro): o preenchimento vale no lugar da pré-seleção, uma vez.
+    if (inicial) {
+      if (preenchido !== 'pendente') return;
+      const r = aplicarPreenchimento(inicial, v, p, dadosLista);
+      if (r.achou) setV(r.valores);
+      setPreenchido(r.achou ? 'ok' : 'sem-opcao');
+      return;
+    }
     if (tipo === 'atribuir' && !v.usuarioId) {
       const u = usuarioAtual(p, dadosLista);
       if (u) setV((x) => ({ ...x, usuarioId: u.id }));
@@ -651,6 +671,7 @@ export function DialogoAcao({ dialogo, aoFechar }: { dialogo: DialogoAberto; aoF
       return;
     }
     setErroForm(null);
+    setSiglaTrocada(null); // Entrega 3 · C
     ws.preverAcao(id, m.acao);
   };
 
@@ -700,7 +721,33 @@ export function DialogoAcao({ dialogo, aoFechar }: { dialogo: DialogoAberto; aoF
             <Alerta tom="perigo">
               <strong>Nada foi enviado ao SEI.</strong> {acao?.erro} Corrija abaixo e revise de novo.
             </Alerta>
+            {/* Entrega 3 · C: candidatas da sigla ambígua; escolher só troca a sigla no formulário. */}
+            {tipo === 'enviar' && acao?.candidatas && (
+              <CandidatasUnidade
+                c={acao.candidatas}
+                aoEscolher={(sigla) => {
+                  mudar('unidades', trocarSigla(v.unidades, acao.candidatas!.termo, sigla));
+                  setSiglaTrocada(sigla);
+                  ws.cancelarAcao();
+                }}
+              />
+            )}
           </div>
+        )}
+        {/* Entrega 3 · C */}
+        {inicial && fase === 'formulario' && (
+          <div id="sm-acao-preenchido">
+            <Alerta tom={preenchido === 'sem-opcao' ? 'aviso' : 'info'} icone="quadro">
+              {preenchido === 'sem-opcao'
+                ? `Aberto pelo quadro para ${descreverPreenchimento(inicial)}, mas a opção não está na lista da unidade: escolha abaixo.`
+                : `Aberto pelo quadro para ${descreverPreenchimento(inicial)}. Nada é gravado antes de você revisar e confirmar.`}
+            </Alerta>
+          </div>
+        )}
+        {siglaTrocada && fase === 'formulario' && (
+          <p class="sm-suave" role="status">
+            Unidade trocada por {siglaTrocada}. Clique em “Revisar” para ver a prévia de novo.
+          </p>
         )}
         <fieldset class="sm-sem-borda" disabled={fase === 'previa'}>
           <Formulario
@@ -877,6 +924,7 @@ export function DialogoAcao({ dialogo, aoFechar }: { dialogo: DialogoAberto; aoF
         role="dialog"
         aria-modal="true"
         aria-labelledby={tituloId}
+        aria-describedby={inicial ? 'sm-acao-preenchido' : undefined}
         aria-busy={gravando || fase === 'previa' ? 'true' : undefined}
         tabIndex={-1}
         data-fase={fase}
@@ -905,7 +953,7 @@ export function useDialogoAcao(): [DialogoAberto | null, ControleAcoes, (raiz: S
   const [dialogo, setDialogo] = useState<DialogoAberto | null>(null);
   const controle = useMemo<ControleAcoes>(
     () => ({
-      abrir(tipo, id, origem) {
+      abrir(tipo, id, origem, inicial) {
         const a = ws.store.get().acao;
         if (a?.fase === 'gravando') {
           ws.avisar('Aguarde: outra ação está sendo gravada no SEI.', 'info');
@@ -913,7 +961,7 @@ export function useDialogoAcao(): [DialogoAberto | null, ControleAcoes, (raiz: S
         }
         // Começa do formulário: uma prévia, resultado ou erro antigo não vale para este diálogo.
         if (a) ws.cancelarAcao();
-        setDialogo({ tipo, id, origem: origem ?? null });
+        setDialogo({ tipo, id, origem: origem ?? null, ...(inicial ? { inicial } : {}) }); // inicial: Entrega 3 · C
       },
     }),
     [ws],
@@ -928,4 +976,15 @@ export function useDialogoAcao(): [DialogoAberto | null, ControleAcoes, (raiz: S
     });
   };
   return [dialogo, controle, fechar];
+}
+
+// Entrega 3 · C
+/** Cor do marcador escolhido no seletor (a opção nativa não mostra a cor do ícone do SEI). */
+function MarcadorEscolhido({ op }: { op: OpcaoAcao | undefined }) {
+  if (!op) return null;
+  return (
+    <p class="sm-marcador-escolhido" data-cor={op.cor || undefined}>
+      <Marcador nome={op.nome} cor={op.cor ?? ''} dica={op.cor ? `${op.nome} (cor: ${op.cor.replace(/_/g, ' ')})` : op.nome} />
+    </p>
+  );
 }

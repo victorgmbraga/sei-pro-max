@@ -510,3 +510,30 @@
 @media (max-width: 760px) {
   .sm-campos-lado { grid-template-columns: 1fr; }
 }
+/* Entrega 3 · C: candidatas do envio, cor do marcador escolhido, mover no quadro */
+.sm-candidatas { display: flex; flex-direction: column; gap: var(--sm-e-3); margin-top: var(--sm-e-4); font-size: var(--sm-texto-sm); }
+.sm-candidatas p { margin: 0; }
+.sm-candidatas ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--sm-e-3); }
+.sm-candidatas li { min-width: 0; max-width: 100%; }
+.sm-candidatas .sm-botao { max-width: 100%; gap: var(--sm-e-3); }
+.sm-marcador-escolhido { margin: var(--sm-e-2) 0 0; display: flex; min-width: 0; font-size: var(--sm-texto-sm); }
+.sm-cartao-envolto { position: relative; display: flex; }
+.sm-cartao-envolto > .sm-cartao { padding-right: 34px; }
+.sm-cartao-envolto.arrastando > .sm-cartao { opacity: 0.5; border-style: dashed; }
+.sm-cartao[draggable="true"] { cursor: grab; }
+.sm-cartao[draggable="true"]:active { cursor: grabbing; }
+.sm-mover { position: absolute; top: var(--sm-e-3); right: var(--sm-e-3); }
+.sm-mover > .sm-botao-icone { opacity: 0; transition: opacity 120ms ease; }
+.sm-cartao-envolto:hover .sm-mover > .sm-botao-icone, .sm-mover > .sm-botao-icone:focus-visible, .sm-mover > .sm-botao-icone[aria-expanded="true"], .sm-cartao-envolto:focus-within .sm-mover > .sm-botao-icone { opacity: 1; }
+@media (hover: none) { .sm-mover > .sm-botao-icone { opacity: 1; } }
+.sm-menu-mover { width: 260px; }
+.sm-menu-vazio { margin: 0; padding: var(--sm-e-3) var(--sm-e-4); font-size: var(--sm-texto-sm); }
+.sm-coluna.aceita-soltar { border-style: dashed; border-color: var(--sm-acento); }
+.sm-coluna.aceita-soltar.sobre { background: var(--sm-acento-suave); box-shadow: inset 0 0 0 1px var(--sm-acento); }
+.sm-coluna.recusa-soltar { opacity: 0.6; cursor: not-allowed; }
+.sm-nao-aceita { font-size: var(--sm-texto-xs); font-weight: var(--sm-peso-normal); color: var(--sm-texto-fraco); white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .sm-mover > .sm-botao-icone { transition: none; } }
+@media (forced-colors: active) {
+  .sm-coluna.aceita-soltar { border-color: Highlight; }
+  .sm-mover > .sm-botao-icone { opacity: 1; }
+}

@@ -385,7 +385,7 @@ describe('fonte do SEI real: opcoesAcao', () => {
   it('marcadores e grupos: das telas reais', async () => {
     seiFalso();
     const f = fonte();
-    expect(await f.opcoesAcao(p148265(), 'marcadores')).toContainEqual({ id: '6', nome: 'Marcador Teste 1' });
+    expect(await f.opcoesAcao(p148265(), 'marcadores')).toContainEqual({ id: '6', nome: 'Marcador Teste 1', cor: 'amarelo' });
     expect(await f.opcoesAcao(p148265(), 'grupos_acompanhamento')).toContainEqual({ id: '105', nome: 'Auditoria' });
     expect(posts()).toEqual([]);
   });

@@ -8,6 +8,7 @@
 import { Component, type ComponentChildren } from 'preact';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { consultar } from '../../dominio/consulta';
+import { comandoDaTecla, definicaoComando, mapaDeTeclas, type IdComando } from '../../dominio/atalhos'; // Fase 2 · A
 import { combinarComCaixa, type OrigemExterna } from '../../dominio/externos';
 import { contar, definicaoDe } from '../../dominio/visoes';
 import { LIMITES } from '../../persistencia/preferencias';
@@ -120,6 +121,7 @@ function Workspace({ ws }: { ws: Workspace }) {
   );
   const contagens = useMemo(() => contar(s.processos, ctx), [s.processos, ctx]);
   const derivados: Derivados = useMemo(() => ({ ctx, consulta, contagens }), [ctx, consulta, contagens]);
+  const mapaAtalhos = useMemo(() => mapaDeTeclas(s.prefs.atalhos), [s.prefs.atalhos]); // Fase 2 · A
 
   const teclas = (e: KeyboardEvent) => {
     e.stopPropagation();
@@ -149,62 +151,35 @@ function Workspace({ ws }: { ws: Workspace }) {
       return;
     }
     if (mod || e.altKey || ehCampoDeTexto(e.target) || st.paletaAberta || st.ajudaAberta) return;
+    // Fase 2 · A: a tecla vem do registro de atalhos (com as escolhas do usuário), não de uma lista fixa.
+    const comando = comandoDaTecla(mapaAtalhos, e);
+    if (!comando) return;
     // Na tela cheia a lista está escondida (inert): as teclas dela não agem às cegas.
-    if (st.aberto && st.leitorMaximizado && /^[jkox/123]$/.test(e.key)) return;
+    if (st.aberto && st.leitorMaximizado && definicaoComando(comando).daLista) return;
     const linhas = consulta.linhas;
-    switch (e.key) {
-      case '/': {
-        const raiz = (e.currentTarget as HTMLElement).getRootNode() as ShadowRoot | Document;
-        raiz.querySelector<HTMLInputElement>('#sm-busca')?.focus();
-        break;
-      }
-      case '?':
-        ws.abrirAjuda(true);
-        break;
-      case 'a': {
+    const raiz = () => (e.currentTarget as HTMLElement).getRootNode() as ShadowRoot | Document;
+    // Um tratamento por comando; `false` = não se aplica agora (a tecla segue o caminho normal).
+    const acoesDosAtalhos: Record<IdComando, () => boolean | void> = {
+      buscar: () => void raiz().querySelector<HTMLInputElement>('#sm-busca')?.focus(),
+      ajuda: () => ws.abrirAjuda(true),
+      acoes: () => {
         // Menu "Ações" do processo aberto (o mesmo botão do cabeçalho; ele só existe quando o SEI oferece alguma ação).
-        const raiz = (e.currentTarget as HTMLElement).getRootNode() as ShadowRoot | Document;
-        const botao = raiz.querySelector<HTMLButtonElement>('.sm-painel [data-menu-acoes]');
-        if (!botao) return;
+        const botao = raiz().querySelector<HTMLButtonElement>('.sm-painel [data-menu-acoes]');
+        if (!botao) return false;
         botao.click();
-        break;
-      }
-      case 'j':
-        ws.moverFoco(1, linhas);
-        break;
-      case 'k':
-        ws.moverFoco(-1, linhas);
-        break;
-      case 'o':
-        if (st.foco) ws.abrir(st.foco);
-        else return;
-        break;
-      case 'x':
-        if (st.foco) ws.selecionar(st.foco, { alternar: true }, linhas);
-        else return;
-        break;
-      case '1':
-        ws.mudarPrefs({ modoLista: 'tabela' });
-        break;
-      case '2':
-        ws.mudarPrefs({ modoLista: 'compacta' });
-        break;
-      case '3':
-        ws.mudarPrefs({ modoLista: 'quadro' });
-        break;
-      case 'f':
-        if (st.aberto) ws.alternarLeitorMaximizado();
-        else return;
-        break;
-      case '[':
-        ws.documentoVizinho(-1);
-        break;
-      case ']':
-        ws.documentoVizinho(1);
-        break;
-      default:
-        return;
-    }
+      },
+      proximo: () => ws.moverFoco(1, linhas),
+      anterior: () => ws.moverFoco(-1, linhas),
+      abrir: () => (st.foco ? ws.abrir(st.foco) : false),
+      selecionar: () => (st.foco ? ws.selecionar(st.foco, { alternar: true }, linhas) : false),
+      modoTabela: () => ws.mudarPrefs({ modoLista: 'tabela' }),
+      modoCompacta: () => ws.mudarPrefs({ modoLista: 'compacta' }),
+      modoQuadro: () => ws.mudarPrefs({ modoLista: 'quadro' }),
+      telaCheia: () => (st.aberto ? ws.alternarLeitorMaximizado() : false),
+      documentoAnterior: () => ws.documentoVizinho(-1),
+      documentoProximo: () => ws.documentoVizinho(1),
+    };
+    if (acoesDosAtalhos[comando]() === false) return;
     e.preventDefault();
   };
 

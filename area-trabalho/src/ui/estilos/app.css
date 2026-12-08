@@ -453,3 +453,14 @@
   .sm-previa td.depois { outline: 1px solid CanvasText; }
   .sm-nav-item[aria-current="page"] { outline: 2px solid Highlight; }
 }
+
+/* Fase 2 · A: filtros lembrados por visão e atalhos configuráveis */
+.sm-lembrados { display: inline-flex; align-items: center; gap: var(--sm-e-2); margin-left: auto; font-size: var(--sm-texto-xs); color: var(--sm-texto-suave); min-width: 0; }
+.sm-lembrados .rotulo { display: inline-flex; align-items: center; gap: var(--sm-e-2); white-space: nowrap; }
+.sm-paleta [role="option"] > .sm-kbd { margin-left: auto; flex: none; }
+.sm-paleta [role="option"] > .sub + .sm-kbd { margin-left: 0; }
+.sm-atalhos td { vertical-align: middle; }
+.sm-atalhos td.tecla { white-space: nowrap; }
+.sm-atalhos td.acoes { white-space: nowrap; text-align: right; }
+.sm-atalhos td.acoes .sm-botao + .sm-botao { margin-left: var(--sm-e-2); }
+.sm-atalhos-mensagem { min-height: 1.4em; margin: var(--sm-e-3) 0; font-size: var(--sm-texto-sm); color: var(--sm-texto-suave); }

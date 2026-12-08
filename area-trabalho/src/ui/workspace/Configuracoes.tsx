@@ -11,6 +11,8 @@ import { Botao, BotaoIcone, Selo } from '../componentes/basicos';
 import { useWorkspace } from '../contexto';
 import { numero } from '../formato';
 import { I } from '../icones';
+import { SecaoAtalhos, useTeclas } from './Atalhos'; // Fase 2 · A
+import { SecaoFiltrosPorVisao } from './FiltrosVisao'; // Fase 2 · A
 
 function Segmentado<T extends string>({ rotulo, valor, opcoes, aoMudar }: { rotulo: string; valor: T; opcoes: Array<[T, string]>; aoMudar: (v: T) => void }) {
   return (
@@ -44,6 +46,7 @@ export function Configuracoes() {
   // Foco atual: SEI 5 ou mais novo (lido com telas reais anonimizadas nos testes, ainda em validação num SEI real).
   const versaoEmTeste = c.maior >= 5;
   const [diagnostico, setDiagnostico] = useState<string | null>(null);
+  const teclas = useTeclas(); // Fase 2 · A
   const gerarDiagnostico = () => montarDiagnostico(ws.store.get(), ws.fonte, falhasRecentes(), ambienteAtual());
   return (
     <div class="sm-pagina">
@@ -59,7 +62,7 @@ export function Configuracoes() {
       </section>
       <section>
         <h2>Lista de processos</h2>
-        <Campo titulo="Modo" ajuda="Também pelas teclas 1, 2 e 3.">
+        <Campo titulo="Modo" ajuda={`Também pelas teclas ${teclas.modoTabela}, ${teclas.modoCompacta} e ${teclas.modoQuadro}.`}>
           <Segmentado rotulo="Modo da lista" valor={p.modoLista} opcoes={[['tabela', 'Tabela'], ['compacta', 'Lista'], ['quadro', 'Quadro']]} aoMudar={(modoLista) => ws.mudarPrefs({ modoLista })} />
         </Campo>
         <div class="sm-campo" style={{ alignItems: 'flex-start', flexDirection: 'column' }}>
@@ -86,6 +89,9 @@ export function Configuracoes() {
           </select>
         </Campo>
       </section>
+      {/* Fase 2 · A */}
+      <SecaoFiltrosPorVisao />
+      <SecaoAtalhos />
       {!c.demo && (
         <section>
           <h2>Comportamento</h2>
@@ -118,7 +124,7 @@ export function Configuracoes() {
         </h2>
         <ul class="sm-suave" style={{ paddingLeft: '18px', fontSize: '13px', margin: 0, display: 'grid', gap: '4px' }}>
           <li>O SEI Pro Max lê o SEI com a sua sessão, no seu navegador. Nada é enviado a servidores externos e não há telemetria.</li>
-          <li>Ficam guardadas só as preferências desta tela (tema, colunas, larguras, filtros salvos), separadas por SEI e usuário.</li>
+          <li>Ficam guardadas só as preferências desta tela (tema, colunas, larguras, filtros salvos, filtros por visão sem texto livre, atalhos), separadas por SEI e usuário.</li>
           <li>Documentos são exibidos direto do SEI, sem cópia. Lista, árvores e tramitações ficam só na memória da aba e somem ao fechá-la.</li>
           <li>Processos sigilosos não são abertos no painel; as ações de escrita continuam na interface original.</li>
         </ul>

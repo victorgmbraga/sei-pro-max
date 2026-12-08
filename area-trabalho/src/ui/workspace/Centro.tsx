@@ -11,6 +11,8 @@ import { numero, plural } from '../formato';
 import { I } from '../icones';
 import { Configuracoes } from './Configuracoes';
 import { Dashboard } from './Dashboard';
+import { useTeclas } from './Atalhos'; // Fase 2 · A
+import { IndicadorFiltrosVisao } from './FiltrosVisao'; // Fase 2 · A
 import { Lista } from './Lista';
 import { Pesquisa } from './Pesquisa';
 import { Quadro } from './Quadro';
@@ -29,6 +31,7 @@ function CabecalhoLista() {
     selecao: e.selecao,
   }));
   const def = definicaoDe(s.visao);
+  const teclas = useTeclas(); // Fase 2 · A
   const facetas = useMemo(() => facetasDe(consulta.base, ctx), [consulta.base, ctx]);
   const termos = termosDa(s.busca);
   const naoVistos = consulta.filtrados.filter((p) => p.naoVisualizado).length;
@@ -46,13 +49,13 @@ function CabecalhoLista() {
         </div>
         <div class="ferramentas">
           <div class="sm-segmentado" role="group" aria-label="Modo de exibição">
-            <button type="button" aria-pressed={s.modo === 'tabela'} onClick={() => ws.mudarPrefs({ modoLista: 'tabela' })} title="Tabela (1)">
+            <button type="button" aria-pressed={s.modo === 'tabela'} onClick={() => ws.mudarPrefs({ modoLista: 'tabela' })} title={`Tabela (${teclas.modoTabela})`}>
               <I n="tabela" t={14} /> Tabela
             </button>
-            <button type="button" aria-pressed={s.modo === 'compacta'} onClick={() => ws.mudarPrefs({ modoLista: 'compacta' })} title="Lista compacta (2)">
+            <button type="button" aria-pressed={s.modo === 'compacta'} onClick={() => ws.mudarPrefs({ modoLista: 'compacta' })} title={`Lista compacta (${teclas.modoCompacta})`}>
               <I n="lista" t={14} /> Lista
             </button>
-            <button type="button" aria-pressed={s.modo === 'quadro'} onClick={() => ws.mudarPrefs({ modoLista: 'quadro' })} title="Quadro Kanban (3)">
+            <button type="button" aria-pressed={s.modo === 'quadro'} onClick={() => ws.mudarPrefs({ modoLista: 'quadro' })} title={`Quadro Kanban (${teclas.modoQuadro})`}>
               <I n="quadro" t={14} /> Quadro
             </button>
           </div>
@@ -125,6 +128,7 @@ function CabecalhoLista() {
             </Botao>
           </>
         )}
+        <IndicadorFiltrosVisao /> {/* Fase 2 · A */}
       </div>
       {s.selecao.size > 0 && <BarraSelecao />}
     </div>

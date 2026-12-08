@@ -22,6 +22,7 @@ import { numero, plural, prazoDe, ROTULO_NIVEL } from '../formato';
 import { I, type Icone } from '../icones';
 import { acoesDoProcesso } from '../formularioAcao';
 import { MenuAcoes } from './Acoes';
+import { DicaDocumentos } from './Atalhos'; // Fase 2 · A
 
 /** Largura a partir da qual a tela cheia mostra os dados do processo numa coluna fixa (abaixo, vira gaveta). */
 const LARGURA_COLUNA_DADOS = 1100;
@@ -650,7 +651,7 @@ function TelaCheia({ p, r, dadosVisiveis }: { p: Processo; r?: Remoto<DetalhePro
           ) : undefined
         }
       >
-        Escolha um documento na árvore. Com <kbd class="sm-kbd">[</kbd> e <kbd class="sm-kbd">]</kbd> você passa de um documento a outro.
+        <DicaDocumentos /> {/* Fase 2 · A */}
       </Vazio>
     );
 

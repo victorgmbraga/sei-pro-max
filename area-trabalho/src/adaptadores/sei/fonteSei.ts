@@ -21,6 +21,7 @@ import { atribuirProcesso, definirAcompanhamento, definirAnotacao, definirMarcad
 import type { OpcoesEscrita, ResultadoEscrita } from '../../../../sei-nucleo/src/dominio/escrita';
 import { andamentosDaArvore } from '../../../../sei-nucleo/src/dominio/historico';
 import { listarOpcoes } from '../../../../sei-nucleo/src/dominio/opcoes';
+import { lerOpcoesAcompanhamento } from '../../../../sei-nucleo/src/dominio/painelProcesso';
 import { concluirProcesso, consultarDaArvore, reabrirProcesso } from '../../../../sei-nucleo/src/dominio/processo';
 import { enviarProcesso } from '../../../../sei-nucleo/src/dominio/tramitacao';
 import { linkDoMenu } from '../../../../sei-nucleo/src/links/links';
@@ -352,7 +353,15 @@ export function criarFonteSei(dep: DependenciasFonteSei): FonteDados {
 
     async opcoesAcao(p, lista, sinal) {
       if (p.sigiloso) throw recusaSigiloso();
-      const itens = await limitar(() => sei.durante(p.protocolo, abrirParaAcao(p), () => listarOpcoes(sei, lista, p.protocolo, { sinal })));
+      const itens = await limitar(() =>
+        sei.durante(p.protocolo, abrirParaAcao(p), async () => {
+          if (lista !== 'grupos_acompanhamento') return listarOpcoes(sei, lista, p.protocolo, { sinal });
+          // Processo que já tem acompanhamento: o SEI mostra a LISTA, não o formulário (`listarOpcoes` não segue).
+          // `lerOpcoesAcompanhamento` segue o link "Alterar"/"Cadastrar" da própria tela: só GETs.
+          const arv = await sei.arvore(p.protocolo, { sinal });
+          return (await lerOpcoesAcompanhamento(sei.http, arv, { sinal })).grupos.map((g) => ({ id: g.valor, nome: g.texto }));
+        }),
+      );
       return itens.map((i) => ({ id: i.id, nome: i.nome }));
     },
 

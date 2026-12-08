@@ -76,7 +76,7 @@ function resposta(html: string, url: string): Response {
  * `fetch` falso. GET: fixture por `acao`. POST: a gravação é "aceita" com a tela do processo (o SEI sai do
  * formulário). `ajuste` muda o HTML da árvore (variações de teste).
  */
-function seiFalso(ajuste: (html: string) => string = (h) => h): void {
+function seiFalso(ajuste: (html: string) => string = (h) => h, rotas: Record<string, string> = {}): void {
   vi.stubGlobal('fetch', async (entrada: string, init: RequestInit = {}) => {
     const url = new URL(entrada, BASE);
     const acao = url.searchParams.get('acao') ?? '';
@@ -87,7 +87,7 @@ function seiFalso(ajuste: (html: string) => string = (h) => h): void {
     if (metodo === 'POST') {
       return resposta(lerFixture(`${SEI41}processo_visualizar.html`), new URL(`controlador.php?acao=arvore_visualizar&acao_origem=${acao}&id_procedimento=148265`, BASE).href);
     }
-    const f = ROTAS[acao];
+    const f = rotas[acao] ?? ROTAS[acao];
     if (!f) throw new Error(`requisição inesperada: ${acao}`);
     const html = f === 'arvore_completa.html' ? ajuste(lerFixture(`${SEI41}${f}`)) : lerFixture(`${SEI41}${f}`);
     return resposta(html, url.href);
@@ -387,6 +387,34 @@ describe('fonte do SEI real: opcoesAcao', () => {
     expect(await f.opcoesAcao(p148265(), 'marcadores')).toContainEqual({ id: '6', nome: 'Marcador Teste 1' });
     expect(await f.opcoesAcao(p148265(), 'grupos_acompanhamento')).toContainEqual({ id: '105', nome: 'Auditoria' });
     expect(posts()).toEqual([]);
+  });
+
+  /** Processo que JÁ tem acompanhamento: `acompanhamento_gerenciar` devolve a lista (tela real do 4.1; o SEI 5 idem). */
+  const COM_ACOMPANHAMENTO = { acompanhamento_gerenciar: 'p_acompanhamento_lista.html', acompanhamento_alterar: 'p_acompanhamento_alterar.html' };
+
+  it('grupos com acompanhamento já existente: segue o "Alterar" da lista, só GETs', async () => {
+    seiFalso(undefined, COM_ACOMPANHAMENTO);
+    const gs = await fonte().opcoesAcao(p148265(), 'grupos_acompanhamento');
+    expect(gs).toContainEqual({ id: '105', nome: 'Auditoria' });
+    expect(gs).toContainEqual({ id: '37', nome: 'compras' });
+    expect(gs.every((g) => g.id !== 'null')).toBe(true);
+    expect(posts()).toEqual([]);
+    expect(sequencia()).toEqual([ABRIR, 'GET acompanhamento_gerenciar', 'GET acompanhamento_alterar']);
+  });
+
+  it('acompanhamento já existente: a prévia lê o atual e a gravação vai ao formulário de alteração', async () => {
+    seiFalso(undefined, COM_ACOMPANHAMENTO);
+    const f = fonte();
+    const acao: AcaoProcesso = { tipo: 'acompanhamento', grupo: { id: '105', nome: 'Auditoria' } };
+    const previa = await f.executarAcao(p148265(), acao, { aplicar: false });
+    expect(previa.mudancas).toEqual([{ campo: 'Grupo', antes: 'compras', depois: 'Auditoria' }]);
+    expect(posts()).toEqual([]);
+    await f.executarAcao(p148265(), acao, { aplicar: true });
+    expect(posts()).toHaveLength(1);
+    const post = posts()[0]!;
+    expect(post.url).toBe(actionDe('p_acompanhamento_alterar.html', '#frmAcompanhamentoCadastro'));
+    expect(valor(post, 'selGrupoAcompanhamento')).toBe('105');
+    expect(valor(post, 'hdnIdAcompanhamento')).toBe('6507');
   });
 });
 

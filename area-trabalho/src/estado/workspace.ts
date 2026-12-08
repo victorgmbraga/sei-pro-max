@@ -13,6 +13,7 @@
  */
 import { hojeISO } from '../../../sei-comum/src/datas/dias';
 import type { FonteDados, ContextoSessao } from '../adaptadores/fonte';
+import { candidatasDoErro, type CandidatasUnidade } from '../dominio/candidatas'; // Entrega 3 · C
 import { efeitoNaLinha, type AcaoProcesso, type ListaOpcoesAcao, type OpcaoAcao, type ResultadoAcao } from '../dominio/acoes';
 import type { AndamentoProcesso, DadosProcesso, DetalheProcesso } from '../dominio/detalhe';
 import { combinarComCaixa, type ItemExterno, type OrigemExterna } from '../dominio/externos';
@@ -79,6 +80,9 @@ export interface EstadoAcao {
   etapaErro?: 'previa' | 'gravacao';
   erro?: string;
   codigo?: string;
+  // Entrega 3 · C
+  /** Envio com sigla ambígua ou inexistente (erro na prévia): o termo e as unidades candidatas, para escolher. */
+  candidatas?: CandidatasUnidade;
 }
 
 export interface EstadoWorkspace {
@@ -789,7 +793,8 @@ export function criarWorkspace(fonte: FonteDados, armazem: ArmazemPreferencias, 
           if (sinal.aborted || store.get().acao !== atual) return;
           const f = falhou('acao-previa', e);
           contarAcao(acao.tipo, 'previa', f.codigo);
-          store.set({ acao: { ...atual, fase: 'erro', etapaErro: 'previa', ...f } });
+          const candidatas = acao.tipo === 'enviar' ? candidatasDoErro(e) : undefined; // Entrega 3 · C
+          store.set({ acao: { ...atual, fase: 'erro', etapaErro: 'previa', ...f, ...(candidatas ? { candidatas } : {}) } });
         })
         .finally(() => {
           if (leituras.get(`acao:${id}`)?.signal === sinal) leituras.delete(`acao:${id}`);

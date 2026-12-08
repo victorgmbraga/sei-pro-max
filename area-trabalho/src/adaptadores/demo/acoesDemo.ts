@@ -7,6 +7,7 @@
  */
 import { ErroSei } from '../../../../sei-nucleo/src/sessao/erros';
 import { normalizarTexto } from '../../../../sei-comum/src/texto';
+import { comCandidatas } from '../../dominio/candidatas'; // Entrega 3 · C
 import { ROTULO_ACAO, type AcaoProcesso, type AcoesOferecidas, type MudancaAcao } from '../../dominio/acoes';
 import type { MarcadorLinha, Processo } from '../../dominio/processos';
 import { ACOES_ABERTO, ACOES_FECHADO, GRUPOS_ACOMPANHAMENTO, MARCADORES, PESSOAS, UNIDADE_DEMO, UNIDADES_ENVIO } from './gerador';
@@ -45,7 +46,7 @@ const invalido = (mensagem: string) => new ErroSei('ARGUMENTO_INVALIDO', mensage
 /** Opções de lista da demonstração (o que o formulário do SEI fictício mostraria). */
 export const OPCOES_DEMO = {
   usuarios: PESSOAS.map((p) => ({ id: p.sigla, nome: `${p.sigla} - ${p.nome}` })),
-  marcadores: MARCADORES.map((m, i) => ({ id: `mc-${i + 1}`, nome: m.nome })),
+  marcadores: MARCADORES.map((m, i) => ({ id: `mc-${i + 1}`, nome: m.nome, cor: m.cor })), // cor: Entrega 3 · C
   grupos_acompanhamento: GRUPOS_ACOMPANHAMENTO.map((g, i) => ({ id: `ga-${i + 1}`, nome: g })),
 } as const;
 
@@ -90,9 +91,11 @@ export function resolverUnidades(siglas: readonly string[]): Array<{ sigla: stri
     const termo = normalizarTexto(pedida);
     const candidatas = UNIDADES_ENVIO.filter((u) => u.sigla !== UNIDADE_DEMO.sigla && (u.sigla.toLowerCase().includes(termo) || normalizarTexto(u.nome).includes(termo)));
     const lista = (us: typeof candidatas) => us.map((u) => `${u.sigla} (${u.nome})`).join(', ');
-    if (candidatas.length > 1) throw invalido(`"${pedida}" corresponde a ${candidatas.length} unidades: ${lista(candidatas)}. Escreva a sigla completa da unidade desejada.`);
-    if (candidatas.length === 1) throw invalido(`"${pedida}" não é uma sigla completa. Você quis dizer ${lista(candidatas)}? Escreva a sigla completa.`);
-    throw invalido(`Unidade "${pedida}" não encontrada. Confira a sigla (exemplos nesta demonstração: DEMO-GAB, DEMO-CGL, DEMO-AJU).`);
+    // Entrega 3 · C: as candidatas vão também estruturadas ("SIGLA - Nome", como o SEI as mostra).
+    const comOpcoes = (e: ErroSei) => comCandidatas(e, { termo: pedida, opcoes: candidatas.map((u) => `${u.sigla} - ${u.nome}`) });
+    if (candidatas.length > 1) throw comOpcoes(invalido(`"${pedida}" corresponde a ${candidatas.length} unidades: ${lista(candidatas)}. Escreva a sigla completa da unidade desejada.`));
+    if (candidatas.length === 1) throw comOpcoes(invalido(`"${pedida}" não é uma sigla completa. Você quis dizer ${lista(candidatas)}? Escreva a sigla completa.`));
+    throw comOpcoes(invalido(`Unidade "${pedida}" não encontrada. Confira a sigla (exemplos nesta demonstração: DEMO-GAB, DEMO-CGL, DEMO-AJU).`));
   }
   return saida;
 }

@@ -822,3 +822,101 @@ test('atalhos S e N: favoritar o processo em foco e abrir a nota local dele', as
   expect((await estado()).favorito).toBe(antes.favorito);
   expect(erros).toEqual([]);
 });
+
+// Entrega 3 · C: candidatas do envio como botões; mover cartão no quadro abre a ação preenchida (sem gravar).
+test('ações: enviar com sigla ambígua oferece as candidatas; escolher troca a sigla e a prévia sai sem erro', async ({ ext }) => {
+  const { p, ws, erros } = await abrirDemoComEspiao(ext);
+  const alvo = await escolher(p, 'aberto');
+  const { painel } = await abrirProcesso(ws, alvo.protocolo);
+  await painel.getByRole('button', { name: 'Ações' }).click();
+  await ws.getByRole('menuitem', { name: 'Enviar processo…' }).click();
+  const dialogo = ws.getByRole('dialog', { name: 'Enviar processo' });
+  const unidades = dialogo.getByRole('textbox', { name: 'Unidades de destino (siglas)' });
+  await unidades.fill('DEMO-GAB, DEMO-CG');
+  await dialogo.getByRole('button', { name: 'Revisar' }).click();
+  // A mensagem continua; as candidatas vêm como botões.
+  await expect(dialogo.getByRole('alert')).toContainText(/corresponde a 3 unidades/);
+  const grupo = dialogo.getByRole('group', { name: /Unidades que correspondem a “DEMO-CG”/ });
+  await expect(grupo.getByRole('button')).toHaveCount(3);
+  await grupo.getByRole('button', { name: /Usar DEMO-CGP/ }).click();
+  // Só troca a sigla no formulário: nada enviado, o erro some, o foco volta ao campo.
+  await expect(unidades).toHaveValue('DEMO-GAB, DEMO-CGP');
+  await expect(unidades).toBeFocused();
+  await expect(dialogo.getByRole('alert')).toHaveCount(0);
+  await expect(dialogo.getByRole('status').filter({ hasText: 'Unidade trocada por DEMO-CGP' })).toBeVisible();
+  expect(await chamadas(p)).toEqual([{ tipo: 'enviar', aplicar: false }]);
+  await dialogo.getByRole('button', { name: 'Revisar' }).click();
+  await expect(dialogo.getByRole('table', { name: /O que muda/ })).toContainText('DEMO-CGP');
+  await expect(dialogo.getByRole('button', { name: 'Confirmar e gravar no SEI' })).toBeVisible();
+  // Sem confirmar: Esc fecha e nada foi gravado.
+  await p.keyboard.press('Escape');
+  await expect(dialogo).toHaveCount(0);
+  expect((await chamadas(p)).filter((c) => c.aplicar)).toEqual([]);
+  expect(erros).toEqual([]);
+});
+
+/** Quadro por marcador; um cartão móvel da coluna "Sem marcador" (processo com a ação Marcador) e uma coluna de marcador. */
+async function quadroPorMarcador(p: Pagina, ws: ReturnType<typeof workspace>) {
+  await ws.getByRole('group', { name: 'Modo de exibição' }).getByRole('button', { name: /Quadro/ }).click();
+  await ws.getByRole('button', { name: /^Colunas:/ }).click();
+  await ws.getByRole('menuitemradio', { name: 'Marcador' }).click();
+  await expect(ws.locator('#sm-quadro-dica')).toContainText('Nada é gravado sem a sua confirmação');
+  const id = await p.evaluate(() => {
+    const g = globalThis as unknown as { __seiProMax: { fonte: { base: { detalhes: Map<string, { acoes: Record<string, boolean> }> } } } };
+    const raiz = document.querySelector('#sei-pro-max-host')!.shadowRoot!;
+    const sem = [...raiz.querySelectorAll('.sm-coluna')].find((c) => c.getAttribute('aria-label')!.startsWith('Sem marcador'))!;
+    const ids = [...sem.querySelectorAll<HTMLElement>('.sm-cartao[draggable="true"]')].map((c) => c.dataset.cartao!);
+    return ids.find((i) => g.__seiProMax.fonte.base.detalhes.get(i)?.acoes.marcador)!;
+  });
+  expect(id).toBeTruthy();
+  const destino = ws.locator('.sm-coluna').filter({ hasNot: ws.locator('[data-cartao="' + id + '"]') }).filter({ hasNotText: /^Sem marcador/ }).first();
+  const nome = (await destino.locator('header > span').first().textContent())!.trim();
+  return { id, cartao: ws.locator(`[data-cartao="${id}"]`), destino, nome };
+}
+
+test('quadro: arrastar um cartão para outra coluna de marcador abre "Marcador" preenchido; Esc não grava nada', async ({ ext }) => {
+  const { p, ws, erros } = await abrirDemoComEspiao(ext);
+  const { cartao, destino, nome } = await quadroPorMarcador(p, ws);
+  await cartao.dragTo(destino);
+  const dialogo = ws.getByRole('dialog', { name: 'Marcador' });
+  await expect(dialogo).toBeVisible();
+  await expect(dialogo.getByText(`Aberto pelo quadro para adicionar o marcador “${nome}”`)).toBeVisible();
+  const seletor = dialogo.getByRole('combobox', { name: 'Marcador' });
+  await expect(seletor.locator('option:checked')).toHaveText(nome);
+  // A cor do marcador escolhido aparece junto do seletor.
+  await expect(dialogo.locator('.sm-marcador-escolhido')).toHaveAttribute('data-cor', /\w+/);
+  await p.keyboard.press('Escape');
+  await expect(dialogo).toHaveCount(0);
+  // Só a lista de apoio foi lida: nenhuma prévia, nenhuma gravação.
+  expect((await chamadas(p)).filter((c) => c.tipo !== 'opcoes')).toEqual([]);
+  expect(await p.evaluate(() => (globalThis as unknown as { __seiProMax: { ws: { store: { get(): { acao: unknown } } } } }).__seiProMax.ws.store.get().acao)).toBeNull();
+  await expect(cartao).toBeVisible();
+  expect(erros).toEqual([]);
+});
+
+test('quadro: "Mover para…" pelo teclado abre a mesma ação preenchida; colunas por tipo não aceitam mover', async ({ ext }) => {
+  const { p, ws, erros } = await abrirDemoComEspiao(ext);
+  const { cartao, nome } = await quadroPorMarcador(p, ws);
+  await cartao.focus();
+  await p.keyboard.press('Shift+F10');
+  const menu = ws.getByRole('menu', { name: /^Mover .* para$/ });
+  await expect(menu).toBeVisible();
+  const item = menu.getByRole('menuitem', { name: new RegExp(`^${nome.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\. Abre “Marcador”`) });
+  await expect(item).toHaveAttribute('aria-label', /Nada é gravado antes de você revisar e confirmar/);
+  // Setas até o item e Enter.
+  for (let i = 0; i < 40 && !(await item.evaluate((el) => el === (el.getRootNode() as ShadowRoot).activeElement)); i++) await p.keyboard.press('ArrowDown');
+  await p.keyboard.press('Enter');
+  const dialogo = ws.getByRole('dialog', { name: 'Marcador' });
+  await expect(dialogo.getByRole('combobox', { name: 'Marcador' }).locator('option:checked')).toHaveText(nome);
+  await p.keyboard.press('Escape');
+  await expect(dialogo).toHaveCount(0);
+  await expect(cartao).toBeFocused();
+  expect((await chamadas(p)).filter((c) => c.tipo !== 'opcoes')).toEqual([]);
+
+  // Colunas por tipo: dica diz que arrastar não muda nada e o cartão não tem "Mover para…".
+  await ws.getByRole('button', { name: /^Colunas:/ }).click();
+  await ws.getByRole('menuitemradio', { name: 'Tipo' }).click();
+  await expect(ws.locator('#sm-quadro-dica')).toContainText('arrastar não muda nada');
+  await expect(ws.locator('[data-mover]')).toHaveCount(0);
+  expect(erros).toEqual([]);
+});

@@ -1,9 +1,12 @@
 /**
- * Quadro (Kanban) por marcador, responsável, tipo ou prazo. Nesta fase é SÓ DE LEITURA: mover cartão mudaria
- * marcador ou atribuição no SEI, e escrita fica na interface original (ou no Novo Controle de Processos do SEI Pro,
- * que já tem quadro com arrastar e soltar) até a validação em SEI real.
+ * Quadro (Kanban) por marcador, responsável, tipo ou prazo.
+ *
+ * Entrega 3 · C: mover um cartão para outra coluna (arrastar, ou o menu "Mover para…" pelo teclado) NÃO grava: só
+ * abre o diálogo da ação já preenchido (Marcador: adicionar o da coluna; Atribuir: o responsável da coluna, ou remover
+ * em "Sem responsável"), que segue o fluxo normal de prévia e confirmação. Colunas por tipo ou prazo não aceitam
+ * soltar. Processo sigiloso não se move. Ver `MoverQuadro.tsx` e `arrastarQuadro.ts`.
  */
-import { useMemo, useState } from 'preact/hooks';
+import { useMemo, useRef, useState } from 'preact/hooks';
 import { agrupar } from '../../dominio/processos';
 import type { ColunasQuadro } from '../../persistencia/preferencias';
 import { useStore } from '../../estado/store';
@@ -12,6 +15,11 @@ import { useDerivados, useWorkspace } from '../contexto';
 import { numero, prazoDe, responsavelDe } from '../formato';
 import { EstrelaFavorito, IndicadorNota } from './Locais'; // Fase 2 · B
 import { MarcaNovo } from './Novidades'; // Fase 2 · C
+import { acaoAoMover, acaoDaColuna, motivoSemMover, quadroAceitaMover } from './arrastarQuadro'; // Entrega 3 · C
+import { MenuMover, useMoverNoQuadro, type ColunaDestino } from './MoverQuadro'; // Entrega 3 · C
+
+/** Tipo de dado do arrasto: só marca que é um cartão daqui (sem número nem texto do processo). */
+const TIPO_ARRASTO = 'application/x-sei-pro-max-cartao';
 
 const LIMITE = 60;
 const ROTULOS: Record<ColunasQuadro, string> = { marcador: 'Marcador', responsavel: 'Responsável', tipo: 'Tipo', prazo: 'Prazo' };
@@ -22,6 +30,28 @@ export function Quadro() {
   const s = useStore(ws.store, (e) => ({ colunas: e.prefs.colunasQuadro, aberto: e.aberto }));
   const [mais, setMais] = useState<Record<string, number>>({});
   const grupos = useMemo(() => agrupar(consulta.filtrados, s.colunas, ctx), [consulta.filtrados, s.colunas, ctx]);
+  // Entrega 3 · C: arrastar e "Mover para…".
+  const pedir = useMoverNoQuadro();
+  const aceita = quadroAceitaMover(s.colunas);
+  const [arrasto, setArrasto] = useState<{ id: string; origem: string } | null>(null);
+  const [sobre, setSobre] = useState<string | null>(null);
+  const [menuDe, setMenuDe] = useState<string | null>(null);
+  const raiz = useRef<HTMLDivElement>(null);
+  const cartao = (id: string) => raiz.current?.querySelector<HTMLElement>(`[data-cartao="${CSS.escape(id)}"]`) ?? null;
+  const destinosDe = (origem: string): ColunaDestino[] =>
+    grupos.flatMap((g) => {
+      const pre = acaoAoMover(s.colunas, origem, g.chave);
+      return pre ? [{ chave: g.chave, rotulo: g.rotulo, pre }] : [];
+    });
+  const soltar = (destino: string) => {
+    const a = arrasto;
+    setArrasto(null);
+    setSobre(null);
+    if (!a) return;
+    const p = ws.store.get().porId.get(a.id);
+    const pre = acaoAoMover(s.colunas, a.origem, destino);
+    if (p && pre) pedir(p, pre, cartao(a.id));
+  };
   return (
     <>
       <div style={{ padding: '8px 16px 0', display: 'flex', alignItems: 'center', gap: '8px' }} class="sm-suave">
@@ -34,24 +64,86 @@ export function Quadro() {
           opcoes={(Object.keys(ROTULOS) as ColunasQuadro[]).map((c) => ({ valor: c, rotulo: ROTULOS[c] }))}
           aoEscolher={(c) => ws.mudarPrefs({ colunasQuadro: c })}
         />
-        <span style={{ fontSize: '12px' }}>Somente leitura: para mover cartões, use a interface original.</span>
+        {/* Entrega 3 · C */}
+        <span style={{ fontSize: '12px' }} id="sm-quadro-dica">
+          {aceita
+            ? 'Arraste um cartão (ou use “Mover para…”) para abrir a ação já preenchida. Nada é gravado sem a sua confirmação.'
+            : `Colunas por ${ROTULOS[s.colunas].toLowerCase()}: arrastar não muda nada. Para mover, use colunas por marcador ou responsável.`}
+        </span>
       </div>
-      <div class="sm-quadro" role="list" aria-label="Quadro de processos">
+      <div class="sm-quadro" role="list" aria-label="Quadro de processos" ref={raiz}>
         {grupos.map((g) => {
           const limite = mais[g.chave] ?? LIMITE;
+          // Entrega 3 · C: durante o arrasto, a coluna diz se aceita o cartão.
+          const aceitaAqui = !!arrasto && arrasto.origem !== g.chave && !!acaoDaColuna(s.colunas, g.chave);
+          const recusa = !!arrasto && arrasto.origem !== g.chave && !aceitaAqui;
           return (
-            <section class="sm-coluna" role="listitem" key={g.chave} aria-label={`${g.rotulo}: ${g.itens.length} processos`}>
+            <section
+              class={`sm-coluna${aceitaAqui ? ' aceita-soltar' : ''}${recusa ? ' recusa-soltar' : ''}${aceitaAqui && sobre === g.chave ? ' sobre' : ''}`}
+              role="listitem"
+              key={g.chave}
+              aria-label={`${g.rotulo}: ${g.itens.length} processos`}
+              title={recusa ? motivoSemMover(s.colunas, g.chave) : undefined}
+              onDragOver={(e) => {
+                if (!arrasto) return;
+                if (!aceitaAqui) {
+                  if (e.dataTransfer) e.dataTransfer.dropEffect = 'none';
+                  return;
+                }
+                e.preventDefault();
+                if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+                if (sobre !== g.chave) setSobre(g.chave);
+              }}
+              onDragLeave={(e) => {
+                if (sobre === g.chave && !(e.currentTarget as HTMLElement).contains(e.relatedTarget as Node | null)) setSobre(null);
+              }}
+              onDrop={(e) => {
+                if (!aceitaAqui) return;
+                e.preventDefault();
+                soltar(g.chave);
+              }}
+            >
               <header>
                 <span class="sm-trunca" title={g.rotulo} style={{ color: g.tom === 'perigo' ? 'var(--sm-perigo)' : g.tom === 'aviso' ? 'var(--sm-aviso)' : undefined }}>
                   {g.rotulo}
                 </span>
+                {recusa && <span class="sm-nao-aceita">não aceita</span>}
                 <span class="n">{numero(g.itens.length)}</span>
               </header>
               <div class="cartoes">
                 {g.itens.slice(0, limite).map((p) => {
                   const pr = prazoDe(p, ctx);
+                  // Entrega 3 · C: sigiloso não arrasta nem tem "Mover para…".
+                  const movel = !p.sigiloso;
                   return (
-                    <button type="button" key={p.id} class={`sm-cartao${s.aberto === p.id ? ' aberta' : ''}`} onClick={() => ws.abrir(p.id)}>
+                    <div class={`sm-cartao-envolto${arrasto?.id === p.id ? ' arrastando' : ''}`} key={p.id}>
+                    <button
+                      type="button"
+                      class={`sm-cartao${s.aberto === p.id ? ' aberta' : ''}`}
+                      data-cartao={p.id}
+                      draggable={movel}
+                      title={p.sigiloso ? 'Processo sigiloso: não se move pelo quadro.' : undefined}
+                      aria-describedby={movel && aceita ? 'sm-quadro-dica' : undefined}
+                      onClick={() => ws.abrir(p.id)}
+                      onDragStart={(e) => {
+                        if (!movel || !e.dataTransfer) return e.preventDefault();
+                        e.dataTransfer.setData(TIPO_ARRASTO, '');
+                        e.dataTransfer.effectAllowed = 'move';
+                        setMenuDe(null);
+                        setArrasto({ id: p.id, origem: g.chave });
+                      }}
+                      onDragEnd={() => {
+                        setArrasto(null);
+                        setSobre(null);
+                      }}
+                      onKeyDown={(e) => {
+                        // Menu de contexto ou Shift+F10 no cartão focado: "Mover para…".
+                        if (!movel || !aceita || !(e.key === 'ContextMenu' || (e.key === 'F10' && e.shiftKey))) return;
+                        e.preventDefault();
+                        e.stopPropagation();
+                        setMenuDe(p.id);
+                      }}
+                    >
                       <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                         {p.naoVisualizado && <span class="sm-ponto" title="Não visualizado" />}
                         <span class="protocolo" style={{ fontWeight: p.naoVisualizado ? 700 : 400 }}>{p.protocolo}</span>
@@ -67,6 +159,16 @@ export function Quadro() {
                         {s.colunas !== 'marcador' && p.marcadores.slice(0, 2).map((m) => <Marcador key={m.nome} nome={m.nome} cor={m.cor} />)}
                       </span>
                     </button>
+                    {movel && aceita && (
+                      <MenuMover
+                        p={p}
+                        destinos={menuDe === p.id ? destinosDe(g.chave) : []}
+                        aberto={menuDe === p.id}
+                        aoAbrir={(abrir) => setMenuDe(abrir ? p.id : null)}
+                        aoEscolher={(d) => pedir(p, d.pre, cartao(p.id))}
+                      />
+                    )}
+                    </div>
                   );
                 })}
                 {g.itens.length > limite && (

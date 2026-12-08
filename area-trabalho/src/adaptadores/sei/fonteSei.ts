@@ -40,6 +40,11 @@ import { criarFavoritador } from './favoritar'; // Fase 2 · B
 import { andamentoDe, conteudoDe, dadosDe, detalheDe } from './mapear';
 import { criarCacheLimitado, criarLimitador } from './cache';
 import { extrairTrecho, temTrecho } from '../../dominio/trecho'; // Fase 2 · C
+// Entrega 3 · C
+import { lerOpcoesMarcador } from '../../../../sei-nucleo/src/dominio/painelProcesso';
+import type { OpcaoAcao } from '../../dominio/acoes';
+import { candidatasDoNucleo, comCandidatas } from '../../dominio/candidatas';
+import { opcoesDeMarcador } from './marcadores';
 
 const ACAO_DO_DESTINO: Record<Exclude<DestinoNativo, 'trocarUnidade'>, string> = {
   controle: 'procedimento_controlar',
@@ -366,6 +371,10 @@ export function criarFonteSei(dep: DependenciasFonteSei): FonteDados {
         const resumo = !op.aplicar && r.mudancas.length && !/^Vai /.test(r.resumo) ? `Ao confirmar: ${ROTULO_ACAO[acao.tipo].toLowerCase()} em ${r.alvo}.` : r.resumo;
         // Só o que o contrato pede: `dados` (extras do núcleo) fica de fora.
         return { alvo: r.alvo, mudancas: r.mudancas.map((m) => ({ campo: m.campo, antes: m.antes, depois: m.depois })), aplicado: r.aplicado, resumo };
+      } catch (e) {
+        // Entrega 3 · C: sigla ambígua ou inexistente no envio leva as candidatas do núcleo, estruturadas.
+        const candidatas = acao.tipo === 'enviar' ? candidatasDoNucleo(e) : undefined;
+        throw candidatas ? comCandidatas(e, candidatas) : e;
       } finally {
         // Depois de uma gravação (deu certo ou não), a árvore guardada pode estar velha: o detalhe relido vem do SEI.
         if (op.aplicar) {
@@ -379,6 +388,8 @@ export function criarFonteSei(dep: DependenciasFonteSei): FonteDados {
       if (p.sigiloso) throw recusaSigiloso();
       const itens = await limitar(() =>
         sei.durante(p.protocolo, abrirParaAcao(p), async () => {
+          // Entrega 3 · C: marcadores pela leitura do núcleo que mantém o ícone (de onde sai a cor).
+          if (lista === 'marcadores') return opcoesDeMarcador(await lerOpcoesMarcador(sei.http, await sei.arvore(p.protocolo, { sinal }), { sinal }));
           if (lista !== 'grupos_acompanhamento') return listarOpcoes(sei, lista, p.protocolo, { sinal });
           // Processo que já tem acompanhamento: o SEI mostra a LISTA, não o formulário (`listarOpcoes` não segue).
           // `lerOpcoesAcompanhamento` segue o link "Alterar"/"Cadastrar" da própria tela: só GETs.
@@ -386,7 +397,7 @@ export function criarFonteSei(dep: DependenciasFonteSei): FonteDados {
           return (await lerOpcoesAcompanhamento(sei.http, arv, { sinal })).grupos.map((g) => ({ id: g.valor, nome: g.texto }));
         }),
       );
-      return itens.map((i) => ({ id: i.id, nome: i.nome }));
+      return itens.map((i: OpcaoAcao): OpcaoAcao => ({ id: i.id, nome: i.nome, ...(i.cor ? { cor: i.cor } : {}) })); // cor: Entrega 3 · C
     },
 
     async localizar(referencia, sinal) {

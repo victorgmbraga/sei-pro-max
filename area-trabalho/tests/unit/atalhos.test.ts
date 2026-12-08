@@ -49,23 +49,23 @@ describe('atalhos: validação', () => {
 
 describe('atalhos: resolução', () => {
   it('tecla → comando com as escolhas; a tecla antiga deixa de agir', () => {
-    const mapa = mapaDeTeclas({ proximo: 'n' });
-    expect(comandoDaTecla(mapa, { key: 'n' })).toBe('proximo');
-    expect(comandoDaTecla(mapa, { key: 'N' })).toBe('proximo');
+    const mapa = mapaDeTeclas({ proximo: 'u' });
+    expect(comandoDaTecla(mapa, { key: 'u' })).toBe('proximo');
+    expect(comandoDaTecla(mapa, { key: 'U' })).toBe('proximo');
     expect(comandoDaTecla(mapa, { key: 'j' })).toBeNull();
     expect(comandoDaTecla(mapa, { key: 'k' })).toBe('anterior');
     expect(comandoDaTecla(mapa, { key: '?' })).toBe('ajuda');
-    expect(comandoDaTecla(mapa, { key: 'n', ctrlKey: true })).toBeNull();
+    expect(comandoDaTecla(mapa, { key: 'u', ctrlKey: true })).toBeNull();
     expect(comandoDaTecla(mapa, { key: 'Escape' })).toBeNull();
   });
   it('trocar: conflito não grava; padrão remove a escolha', () => {
     expect(trocarTecla({}, 'proximo', { key: 'k' })).toEqual({ motivo: 'conflito', outro: 'anterior' });
     expect(trocarTecla({}, 'proximo', { key: 'Enter' })).toEqual({ motivo: 'reservada' });
     expect(trocarTecla({}, 'proximo', { key: 'K', ctrlKey: true })).toEqual({ motivo: 'modificador' });
-    expect(trocarTecla({}, 'proximo', { key: 'N' })).toEqual({ escolhas: { proximo: 'n' } });
-    expect(trocarTecla({ proximo: 'n' }, 'proximo', { key: 'j' })).toEqual({ escolhas: {} });
+    expect(trocarTecla({}, 'proximo', { key: 'U' })).toEqual({ escolhas: { proximo: 'u' } });
+    expect(trocarTecla({ proximo: 'u' }, 'proximo', { key: 'j' })).toEqual({ escolhas: {} });
     // A tecla liberada por outra escolha fica livre.
-    expect(trocarTecla({ proximo: 'n' }, 'anterior', { key: 'j' })).toEqual({ escolhas: { proximo: 'n', anterior: 'j' } });
+    expect(trocarTecla({ proximo: 'u' }, 'anterior', { key: 'j' })).toEqual({ escolhas: { proximo: 'u', anterior: 'j' } });
   });
 });
 
@@ -79,7 +79,7 @@ describe('atalhos: normalização das preferências', () => {
     // "proximo" pega a tecla de "anterior": volta ao padrão.
     expect(normalizarAtalhos({ proximo: 'k' })).toEqual({});
     // Dois comandos alterados para a mesma tecla: os dois voltam.
-    expect(normalizarAtalhos({ proximo: 'n', anterior: 'n' })).toEqual({});
+    expect(normalizarAtalhos({ proximo: 'u', anterior: 'u' })).toEqual({});
     // Troca circular válida continua.
     expect(normalizarAtalhos({ proximo: 'k', anterior: 'j' })).toEqual({ proximo: 'k', anterior: 'j' });
     // Cascata: "abrir" volta ao padrão "o" e colide com quem tinha pegado o "o".

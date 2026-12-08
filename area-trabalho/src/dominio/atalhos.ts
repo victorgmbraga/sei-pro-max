@@ -37,6 +37,8 @@ export const COMANDOS = [
   { id: 'modoCompacta', descricao: 'Modo lista compacta', padrao: '2', daLista: true },
   { id: 'modoQuadro', descricao: 'Modo quadro', padrao: '3', daLista: true },
   { id: 'ajuda', descricao: 'Atalhos de teclado (esta ajuda)', padrao: '?', daLista: false },
+  { id: 'favoritar', descricao: 'Favoritar ou remover dos favoritos (processo aberto ou em foco)', padrao: 's', daLista: false },
+  { id: 'nota', descricao: 'Nota local do processo (aberto ou em foco)', padrao: 'n', daLista: false },
 ] as const satisfies readonly DefinicaoComando[];
 
 export type IdComando = (typeof COMANDOS)[number]['id'];

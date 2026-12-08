@@ -179,6 +179,18 @@ function Workspace({ ws }: { ws: Workspace }) {
       telaCheia: () => (st.aberto ? ws.alternarLeitorMaximizado() : false),
       documentoAnterior: () => ws.documentoVizinho(-1),
       documentoProximo: () => ws.documentoVizinho(1),
+      // Fase 2 · B (atalhos acrescentados na integração): o processo aberto ou, sem painel, o que está em foco na lista.
+      favoritar: () => {
+        const id = st.aberto ?? st.foco;
+        if (!id || !ws.podeFavoritar()) return false;
+        void ws.alternarFavorito(id);
+      },
+      nota: () => {
+        const id = st.aberto ?? st.foco;
+        const p = id ? st.porId.get(id) : undefined;
+        if (!p || p.sigiloso) return false;
+        ws.editarNota(p.id);
+      },
     };
     if (acoesDosAtalhos[comando]() === false) return;
     e.preventDefault();

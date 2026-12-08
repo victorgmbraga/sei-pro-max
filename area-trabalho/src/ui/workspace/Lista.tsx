@@ -288,7 +288,7 @@ export function Lista() {
   const largura = useLargura(ref);
   const escolhidas = COLUNAS_TABELA.map((c) => c.id).filter((c) => s.colunas.includes(c));
   const colunas = colunasQueCabem(escolhidas, largura);
-  const grade = `36px minmax(190px, 0.9fr) ${colunas.map((c) => LARGURAS[c]).join(' ')}`;
+  const grade = `36px minmax(240px, 0.9fr) ${colunas.map((c) => LARGURAS[c]).join(' ')}`;
   const indiceFoco = s.foco ? linhas.findIndex((l) => l.tipo === 'processo' && l.processo.id === s.foco) : -1;
 
   useEffect(() => {

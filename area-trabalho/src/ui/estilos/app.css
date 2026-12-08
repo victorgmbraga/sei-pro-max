@@ -477,6 +477,7 @@
 .sm-nota-linha { display: inline-flex; flex: none; color: var(--sm-acento); }
 @media (forced-colors: active) {
   .sm-favorito[aria-pressed="true"] { outline: 1px solid Highlight; }
+}
 /* Fase 2 · C: novos desde a última visita e prévia dos documentos */
 .sm-novo { display: inline-flex; align-items: center; height: 16px; padding: 0 var(--sm-e-2); border-radius: var(--sm-raio-total); background: var(--sm-acento-suave); color: var(--sm-acento); font-size: 10.5px; font-weight: var(--sm-peso-forte); letter-spacing: 0.02em; flex: none; cursor: help; }
 .sm-nav li.com-novos { display: flex; align-items: center; gap: var(--sm-e-2); }

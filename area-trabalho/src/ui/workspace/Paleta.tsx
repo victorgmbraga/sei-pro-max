@@ -83,7 +83,8 @@ export function Paleta() {
         });
       }
     }
-    base.push(...comandosB.processo); // Fase 2 · B
+    // Fase 2 · B, com as teclas configuradas (integração).
+    base.push(...comandosB.processo.map((c) => ({ ...c, tecla: teclasConfig[c.id === 'b:nota' ? 'nota' : 'favoritar'] })));
     for (const v of [...VISOES, VISAO_CONFIGURACOES]) {
       base.push({ id: `v:${v.id}`, grupo: 'Ir para', rotulo: v.rotulo, sub: v.tipo === 'nativo' ? 'interface original' : undefined, icone: v.icone, chaves: `${v.rotulo} ${v.dica}`, executar: () => { ws.definirVisao(v.id); fechar(); } });
     }

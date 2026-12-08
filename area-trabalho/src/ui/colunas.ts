@@ -16,7 +16,8 @@ export const LARGURAS: Record<ColunaTabela, string> = {
 export const MINIMO: Record<ColunaTabela, number> = { tipo: 140, especificacao: 160, responsavel: 90, marcadores: 130, prazo: 120, movimentacao: 100, anotacao: 130, sinais: 84, caixa: 80 }; // caixa: Fase 2 · C
 /** Quando falta espaço (painel aberto, janela estreita), as colunas saem nesta ordem, da última para a primeira. */
 export const PRIORIDADE: ColunaTabela[] = ['especificacao', 'prazo', 'marcadores', 'responsavel', 'tipo', 'movimentacao', 'sinais', 'anotacao', 'caixa']; // caixa: Fase 2 · C
-export const FIXAS = 36 + 190;
+// 240: o número do processo com estrela de favorito e marca "novo" (Fase 2) sem cortar.
+export const FIXAS = 36 + 240;
 
 /** Colunas escolhidas que cabem na largura disponível, mantendo a ordem de exibição. */
 export function colunasQueCabem(escolhidas: readonly ColunaTabela[], largura: number): ColunaTabela[] {

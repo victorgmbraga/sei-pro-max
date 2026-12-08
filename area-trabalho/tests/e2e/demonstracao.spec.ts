@@ -450,24 +450,24 @@ test('atalhos configuráveis: trocar a tecla de um comando, usar a nova; a antig
   // Esc cancela.
   await p.keyboard.press('Escape');
   await expect(mensagem).toContainText('Alteração cancelada');
-  // Agora sim: N.
+  // Agora sim: U.
   await secao.getByRole('button', { name: 'Alterar a tecla de Próximo processo' }).click();
-  await p.keyboard.press('n');
-  await expect(mensagem).toContainText('"Próximo processo" agora é N.');
-  await expect(secao.locator('tr[data-comando="proximo"] .sm-kbd')).toHaveText('N');
+  await p.keyboard.press('u');
+  await expect(mensagem).toContainText('"Próximo processo" agora é U.');
+  await expect(secao.locator('tr[data-comando="proximo"] .sm-kbd')).toHaveText('U');
 
   // A ajuda mostra a tecla configurada.
   await ws.getByRole('button', { name: 'Atalhos de teclado (?)' }).click();
   const ajuda = ws.getByRole('dialog', { name: 'Atalhos de teclado' });
-  await expect(ajuda.getByRole('row', { name: /Próximo processo/ }).locator('.sm-kbd')).toHaveText('N');
+  await expect(ajuda.getByRole('row', { name: /Próximo processo/ }).locator('.sm-kbd')).toHaveText('U');
   await p.keyboard.press('Escape');
 
-  // Na lista: N move o foco; J não faz mais nada.
+  // Na lista: U move o foco; J não faz mais nada.
   await ws.getByRole('navigation').getByRole('button', { name: /Recebidos/ }).click();
   await ws.locator('#sm-busca').press('ArrowDown');
   const inicio = await focoAtual(p);
   expect(inicio).not.toBeNull();
-  await p.keyboard.press('n');
+  await p.keyboard.press('u');
   await expect.poll(() => focoAtual(p)).not.toBe(inicio);
   const depois = await focoAtual(p);
   await p.keyboard.press('j');
@@ -481,7 +481,7 @@ test('atalhos configuráveis: trocar a tecla de um comando, usar a nova; a antig
   await p.reload();
   await expect(ws.getByRole('navigation').getByRole('button', { name: /Recebidos/ })).toContainText(/\d+/);
   await ws.getByRole('navigation').getByRole('button', { name: 'Configurações' }).click();
-  await expect(secao.locator('tr[data-comando="proximo"] .sm-kbd')).toHaveText('N');
+  await expect(secao.locator('tr[data-comando="proximo"] .sm-kbd')).toHaveText('U');
   await secao.getByRole('button', { name: 'Restaurar a tecla padrão de Próximo processo' }).click();
   await expect(secao.locator('tr[data-comando="proximo"] .sm-kbd')).toHaveText('J');
   expect(erros).toEqual([]);
@@ -790,5 +790,35 @@ test('prévia do documento: cartão ao parar o mouse e ao focar pelo teclado; tr
   await html.hover();
   await expect(cartao.locator('[data-trecho]')).toBeVisible();
   expect(await leituras()).toBe(1);
+  expect(erros).toEqual([]);
+});
+
+// Integração da Fase 2: atalhos de favoritar (S) e nota local (N), no processo em foco e no aberto.
+test('atalhos S e N: favoritar o processo em foco e abrir a nota local dele', async ({ ext }) => {
+  const { p, ws, erros } = await abrirNaDemo(ext);
+  type G = { __seiProMax: { ws: { store: { get(): { foco: string | null; aberto: string | null; favoritos: Set<string>; porId: Map<string, { sigiloso: boolean }> } } } } };
+  const estado = () =>
+    p.evaluate(() => {
+      const st = (globalThis as unknown as G).__seiProMax.ws.store.get();
+      return { foco: st.foco, aberto: st.aberto, favorito: st.foco ? st.favoritos.has(st.foco) : null, sigiloso: st.foco ? !!st.porId.get(st.foco)?.sigiloso : null };
+    });
+  await ws.locator('#sm-busca').press('ArrowDown');
+  // Primeiro processo não sigiloso em foco.
+  for (let i = 0; i < 10 && (await estado()).sigiloso !== false; i++) await p.keyboard.press('j');
+  const antes = await estado();
+  expect(antes.foco).not.toBeNull();
+  expect(antes.sigiloso).toBe(false);
+  await p.keyboard.press('s');
+  await expect.poll(async () => (await estado()).favorito).toBe(!antes.favorito);
+  await p.keyboard.press('s');
+  await expect.poll(async () => (await estado()).favorito).toBe(antes.favorito);
+  // N abre o processo em foco nos Detalhes, com o cursor na nota (abrir é ação explícita, como O).
+  await p.keyboard.press('n');
+  await expect.poll(async () => (await estado()).aberto).toBe(antes.foco);
+  await expect(ws.getByRole('textbox', { name: /Nota local/ })).toBeFocused();
+  // Dentro da nota, as letras são texto, não atalho.
+  await p.keyboard.type('sn');
+  await expect(ws.getByRole('textbox', { name: /Nota local/ })).toHaveValue('sn');
+  expect((await estado()).favorito).toBe(antes.favorito);
   expect(erros).toEqual([]);
 });

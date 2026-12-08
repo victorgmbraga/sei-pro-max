@@ -83,12 +83,28 @@ Padrões de tela (em `ui/workspace/`):
     de onde vem a contagem. A coluna do processo tem no mínimo 240 px para caber número, estrela e "novo".
   - **Prévia do documento** (`.sm-previa-doc`, `role="tooltip"` ligado por `aria-describedby`): 500 ms de mouse
     parado ou foco pelo teclado (`:focus-visible`); Esc, sair, clicar ou rolar fecham.
+- Entrega 3:
+  - **Selecionar para PDF** (`.sm-docs-barra`, `.sm-pdf`, `role="region"`): barra no topo da aba Documentos (e da
+    árvore na tela cheia) com contagem em `aria-live`, "Todos", "Nenhum", "Gerar PDF (N)" (primário) e fechar.
+    Documentos viram linhas marcáveis (`.sm-doc-marcavel`, caixa de seleção); cancelado e sigiloso ficam desabilitados
+    (`.fora`, com dica). O resultado (`.sm-pdf-estado`, `role="status"`) traz "Baixar PDF" e "Abrir em nova aba"; o que o SEI
+    deixou de fora fica em `.sm-pdf-fora`.
+  - **Incluir documento** (item do menu "Ações", ícone `documentoMais`): tipos com filtro digitável
+    (`.sm-tipos-documento`), campos curtos lado a lado (`.sm-campos-lado`), nível com hipótese legal quando restrito.
+    No fim, "Abrir no SEI para editar". Erro sem gravação: alerta "Nada foi gravado no SEI" e volta ao formulário.
+  - **Candidatas do envio** (`.sm-candidatas`, `role="group"`): botões "Usar SIGLA - Nome" abaixo do erro da prévia.
+  - **Marcador escolhido** (`.sm-marcador-escolhido`): o marcador com a cor do SEI no formulário e na prévia.
+  - **Mover no quadro**: cartão arrastável; coluna que aceita fica tracejada em `--sm-acento` (`.aceita-soltar`,
+    `.sobre` com `--sm-acento-suave`), a que recusa fica a 60% com dica (`.recusa-soltar`, `.sm-nao-aceita`). Pelo
+    teclado: botão `.sm-mover` no cartão, menu de contexto ou Shift+F10 abrem `.sm-menu-mover` (`role="menu"`, setas,
+    Esc), cada item anuncia o que a ação preenchida vai propor.
 
 ## Pendências
 
 - Contraste das células "depois" tingidas da prévia e do texto branco no botão de confirmar vermelho.
 - Diálogo de ação abaixo de 760 px e com `forced-colors`: não conferidos.
 - Fase 2: captura de tecla com leitor de tela real e teclados com tecla morta; contraste do selo "novo" (`-suave`).
+- Entrega 3: arrastar com toque (só mouse e teclado testados); barra do PDF abaixo de 760 px.
 
 - Auditoria com leitor de tela real (NVDA/Orca): não feita.
 - Medir o contraste dos selos e marcadores tingidos.

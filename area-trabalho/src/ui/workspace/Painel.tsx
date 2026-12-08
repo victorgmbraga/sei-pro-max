@@ -162,7 +162,7 @@ function Cabecalho({ p, detalhe, dadosVisiveis, alternarDados }: { p: Processo; 
           </>
         ) : (
           <span class="sm-fraco" style={{ fontSize: '12px' }}>
-            Para assinar ou incluir documentos, abra o processo pela pesquisa do SEI.
+            Para assinar documentos, abra o processo pela pesquisa do SEI.
           </span>
         )}
       </div>

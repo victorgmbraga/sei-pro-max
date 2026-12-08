@@ -6,9 +6,22 @@ alterna entre as duas. É parte deste fork do SEI Pro e reaproveita a leitura do
 `grade-controle`).
 
 > **Experimental.** A leitura foi validada num SEI 5.0.4. As **ações do processo** (anotação, andamento, atribuir,
-> acompanhamento, marcador, enviar, concluir, reabrir) mostram antes a prévia calculada pelo SEI e só gravam com um
-> clique em "Confirmar e gravar no SEI"; ainda não foram validadas num SEI 5 real. Assinar, editar e incluir documento
-> continuam na interface original (botão "Abrir no SEI"). Ver [docs/COMPATIBILITY.md](../docs/COMPATIBILITY.md).
+> acompanhamento, marcador, enviar, concluir, reabrir, incluir documento) mostram antes a prévia calculada pelo SEI e
+> só gravam com um clique em "Confirmar e gravar no SEI"; só a anotação foi validada num SEI 5 real. Assinar e editar
+> documento continuam na interface original (botão "Abrir no SEI"). Ver [docs/COMPATIBILITY.md](../docs/COMPATIBILITY.md).
+
+## No processo e no quadro
+
+- **Ações** (botão no cabeçalho do processo ou tecla `a`): o menu mostra só o que o SEI oferece no processo. Cada ação
+  passa por prévia e confirmação. **Incluir documento** cria o documento (tipo, descrição, nome na árvore, número,
+  nível); o texto se escreve no editor do SEI ("Abrir no SEI para editar").
+- **Selecionar para PDF** (aba Documentos ou tela cheia): marque os documentos, "Gerar PDF (N)" pede o arquivo ao SEI,
+  e "Baixar PDF" ou "Abrir em nova aba" usam o link que o SEI entregou. Marcar não lê nada; só o clique gera.
+- **Quadro** (tecla `3`, colunas por marcador ou responsável): arrastar um cartão para outra coluna, ou "Mover para…"
+  (botão do cartão, menu de contexto ou Shift+F10), abre a ação de marcador ou de atribuir **já preenchida**. Soltar
+  não grava nada.
+- **Enviar** para uma sigla ambígua mostra as unidades candidatas como botões; escolher uma só troca a sigla no
+  formulário.
 
 ## Instalar no Brave (ou Chrome/Edge), modo desenvolvedor
 

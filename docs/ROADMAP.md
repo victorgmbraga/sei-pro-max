@@ -38,12 +38,12 @@ SEI 5.0.4 (ver [COMPATIBILITY](COMPATIBILITY.md)).
 - [x] Contrato das ações e diálogo de confirmação "antes → depois" (prévia do `sei-nucleo` com `aplicar: false`)
 - [x] Atribuir, marcadores, anotação, acompanhamento especial, andamento, enviar, concluir/reabrir
 - [ ] Validar no SEI 5 real (formulários só testados com telas do SEI 4.1; enviar e concluir sem captura completa)
-- [ ] Incluir documento pelo fluxo nativo do SEI (escolher tipo e editor): falta captura das telas
-- [ ] Unidades candidatas do envio como botões (hoje vêm no texto do erro); cor do marcador recém-aplicado na linha
+- [x] Incluir documento pelo fluxo nativo do SEI (Entrega 3; o texto continua no editor do SEI)
+- [x] Unidades candidatas do envio como botões; cor do marcador recém-aplicado na linha (Entrega 3)
 
 ## Fase 2 — produtividade
 
-Feito antecipadamente (leitura): quadro Kanban (só leitura), abas internas, paleta de comandos, visão geral, filtros
+Feito antecipadamente (leitura): quadro Kanban, abas internas, paleta de comandos, visão geral, filtros
 salvos, atalhos.
 
 Concluída em 08/12/2026 (testada na demonstração e no SEI falso; falta conferir num SEI real):
@@ -57,15 +57,28 @@ Concluída em 08/12/2026 (testada na demonstração e no SEI falso; falta confer
 - [ ] Validar no SEI 5 real: id da unidade no contexto (sem ele, "novos" fica desligado), convivência com o módulo
   Favoritos na mesma página, trecho de documentos reais grandes
 
+## Entrega 3 (08/12/2026) — documentos e quadro
+
+Testada na demonstração e no SEI falso; falta conferir num SEI real (ver [COMPATIBILITY](COMPATIBILITY.md)):
+
+- [x] Gerar PDF dos documentos escolhidos ("Selecionar para PDF" na aba Documentos e na tela cheia; só por clique)
+- [x] Incluir documento como ação do processo (tipo, descrição, nome na árvore, número, nível, hipótese, modelo), com
+  prévia e confirmação; "nada foi gravado" só quando se sabe
+- [x] Quadro deixa de ser só leitura: arrastar ou "Mover para…" abre a ação de marcador ou atribuir já preenchida
+- [x] Candidatas do envio como botões; cor do marcador nas opções e na linha
+- [ ] Capturas que faltam (SEI 5, anonimizadas): tela de cadastro do documento e a resposta, lupa
+  `documento_selecionar` do PDF, lista de blocos de assinatura
+- [ ] Blocos de assinatura dentro do workspace: espera a captura da lista
+
 ## Fase 3 — escrita e telas secundárias
 
 Pré-requisito: cada ação de escrita passa a usar o `sei-nucleo` com **confirmação explícita** e as confirmações
 nativas preservadas. Nada de assinatura automatizada. O `sei-nucleo` já tem, com testes, anotação, andamento,
 atribuição, acompanhamento especial, marcadores e envio (`dominio/acoesProcesso.ts`, `dominio/tramitacao.ts`).
 
-- [ ] Atribuir, marcadores, anotação, enviar, concluir (com confirmação)
-- [ ] Incluir documento e editar (abrindo o editor nativo)
+- [x] Atribuir, marcadores, anotação, enviar, concluir (com confirmação): Entrega 2
+- [x] Incluir documento (Entrega 3); editar continua abrindo o editor nativo
 - [ ] Blocos de assinatura dentro do workspace
-- [ ] Telas administrativas, ferramentas de documento (PDF, comparador) integradas
+- [ ] Telas administrativas, ferramentas de documento (comparador) integradas; PDF do processo feito na Entrega 3
 - [ ] IA opcional, desligada por padrão, só com autorização institucional e consentimento do usuário
 - [ ] Integrações externas (somente com autorização)

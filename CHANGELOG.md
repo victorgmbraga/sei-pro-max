@@ -19,6 +19,18 @@ Mudanças deste fork. O histórico do SEI Pro original está nas releases do ups
 - Copiar sem área de transferência (página sem HTTPS) mostra o aviso de falha em vez de lançar exceção.
 
 ### Adicionado
+- **Entrega 3 (documentos e quadro)**:
+  - **Gerar PDF dos documentos escolhidos** ("Selecionar para PDF" na aba Documentos e na tela cheia, e na paleta):
+    marcar não faz requisição; "Gerar PDF (N)" pede o arquivo ao SEI só no clique, cancelável; "Baixar PDF" e "Abrir
+    em nova aba" usam o link que o SEI entregou; o que ficou de fora é listado.
+  - **Incluir documento** no menu "Ações": tipo (com filtro), descrição, nome na árvore, número, nível e hipótese,
+    documento modelo. Prévia sem criar nada; grava só no clique em confirmar. O texto continua no editor do SEI.
+    Quando se sabe que nada foi gravado, a tela diz isso e volta ao formulário.
+  - **Quadro sem ser só leitura**: arrastar um cartão para outra coluna (por marcador ou responsável) ou "Mover
+    para…" (botão, menu de contexto, Shift+F10) abre a ação já preenchida. Soltar não grava.
+  - **Unidades candidatas do envio** como botões no erro da prévia.
+  - **Cor do marcador** nas opções do formulário e no marcador recém-aplicado na linha.
+  - O aviso "Para assinar ou incluir documentos…" do painel passa a falar só de assinar.
 - **Fase 2 (produtividade)**:
   - **Filtros e ordem por visão**: cada visão lembra seus filtros, ordem e agrupamento. Só os filtros de operador
     com vocabulário da unidade são gravados; texto livre e dados do processo valem só na sessão.

@@ -130,11 +130,33 @@ A interface só conhece o contrato `FonteDados` (`src/adaptadores/fonte.ts`). H�
   `ws.ctx()` passa a ter `visitaAnterior` e os processos, `vistoEm` (o operador `novo:visita` e a ordem `novo` da
   grade passam a funcionar).
 
+### 3.3 Entrega 3 (documentos e quadro)
+
+- **PDF dos documentos escolhidos** (`dominio/pdf.ts`, `estado/pdf.ts` → `ws.pdf`, `adaptadores/sei/pdf.ts`,
+  `adaptadores/demo/pdfDemo.ts`, `ui/workspace/Pdf.tsx`): `FonteDados.gerarPdf?(p, idsDocumentos, sinal)` devolve
+  `{ link, nome, foraDoPdf }`. No SEI, `gerarPdfDocumentos` do `sei-nucleo` com a árvore da linha (`sei.durante`). Na
+  demonstração, um PDF fictício mínimo em `blob:`. O download é um `<a download>` com o link; nada é guardado.
+- **Incluir documento** (`adaptadores/sei/incluirDocumento.ts`, `adaptadores/demo/documentoDemo.ts`,
+  `ui/formularioDocumento.ts`, `ui/workspace/IncluirDocumento.tsx`): nova ação `incluirDocumento` em `dominio/acoes.ts`
+  (tipo por id, descrição, nome na árvore, número, nível, hipótese, documento modelo; `LIMITE_DOCUMENTO`), listas
+  `tipos_documento` e `hipoteses_legais`. No SEI, `criarDocumento` do `sei-nucleo` (com `conferirTipos` e
+  `acompanharCadastro`); oferecida quando a árvore tem `documento_escolher_tipo`. `marcarNadaGravado`/`nadaGravado`
+  (e `EstadoAcao.nadaGravado`) distinguem "nada foi gravado" de "pode ter gravado".
+- **Candidatas do envio** (`dominio/candidatas.ts`, `ui/workspace/CandidatasUnidade.tsx`): o adaptador anexa
+  `{ termo, opcoes }` ao próprio `ErroSei` (`comCandidatas`); o estado as expõe em `EstadoAcao.candidatas`.
+- **Cor do marcador** (`dominio/corMarcador.ts`, `adaptadores/sei/marcadores.ts`): `OpcaoAcao.cor?`, lida por
+  `lerOpcoesMarcador` do `sei-nucleo` (ícone `svg/marcador_<cor>.svg`), com a mesma regra da grade; o marcador
+  recém-aplicado aparece na linha com a cor certa.
+- **Mover no quadro** (`ui/workspace/arrastarQuadro.ts`, `MoverQuadro.tsx`, `ui/preenchimentoAcao.ts`): arrastar ou
+  "Mover para…" (botão, menu de contexto, Shift+F10) chama `ControleAcoes.abrir(tipo, id, origem, inicial)`, cujo 4º
+  parâmetro (opcional) preenche o formulário por nome do marcador ou sigla do usuário.
+
 ## 4. O que não foi feito de propósito
 
-- **Escrita só com prévia e confirmação** (Entrega 2): anotação, andamento, atribuir, acompanhamento, marcador, enviar,
-  concluir e reabrir, pelas funções do `sei-nucleo` (a mesma função faz a prévia com `aplicar: false` e grava com
-  `aplicar: true`). **Assinar, editar documento e incluir documento continuam na interface original.**
+- **Escrita só com prévia e confirmação** (Entregas 2 e 3): anotação, andamento, atribuir, acompanhamento, marcador,
+  enviar, concluir, reabrir e incluir documento, pelas funções do `sei-nucleo` (a mesma função faz a prévia com `aplicar: false` e grava com
+  `aplicar: true`). **Assinar e editar documento continuam na interface original.** Incluir documento (Entrega 3) cria o documento pelo
+  mesmo fluxo; o texto se escreve no editor do SEI ("Abrir no SEI para editar" abre o processo na interface original).
 - **Nenhum link montado**: só links que o SEI entregou (com `infra_hash`), validados como da mesma origem.
 - **Processo sigiloso não é lido** pelo painel: vai para a interface original, que aplica a credencial de acesso.
 - **Sem IA, sem telemetria, sem servidor externo.**

@@ -38,7 +38,7 @@ O SEI do órgão precisa ter o módulo **mod-wssei**, o mesmo do aplicativo SEI 
 
 ## SEI Pro Max (experimental)
 
-Este fork inclui o **SEI Pro Max**: uma área de trabalho em três colunas para o SEI, com navegação à esquerda, lista de processos no centro e árvore, tramitações e visualizador de documentos à direita. Ela abre sozinha no Controle de Processos e funciona sobre a interface original, que volta com um clique ou **Alt+Shift+M**. Nesta fase o SEI Pro Max só lê; edições e assinaturas continuam na interface original. Nada sai do navegador.
+Este fork inclui o **SEI Pro Max**: uma área de trabalho em três colunas para o SEI, com navegação à esquerda, lista de processos no centro e árvore, tramitações e visualizador de documentos à direita. Ela abre sozinha no Controle de Processos e funciona sobre a interface original, que volta com um clique ou **Alt+Shift+M**. As ações do processo (anotação, andamento, atribuir, marcador, enviar, concluir, incluir documento e outras) só gravam depois de uma prévia calculada pelo SEI e de um clique em confirmar; assinar e editar documentos continuam na interface original. Nada sai do navegador.
 
 Instalação pelo modo desenvolvedor do Brave/Chrome/Edge, comandos e limitações em [area-trabalho/README.md](./area-trabalho/README.md). Arquitetura, segurança e compatibilidade estão em [docs/](./docs/ARCHITECTURE.md).
 

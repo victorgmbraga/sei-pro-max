@@ -18,6 +18,7 @@ import { combinarComCaixa, type ItemExterno, type OrigemExterna } from '../domin
 import { alternarOrdem, type AgruparPor, type CampoOrdem, type CriterioOrdem, type Ctx, type Processo } from '../dominio/processos';
 import { alternarTermo, type LinhaLista } from '../dominio/consulta';
 import { definicaoDe, type IdVisao } from '../dominio/visoes';
+import { comFiltrosDaBusca, comVisao, estadoDaVisao, visaoLembravel } from '../dominio/filtrosVisao'; // Fase 2 · A
 import { LIMITES, preferenciasPadrao, type ArmazemPreferencias, type ColunaTabela, type Preferencias } from '../persistencia/preferencias';
 import { codigoDoErro, mensagemParaUsuario, registrarFalha, sessaoExpirada } from '../seguranca/registro';
 import { contarAcao, contarCamposDados, contarLeitura } from '../diagnostico/contadores';
@@ -134,6 +135,11 @@ export interface Workspace {
   alternarFiltro(termo: string): void;
   ordenarPor(campo: CampoOrdem, acrescentar: boolean): void;
   definirAgrupar(a: AgruparPor): void;
+  // Fase 2 · A
+  /** Esquece o que a visão atual lembra (filtros, ordem e agrupamento) e limpa a busca dela. */
+  limparFiltrosDaVisao(): void;
+  /** Liga/desliga "lembrar filtros e ordem por visão" (desligado: busca, ordem e agrupamento compartilhados). */
+  definirLembrarPorVisao(ligado: boolean): void;
   alternarGrupo(chave: string): void;
   selecionar(id: string, modo: { alternar?: boolean; intervalo?: boolean }, linhas: readonly LinhaLista[]): void;
   selecionarTodos(ids: readonly string[]): void;
@@ -222,6 +228,10 @@ export function criarWorkspace(fonte: FonteDados, armazem: ArmazemPreferencias, 
   const leituras = new Map<string, AbortController>();
   let avisoSeq = 0;
   let relogioAviso: ReturnType<typeof setTimeout> | null = null;
+  // Fase 2 · A: busca inteira (texto livre inclusive) de cada visão de lista, SÓ em memória nesta aba.
+  const buscasDaSessao = new Map<IdVisao, string>();
+  /** Busca de quando se entrou numa visão sem lista própria (visão geral, pesquisa...): se mudou lá, vai junto. */
+  let buscaAoEntrar = '';
 
   const ctx = (): Ctx => ({ hoje: hoje() as Ctx['hoje'], agora: agora(), eu: contexto.usuario.login || undefined });
 
@@ -247,6 +257,32 @@ export function criarWorkspace(fonte: FonteDados, armazem: ArmazemPreferencias, 
     const prefs = { ...store.get().prefs, ...p };
     store.set({ prefs });
     armazem.gravar(prefs);
+  }
+
+  // Fase 2 · A: filtros e ordem por visão.
+  const lembra = (id: IdVisao): boolean => store.get().prefs.lembrarPorVisao && visaoLembravel(id);
+
+  function gravarFiltrosDaVisao(busca: string) {
+    const s = store.get();
+    if (!lembra(s.visao)) return;
+    const porVisao = comFiltrosDaBusca(s.prefs.porVisao, s.visao, busca);
+    if (porVisao !== s.prefs.porVisao) mudarPrefs({ porVisao });
+  }
+
+  /** Busca, ordem e agrupamento ao passar da visão `de` para `para` (vazio: fica o que está, como antes). */
+  function estadoAoTrocar(de: IdVisao, para: IdVisao): Partial<EstadoWorkspace> {
+    const s = store.get();
+    if (!s.prefs.lembrarPorVisao) return {};
+    if (lembra(de)) buscasDaSessao.set(de, s.busca);
+    if (!lembra(para)) {
+      buscaAoEntrar = s.busca;
+      return {};
+    }
+    // Digitou na busca fora de uma lista (ex.: na visão geral) e foi para uma lista: a busca vai junto.
+    const levar = !lembra(de) && s.busca !== buscaAoEntrar ? s.busca : undefined;
+    const e = estadoDaVisao(s.prefs.porVisao, para, s.prefs, levar ?? buscasDaSessao.get(para));
+    if (levar !== undefined) queueMicrotask(() => gravarFiltrosDaVisao(levar));
+    return { ...e, recolhidos: new Set() };
   }
 
   function avisar(texto: string, tom: Aviso['tom'] = 'info') {
@@ -392,7 +428,9 @@ export function criarWorkspace(fonte: FonteDados, armazem: ArmazemPreferencias, 
 
     async iniciar() {
       const prefs = await armazem.carregar();
-      store.set({ prefs, prefsCarregadas: true, visao: prefs.visaoInicial, ordem: prefs.ordem, agrupar: prefs.agrupar });
+      // Fase 2 · A: a visão inicial já entra com os filtros e a ordem que ela lembra.
+      const inicial = prefs.lembrarPorVisao && visaoLembravel(prefs.visaoInicial) ? estadoDaVisao(prefs.porVisao, prefs.visaoInicial, prefs) : { ordem: prefs.ordem, agrupar: prefs.agrupar };
+      store.set({ prefs, prefsCarregadas: true, visao: prefs.visaoInicial, ...inicial });
       if (definicaoDe(prefs.visaoInicial).tipo === 'externa') ws.carregarExternos(prefs.visaoInicial as OrigemExterna);
       await ws.carregar();
     },
@@ -462,26 +500,57 @@ export function criarWorkspace(fonte: FonteDados, armazem: ArmazemPreferencias, 
         return;
       }
       if (def.tipo === 'externa') ws.carregarExternos(id as OrigemExterna);
-      store.set({ visao: id, selecao: new Set(), ancora: null, foco: null });
+      store.set({ ...estadoAoTrocar(store.get().visao, id), visao: id, selecao: new Set(), ancora: null, foco: null }); // Fase 2 · A
     },
 
     definirBusca(busca) {
       store.set({ busca, foco: null });
+      gravarFiltrosDaVisao(busca); // Fase 2 · A
     },
 
     alternarFiltro(termo) {
       store.set({ busca: alternarTermo(store.get().busca, termo), foco: null });
+      gravarFiltrosDaVisao(store.get().busca); // Fase 2 · A
     },
 
     ordenarPor(campo, acrescentar) {
       const ordem = alternarOrdem(store.get().ordem, campo, acrescentar);
       store.set({ ordem });
-      mudarPrefs({ ordem });
+      // Fase 2 · A: na visão que lembra, a ordem é dela; senão, a global (como antes).
+      const s = store.get();
+      if (lembra(s.visao)) mudarPrefs({ porVisao: comVisao(s.prefs.porVisao, s.visao, { ordem }) });
+      else mudarPrefs({ ordem });
     },
 
     definirAgrupar(agrupar) {
       store.set({ agrupar, recolhidos: new Set() });
-      mudarPrefs({ agrupar });
+      // Fase 2 · A
+      const s = store.get();
+      if (lembra(s.visao)) mudarPrefs({ porVisao: comVisao(s.prefs.porVisao, s.visao, { agrupar }) });
+      else mudarPrefs({ agrupar });
+    },
+
+    // Fase 2 · A
+    limparFiltrosDaVisao() {
+      const s = store.get();
+      buscasDaSessao.delete(s.visao);
+      const porVisao = { ...s.prefs.porVisao };
+      delete porVisao[s.visao];
+      store.set({ busca: '', foco: null, ordem: s.prefs.ordem, agrupar: s.prefs.agrupar, recolhidos: new Set() });
+      mudarPrefs({ porVisao });
+    },
+
+    // Fase 2 · A
+    definirLembrarPorVisao(ligado) {
+      buscasDaSessao.clear();
+      mudarPrefs({ lembrarPorVisao: ligado });
+      const s = store.get();
+      if (ligado && visaoLembravel(s.visao)) {
+        // A busca atual passa a ser a desta visão; ordem e agrupamento, os que ela lembra (ou os globais).
+        const e = estadoDaVisao(s.prefs.porVisao, s.visao, s.prefs, s.busca);
+        store.set({ ordem: e.ordem, agrupar: e.agrupar });
+        gravarFiltrosDaVisao(s.busca);
+      } else store.set({ ordem: s.prefs.ordem, agrupar: s.prefs.agrupar });
     },
 
     alternarGrupo(chave) {
@@ -734,7 +803,8 @@ export function criarWorkspace(fonte: FonteDados, armazem: ArmazemPreferencias, 
       const f = store.get().prefs.filtrosSalvos.find((x) => x.id === id);
       if (!f) return;
       ws.definirVisao(f.visao);
-      store.set({ busca: f.busca, paletaAberta: false });
+      ws.definirBusca(f.busca); // Fase 2 · A: passa por definirBusca para a visão lembrar os filtros dele
+      store.set({ paletaAberta: false });
     },
 
     excluirFiltro(id) {

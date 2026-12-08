@@ -426,3 +426,115 @@ test('ações: durante a gravação nada se cancela; erro na gravação manda co
   await expect(dialogo).toHaveCount(0);
   expect(erros).toEqual([]);
 });
+
+// Fase 2 · A: atalhos configuráveis e filtros lembrados por visão.
+type GlobalDemo = { __seiProMax: { ws: { store: { get(): { foco: string | null; busca: string } } } } };
+const focoAtual = (p: import('@playwright/test').Page) => p.evaluate(() => (globalThis as unknown as GlobalDemo).__seiProMax.ws.store.get().foco);
+
+test('atalhos configuráveis: trocar a tecla de um comando, usar a nova; a antiga deixa de agir', async ({ ext }) => {
+  const p = await ext.contexto.newPage();
+  const erros: string[] = [];
+  p.on('pageerror', (e) => erros.push(e.name));
+  await p.goto(`chrome-extension://${ext.id}/html/area-trabalho-demo.html?rapido`);
+  const ws = workspace(p);
+  await expect(ws.getByRole('navigation').getByRole('button', { name: /Recebidos/ })).toContainText(/\d+/);
+
+  await ws.getByRole('navigation').getByRole('button', { name: 'Configurações' }).click();
+  const secao = ws.getByRole('region', { name: 'Atalhos de teclado' });
+  const mensagem = secao.getByRole('status');
+  // Conflito: não grava.
+  await secao.getByRole('button', { name: 'Alterar a tecla de Próximo processo' }).click();
+  await expect(mensagem).toContainText('Pressione a nova tecla');
+  await p.keyboard.press('k');
+  await expect(mensagem).toContainText('já é de "Processo anterior"');
+  // Esc cancela.
+  await p.keyboard.press('Escape');
+  await expect(mensagem).toContainText('Alteração cancelada');
+  // Agora sim: N.
+  await secao.getByRole('button', { name: 'Alterar a tecla de Próximo processo' }).click();
+  await p.keyboard.press('n');
+  await expect(mensagem).toContainText('"Próximo processo" agora é N.');
+  await expect(secao.locator('tr[data-comando="proximo"] .sm-kbd')).toHaveText('N');
+
+  // A ajuda mostra a tecla configurada.
+  await ws.getByRole('button', { name: 'Atalhos de teclado (?)' }).click();
+  const ajuda = ws.getByRole('dialog', { name: 'Atalhos de teclado' });
+  await expect(ajuda.getByRole('row', { name: /Próximo processo/ }).locator('.sm-kbd')).toHaveText('N');
+  await p.keyboard.press('Escape');
+
+  // Na lista: N move o foco; J não faz mais nada.
+  await ws.getByRole('navigation').getByRole('button', { name: /Recebidos/ }).click();
+  await ws.locator('#sm-busca').press('ArrowDown');
+  const inicio = await focoAtual(p);
+  expect(inicio).not.toBeNull();
+  await p.keyboard.press('n');
+  await expect.poll(() => focoAtual(p)).not.toBe(inicio);
+  const depois = await focoAtual(p);
+  await p.keyboard.press('j');
+  await p.waitForTimeout(150);
+  expect(await focoAtual(p)).toBe(depois);
+  await p.keyboard.press('k');
+  await expect.poll(() => focoAtual(p)).toBe(inicio);
+
+  // Sobrevive a recarregar; "Restaurar padrão" devolve o J.
+  await p.waitForTimeout(600);
+  await p.reload();
+  await expect(ws.getByRole('navigation').getByRole('button', { name: /Recebidos/ })).toContainText(/\d+/);
+  await ws.getByRole('navigation').getByRole('button', { name: 'Configurações' }).click();
+  await expect(secao.locator('tr[data-comando="proximo"] .sm-kbd')).toHaveText('N');
+  await secao.getByRole('button', { name: 'Restaurar a tecla padrão de Próximo processo' }).click();
+  await expect(secao.locator('tr[data-comando="proximo"] .sm-kbd')).toHaveText('J');
+  expect(erros).toEqual([]);
+});
+
+test('filtros por visão: o filtro fica na visão ao trocar e ao recarregar; o texto livre não volta', async ({ ext }) => {
+  const p = await ext.contexto.newPage();
+  const erros: string[] = [];
+  p.on('pageerror', (e) => erros.push(e.name));
+  await p.goto(`chrome-extension://${ext.id}/html/area-trabalho-demo.html?rapido`);
+  const ws = workspace(p);
+  const nav = ws.getByRole('navigation');
+  await expect(nav.getByRole('button', { name: /Recebidos/ })).toContainText(/\d+/);
+  const busca = ws.locator('#sm-busca');
+
+  await ws.getByRole('button', { name: 'Não visualizados' }).click();
+  await busca.fill('novo:sim fulano');
+  await expect(ws.getByText('Lembrado nesta visão: 1 filtro')).toBeVisible();
+
+  // Outra visão: busca dela (vazia); voltar restaura a da sessão, texto livre inclusive.
+  await nav.getByRole('button', { name: /Gerados/ }).click();
+  await expect(busca).toHaveValue('');
+  await expect(ws.getByText(/Lembrado nesta visão/)).toHaveCount(0);
+  await nav.getByRole('button', { name: /Recebidos/ }).click();
+  await expect(busca).toHaveValue('novo:sim fulano');
+
+  // Recarregar: o filtro volta, o texto livre não.
+  await expect
+    .poll(() => p.evaluate(async () => JSON.stringify(await chrome.storage.local.get(null))))
+    .toContain('"porVisao":{"recebidos":{"filtros":["novo:sim"]}}');
+  const gravado = await p.evaluate(async () => JSON.stringify(await chrome.storage.local.get(null)));
+  expect(gravado).not.toContain('fulano');
+  await p.reload();
+  await expect(nav.getByRole('button', { name: /Recebidos/ })).toContainText(/\d+/);
+  await expect(ws.getByRole('heading', { name: 'Recebidos' })).toBeVisible();
+  await expect(busca).toHaveValue('novo:sim');
+  await expect(ws.getByRole('button', { name: 'Não visualizados' })).toHaveAttribute('aria-pressed', 'true');
+  await nav.getByRole('button', { name: /Gerados/ }).click();
+  await expect(busca).toHaveValue('');
+  await nav.getByRole('button', { name: /Recebidos/ }).click();
+  await expect(busca).toHaveValue('novo:sim');
+
+  // "Limpar filtros desta visão" esquece.
+  await ws.getByRole('button', { name: 'Limpar filtros desta visão' }).click();
+  await expect(busca).toHaveValue('');
+  await expect(ws.getByText(/Lembrado nesta visão/)).toHaveCount(0);
+
+  // Desligado nas Configurações: uma busca só para todas as listas.
+  await nav.getByRole('button', { name: 'Configurações' }).click();
+  await ws.getByRole('switch', { name: 'Lembrar filtros e ordem por visão' }).uncheck();
+  await nav.getByRole('button', { name: /Recebidos/ }).click();
+  await ws.getByRole('button', { name: 'Sem responsável' }).click();
+  await nav.getByRole('button', { name: /Gerados/ }).click();
+  await expect(busca).toHaveValue('resp:sem');
+  expect(erros).toEqual([]);
+});

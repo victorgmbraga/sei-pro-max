@@ -8,6 +8,10 @@
 import type { Area } from '../../../sei-comum/src/armazenamento/area';
 import type { AgruparPor, CampoOrdem, CriterioOrdem } from '../dominio/processos';
 import { VISOES, type IdVisao } from '../dominio/visoes';
+// Fase 2 · A
+import { normalizarAtalhos, type EscolhasAtalhos } from '../dominio/atalhos';
+import { MAX_CRITERIOS, type PorVisao } from '../dominio/filtrosVisao';
+import { normalizarPorVisao } from './porVisao';
 
 export type Tema = 'auto' | 'claro' | 'escuro';
 export type Densidade = 'confortavel' | 'compacta';
@@ -49,6 +53,13 @@ export interface Preferencias {
   filtrosSalvos: FiltroSalvo[];
   /** Ao abrir o Controle de Processos, entrar direto no SEI Pro Max (lembrado por instância/usuário). */
   abrirAutomaticamente: boolean;
+  // Fase 2 · A
+  /** Cada visão de lista com a sua busca, ordem e agrupamento. Desligado: tudo compartilhado (como antes). */
+  lembrarPorVisao: boolean;
+  /** Por visão: ordem, agrupamento e só os FILTROS da busca (ver `dominio/filtrosVisao.ts`). Sem a visão: `ordem`/`agrupar` globais. */
+  porVisao: PorVisao;
+  /** Teclas escolhidas pelo usuário (só as que diferem do padrão; ver `dominio/atalhos.ts`). */
+  atalhos: EscolhasAtalhos;
 }
 
 export const LIMITES = {
@@ -74,6 +85,10 @@ export function preferenciasPadrao(): Preferencias {
     navegacaoRecolhida: false,
     filtrosSalvos: [],
     abrirAutomaticamente: true,
+    // Fase 2 · A
+    lembrarPorVisao: true,
+    porVisao: {},
+    atalhos: {},
   };
 }
 
@@ -92,12 +107,7 @@ export function normalizar(bruto: unknown): Preferencias {
   const colunas = Array.isArray(b.colunas)
     ? [...new Set(b.colunas.filter((c): c is ColunaTabela => COLUNAS_TABELA.some((x) => x.id === c)))]
     : p.colunas;
-  const ordem = Array.isArray(b.ordem)
-    ? b.ordem
-        .filter((c): c is CriterioOrdem => !!c && typeof c === 'object' && CAMPOS_ORDEM.includes((c as CriterioOrdem).campo))
-        .map((c) => ({ campo: c.campo, decrescente: c.decrescente === true }))
-        .slice(0, 3)
-    : p.ordem;
+  const ordem = normalizarOrdem(b.ordem) ?? p.ordem; // Fase 2 · A: mesma regra, reaproveitada por visão
   const filtrosSalvos = Array.isArray(b.filtrosSalvos)
     ? b.filtrosSalvos
         .filter((f): f is FiltroSalvo => !!f && typeof f === 'object' && typeof (f as FiltroSalvo).id === 'string' && typeof (f as FiltroSalvo).busca === 'string')
@@ -124,7 +134,20 @@ export function normalizar(bruto: unknown): Preferencias {
     navegacaoRecolhida: b.navegacaoRecolhida === true,
     filtrosSalvos,
     abrirAutomaticamente: b.abrirAutomaticamente !== false,
+    // Fase 2 · A
+    lembrarPorVisao: b.lembrarPorVisao !== false,
+    porVisao: normalizarPorVisao(b.porVisao, { ordem: normalizarOrdem, agrupar: (v) => (AGRUPAMENTOS.includes(v as AgruparPor) ? (v as AgruparPor) : undefined) }),
+    atalhos: normalizarAtalhos(b.atalhos),
   };
+}
+
+// Fase 2 · A
+function normalizarOrdem(v: unknown): CriterioOrdem[] | undefined {
+  if (!Array.isArray(v)) return undefined;
+  return v
+    .filter((c): c is CriterioOrdem => !!c && typeof c === 'object' && CAMPOS_ORDEM.includes((c as CriterioOrdem).campo))
+    .map((c) => ({ campo: c.campo, decrescente: c.decrescente === true }))
+    .slice(0, MAX_CRITERIOS);
 }
 
 /** Chave por instância e usuário. Login em minúsculas (o SEI muda a caixa do login conforme a versão). */

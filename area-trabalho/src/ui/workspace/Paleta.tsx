@@ -12,6 +12,9 @@ import { useWorkspace } from '../contexto';
 import { acoesDoProcesso } from '../formularioAcao';
 import { I, type Icone } from '../icones';
 import { ICONE_ACAO, useAcoes } from './Acoes';
+// Fase 2 · A
+import { ATALHOS_FIXOS, COMANDOS, type IdComando } from '../../dominio/atalhos';
+import { useTeclas } from './Atalhos';
 
 interface Comando {
   id: string;
@@ -21,13 +24,26 @@ interface Comando {
   icone: Icone;
   chaves: string;
   executar(): void;
+  /** Fase 2 · A: tecla configurada do comando, como dica. */
+  tecla?: string;
 }
+
+// Fase 2 · A: ações da paleta que têm atalho de teclado (a dica mostra a tecla configurada).
+const ATALHO_DA_ACAO: Readonly<Record<string, IdComando>> = {
+  'Exibir como tabela': 'modoTabela',
+  'Exibir como lista compacta': 'modoCompacta',
+  'Exibir como quadro (Kanban)': 'modoQuadro',
+  'Tela cheia do processo': 'telaCheia',
+  'Sair da tela cheia do processo': 'telaCheia',
+  'Atalhos de teclado': 'ajuda',
+};
 
 const pareceNumero = (q: string) => (q.replace(/\D/g, '').length >= 5 ? q.trim() : '');
 
 export function Paleta() {
   const ws = useWorkspace();
   const acoesProcesso = useAcoes();
+  const teclasConfig = useTeclas(); // Fase 2 · A
   const s = useStore(ws.store, (e) => ({
     porId: e.porId,
     filtros: e.prefs.filtrosSalvos,
@@ -103,10 +119,11 @@ export function Paleta() {
       ]);
     }
     for (const [rotulo, icone, chaves, f] of acoes) {
-      base.push({ id: `a:${rotulo}`, grupo: 'Ações', rotulo, icone, chaves: `${rotulo} ${chaves}`, executar: () => { f(); if (!/Atalhos/.test(rotulo)) fechar(); } });
+      const atalho = ATALHO_DA_ACAO[rotulo]; // Fase 2 · A
+      base.push({ id: `a:${rotulo}`, grupo: 'Ações', rotulo, icone, chaves: `${rotulo} ${chaves}`, executar: () => { f(); if (!/Atalhos/.test(rotulo)) fechar(); }, ...(atalho ? { tecla: teclasConfig[atalho] } : {}) });
     }
     return base;
-  }, [s.filtros, s.prefs.densidade, s.busca, s.aberto, s.telaCheia, s.detalheAberto, s.porId]);
+  }, [s.filtros, s.prefs.densidade, s.busca, s.aberto, s.telaCheia, s.detalheAberto, s.porId, teclasConfig]);
 
   const visiveis = useMemo<Comando[]>(() => {
     const termo = normalizarTexto(q.trim());
@@ -195,6 +212,7 @@ export function Paleta() {
                 <I n={c.icone} t={15} />
                 <span class="sm-trunca">{c.rotulo}</span>
                 {c.sub && <span class="sub">{c.sub}</span>}
+                {c.tecla && <Kbd>{c.tecla}</Kbd>}
               </li>,
             ];
           })}
@@ -210,34 +228,26 @@ export function Paleta() {
   );
 }
 
-export const ATALHOS: ReadonlyArray<[string[], string]> = [
-  [['Ctrl', 'K'], 'Paleta de comandos'],
-  [['/'], 'Ir para a busca'],
-  [['J'], 'Próximo processo'],
-  [['K'], 'Processo anterior'],
-  [['↑', '↓'], 'Mover na lista (com a lista em foco)'],
-  [['Enter'], 'Abrir o processo em foco no painel'],
-  [['O'], 'Abrir o processo em foco'],
-  [['Espaço'], 'Selecionar o processo em foco (com a lista em foco)'],
-  [['X'], 'Selecionar o processo em foco'],
-  [['Shift', 'clique'], 'Selecionar intervalo'],
-  [['Ctrl', 'clique'], 'Somar à seleção'],
-  [['Ctrl', 'A'], 'Selecionar todos os filtrados (com a lista em foco)'],
-  [['['], 'Documento anterior'],
-  [[']'], 'Próximo documento'],
-  [['F'], 'Tela cheia do processo aberto (entrar e sair)'],
-  [['A'], 'Ações do processo aberto (anotação, atribuir, enviar…), sempre com prévia antes de gravar'],
-  [['1'], 'Modo tabela'],
-  [['2'], 'Modo lista compacta'],
-  [['3'], 'Modo quadro'],
-  [['Esc'], 'Fechar diálogo, limpar seleção, sair da tela cheia ou fechar o painel'],
-  [['Alt', 'Shift', 'M'], 'Alternar entre o SEI Pro Max e a interface original'],
-  [['?'], 'Esta ajuda'],
-];
+// Fase 2 · A: as teclas configuráveis vêm do registro (`dominio/atalhos.ts`) com as escolhas do usuário; aqui só as fixas.
+export function atalhosDaAjuda(teclas: Readonly<Record<IdComando, string>>): ReadonlyArray<[string[], string]> {
+  return [
+    [[...ATALHOS_FIXOS.paleta], 'Paleta de comandos'],
+    ...COMANDOS.map((c): [string[], string] => [[teclas[c.id]], c.descricao]),
+    [['↑', '↓'], 'Mover na lista (com a lista em foco)'],
+    [['Enter'], 'Abrir o processo em foco no painel'],
+    [['Espaço'], 'Selecionar o processo em foco (com a lista em foco)'],
+    [['Shift', 'clique'], 'Selecionar intervalo'],
+    [['Ctrl', 'clique'], 'Somar à seleção'],
+    [['Ctrl', 'A'], 'Selecionar todos os filtrados (com a lista em foco)'],
+    [['Esc'], 'Fechar diálogo, limpar seleção, sair da tela cheia ou fechar o painel'],
+    [[...ATALHOS_FIXOS.sair], 'Alternar entre o SEI Pro Max e a interface original'],
+  ];
+}
 
 export function Ajuda() {
   const ws = useWorkspace();
   const fechar = () => ws.abrirAjuda(false);
+  const teclas = useTeclas(); // Fase 2 · A
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => ref.current?.focus(), []);
   return (
@@ -249,10 +259,10 @@ export function Ajuda() {
         </header>
         <table class="sm-tabela-simples">
           <tbody>
-            {ATALHOS.map(([teclas, desc]) => (
+            {atalhosDaAjuda(teclas).map(([teclasDaLinha, desc]) => (
               <tr key={desc}>
                 <td style={{ whiteSpace: 'nowrap', display: 'flex', gap: '4px' }}>
-                  {teclas.map((t) => (
+                  {teclasDaLinha.map((t) => (
                     <Kbd key={t}>{t}</Kbd>
                   ))}
                 </td>
@@ -262,7 +272,7 @@ export function Ajuda() {
           </tbody>
         </table>
         <p class="sm-fraco" style={{ fontSize: '12px' }}>
-          Os atalhos de letra não funcionam enquanto o cursor está num campo de texto.
+          Os atalhos de letra não funcionam enquanto o cursor está num campo de texto. Para trocar as teclas: Configurações, Atalhos de teclado.
         </p>
       </div>
     </div>

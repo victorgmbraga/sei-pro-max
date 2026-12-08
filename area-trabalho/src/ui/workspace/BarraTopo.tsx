@@ -5,6 +5,7 @@ import { BotaoIcone, Kbd } from '../componentes/basicos';
 import { useWorkspace } from '../contexto';
 import { iniciais } from '../formato';
 import { I } from '../icones';
+import { useTeclas } from './Atalhos'; // Fase 2 · A
 
 /** O primeiro clique sempre muda a aparência: a partir do automático, vai para o oposto do que o sistema usa. */
 function proximoTema(t: Tema): Tema {
@@ -18,6 +19,7 @@ const ROTULO_TEMA: Record<Tema, string> = { auto: 'automático (sistema)', claro
 export function BarraTopo() {
   const ws = useWorkspace();
   const s = useStore(ws.store, (e) => ({ busca: e.busca, tema: e.prefs.tema, carga: e.carga, contexto: e.contexto }));
+  const teclas = useTeclas(); // Fase 2 · A
   const pct = s.carga.total ? Math.min(100, Math.round((s.carga.carregados / s.carga.total) * 100)) : 0;
   const usuario = s.contexto.usuario.nome || s.contexto.usuario.login || 'Usuário';
   return (
@@ -63,7 +65,7 @@ export function BarraTopo() {
           rotulo={`Tema ${ROTULO_TEMA[s.tema]} — alternar`}
           onClick={() => ws.mudarPrefs({ tema: proximoTema(s.tema) })}
         />
-        <BotaoIcone icone="teclado" rotulo="Atalhos de teclado (?)" onClick={() => ws.abrirAjuda(true)} />
+        <BotaoIcone icone="teclado" rotulo={`Atalhos de teclado (${teclas.ajuda})`} onClick={() => ws.abrirAjuda(true)} />
         <button type="button" class="sm-botao fantasma pequeno" title="Voltar à interface original do SEI (Alt+Shift+M)" onClick={() => ws.sairParaOriginal()}>
           <I n="voltar" t={14} />
           <span>Interface original</span>

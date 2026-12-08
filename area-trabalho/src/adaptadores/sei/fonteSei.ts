@@ -39,6 +39,7 @@ import { lerFavoritos, lerHistorico } from './externos';
 import { criarFavoritador } from './favoritar'; // Fase 2 · B
 import { andamentoDe, conteudoDe, dadosDe, detalheDe } from './mapear';
 import { criarCacheLimitado, criarLimitador } from './cache';
+import { incluirDocumentoNoSei } from './incluirDocumento'; // Entrega 3 · B
 import { extrairTrecho, temTrecho } from '../../dominio/trecho'; // Fase 2 · C
 
 const ACAO_DO_DESTINO: Record<Exclude<DestinoNativo, 'trocarUnidade'>, string> = {
@@ -167,6 +168,9 @@ function escritaDoNucleo(sei: Sei, referencia: string, a: AcaoProcesso, op: Opco
       return concluirProcesso(sei, referencia, a.reabrirEm ? { reabrirEm: a.reabrirEm } : {}, op);
     case 'reabrir':
       return reabrirProcesso(sei, referencia, op);
+    // Entrega 3 · B
+    case 'incluirDocumento':
+      return incluirDocumentoNoSei(sei, referencia, a, op);
   }
 }
 
@@ -379,6 +383,8 @@ export function criarFonteSei(dep: DependenciasFonteSei): FonteDados {
       if (p.sigiloso) throw recusaSigiloso();
       const itens = await limitar(() =>
         sei.durante(p.protocolo, abrirParaAcao(p), async () => {
+          // Entrega 3 · B: tipos de documento sem o "Externo" (id -1): incluir documento cria só documento interno.
+          if (lista === 'tipos_documento') return (await listarOpcoes(sei, lista, p.protocolo, { sinal })).filter((t) => t.id !== '-1');
           if (lista !== 'grupos_acompanhamento') return listarOpcoes(sei, lista, p.protocolo, { sinal });
           // Processo que já tem acompanhamento: o SEI mostra a LISTA, não o formulário (`listarOpcoes` não segue).
           // `lerOpcoesAcompanhamento` segue o link "Alterar"/"Cadastrar" da própria tela: só GETs.

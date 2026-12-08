@@ -304,3 +304,55 @@ test('prévia do documento no SEI falso: desligada, passar o mouse não lê nada
   expect([...porDocumento.values()].every((v) => v === 1), `uma leitura por documento: ${JSON.stringify([...porDocumento])}`).toBe(true);
   expect(leituras.length).toBeLessThanOrEqual(n);
 });
+
+// Entrega 3 · B
+test('incluir documento no SEI falso: a prévia não grava; confirmar grava UMA vez (documento_cadastrar) e a árvore relida mostra o documento', async ({ ext }) => {
+  const base = `http://127.0.0.1:${PORTA}`;
+  type Registro = { escritas: Array<{ acao: string; campos: Array<[string, string]> }>; navegacoes: Array<{ acao: string; idSerie: string }> };
+  const registro = async () => (await (await fetch(`${base}/__sei-falso/escritas`)).json()) as Registro;
+  await fetch(`${base}/__sei-falso/zerar`, { method: 'POST' });
+
+  const p = await ext.contexto.newPage();
+  await p.goto(CONTROLE);
+  const ws = workspace(p);
+  await ws.getByRole('row').filter({ hasText: '012.00000178/2025-23' }).click();
+  const painel = ws.getByRole('complementary', { name: /^Processo / });
+  const docs = painel.getByRole('list', { name: 'Documentos do processo' });
+  await expect(docs.locator('.sm-doc').first()).toBeVisible();
+  const n0 = await docs.locator('.sm-doc').count();
+
+  await painel.getByRole('button', { name: 'Ações' }).click();
+  await ws.getByRole('menuitem', { name: 'Incluir documento…' }).click();
+  const dialogo = ws.getByRole('dialog', { name: 'Incluir documento' });
+  // Tipos lidos da tela real "Escolher Tipo do Documento" (sem o "Externo").
+  const lista = dialogo.getByRole('listbox', { name: 'Tipo do documento' });
+  await expect(lista.getByRole('option', { name: 'Despacho', exact: true })).toHaveCount(1);
+  await expect(lista.getByRole('option', { name: /Externo/ })).toHaveCount(0);
+  await lista.selectOption({ label: 'Despacho' });
+  await dialogo.getByRole('textbox', { name: /Descrição/ }).fill('Descrição fictícia E2E');
+  await dialogo.getByRole('textbox', { name: /Nome na árvore/ }).fill('Fulano E2E');
+  await dialogo.getByRole('button', { name: 'Revisar' }).click();
+  await expect(dialogo.getByRole('table', { name: /O que muda/ }).getByRole('row', { name: /Documento/ })).toContainText('Despacho Fulano E2E');
+  await p.waitForTimeout(300);
+  let r = await registro();
+  expect(r.escritas, 'a prévia não grava').toEqual([]);
+  expect(r.navegacoes.filter((n) => n.idSerie), 'a prévia nem escolhe o tipo').toEqual([]);
+
+  await dialogo.getByRole('button', { name: 'Confirmar e gravar no SEI' }).click();
+  await expect(dialogo.getByRole('table', { name: 'O que foi gravado' })).toBeVisible();
+  r = await registro();
+  expect(r.escritas.map((e) => e.acao)).toEqual(['documento_cadastrar']);
+  expect(r.navegacoes.filter((n) => n.idSerie).map((n) => n.idSerie)).toEqual(['5']);
+  const c = r.escritas[0]!.campos;
+  expect(c).toContainEqual(['hdnIdSerie', '5']);
+  expect(c).toContainEqual(['txtDescricao', 'Descrição fictícia E2E']);
+  expect(c).toContainEqual(['txtNomeArvore', 'Fulano E2E']);
+  expect(c).toContainEqual(['rdoNivelAcesso', '0']);
+  await expect(dialogo.getByRole('status').filter({ hasText: 'Despacho 0109001 criado no processo' })).toBeVisible();
+  // A edição do texto continua no SEI: o botão sai pelo link do processo que o SEI entregou.
+  await expect(dialogo.getByRole('button', { name: 'Abrir no SEI para editar' })).toBeVisible();
+  await dialogo.getByRole('button', { name: 'Fechar', exact: true }).click();
+  await expect(docs.locator('.sm-doc')).toHaveCount(n0 + 1);
+  await expect(docs).toContainText('0109001');
+  await fetch(`${base}/__sei-falso/zerar`, { method: 'POST' });
+});

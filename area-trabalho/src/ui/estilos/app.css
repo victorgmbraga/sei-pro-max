@@ -501,3 +501,12 @@
 @media (forced-colors: active) {
   .sm-novo, .sm-nav-novos { outline: 1px solid CanvasText; }
 }
+
+/* Entrega 3 · B: incluir documento (lista de tipos com filtro; número e nome na árvore lado a lado). */
+.sm-tipos-documento .sm-lista-tipos { height: auto; padding: var(--sm-e-2) 0; }
+.sm-tipos-documento .sm-lista-tipos option { padding: var(--sm-e-2) var(--sm-e-5); }
+.sm-tipos-documento .ajuda { margin: 0; font-size: var(--sm-texto-xs); }
+.sm-campos-lado { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sm-e-5); }
+@media (max-width: 760px) {
+  .sm-campos-lado { grid-template-columns: 1fr; }
+}

@@ -12,6 +12,15 @@
  * Só para os testes, fora do `controlador.php`:
  *   GET  /__sei-falso/escritas  -> { "escritas": [{ "acao", "idProcedimento", "campos": [[nome, valor], ...] }] }
  *   POST /__sei-falso/zerar     -> limpa o registro (204)
+ * Incluir documento (Entrega 3 · B): `documento_escolher_tipo` por GET é a tela real. O POST dela é NAVEGAÇÃO, não
+ * gravação (registrado à parte em `navegacoes`): sem `hdnIdSerie` devolve a mesma tela (lista "todos os tipos"); com
+ * `hdnIdSerie` devolve a tela de cadastro, que é uma APROXIMAÇÃO (não há captura da tela de cadastro): a tela real
+ * "Alterar Documento" (`sei41/despacho_alterar.html`, mesmo formulário `#frmDocumentoCadastro`) apontando para
+ * `documento_cadastrar`, com o tipo escolhido e sem descrição, como faz o teste do `sei-nucleo`. O POST de
+ * `documento_cadastrar` é a gravação: registrado em `escritas` e respondido com a tela do processo; a partir daí a
+ * árvore (`procedimento_visualizar`) traz um documento fictício a mais por cadastro (nó copiado do Despacho 0103947,
+ * com id e número fictícios). A resposta real do cadastro (que abre o editor) também não tem captura.
+ *   GET  /__sei-falso/escritas  -> { ..., "navegacoes": [{ "acao", "idSerie" }] }
  * Ações sem tela capturada ficam SEM rota (o SEI falso responde com a página de exceção): o autocompletar de unidade
  * do envio (`unidade_auto_completar_envio_processo`), a tela de Concluir Processo e a reabertura.
  *
@@ -48,6 +57,8 @@ const ROTAS = {
   andamento_marcador_gerenciar: 'sei41/p_andamento_marcador_gerenciar.html',
   andamento_marcador_cadastrar: 'sei41/marcador_cadastrar.html',
   procedimento_enviar: 'sei41/p_procedimento_enviar.html',
+  // Entrega 3 · B: "Incluir Documento" (tela real "Escolher Tipo do Documento").
+  documento_escolher_tipo: 'sei41/p_documento_escolher_tipo.html',
 };
 
 /** POST nestas ações é gravação: registrado e respondido com redirecionamento, sem fixture. */
@@ -60,6 +71,7 @@ const ESCRITAS = new Set([
   'andamento_marcador_cadastrar',
   'andamento_marcador_remover',
   'procedimento_enviar',
+  'documento_cadastrar', // Entrega 3 · B: só o POST do cadastro cria o documento
 ]);
 const ROTAS_SEI5 = { ...ROTAS, procedimento_controlar: 'sei5/controle_gerados.html' };
 
@@ -105,6 +117,9 @@ export function camposDoCorpo(bytes) {
 export function criarServidorSeiFalso() {
   /** Gravações recebidas desde o início (ou o último zerar). Só em memória. */
   const escritas = [];
+  // Entrega 3 · B: POSTs de navegação da inclusão de documento (escolha do tipo) e documentos criados.
+  const navegacoes = [];
+  const criados = { n: 0 };
   return createServer((req, res) => {
     const url = new URL(req.url ?? '/', 'http://localhost');
     const responder = (status, tipo, corpo) => {
@@ -116,30 +131,41 @@ export function criarServidorSeiFalso() {
     req.on('end', () => {
       const corpo = Buffer.concat(partes);
       if (url.pathname === '/__sei-falso/escritas' && req.method === 'GET') {
-        return responder(200, 'application/json; charset=utf-8', JSON.stringify({ escritas }));
+        return responder(200, 'application/json; charset=utf-8', JSON.stringify({ escritas, navegacoes }));
       }
       if (url.pathname === '/__sei-falso/zerar' && req.method === 'POST') {
         escritas.length = 0;
+        navegacoes.length = 0; // Entrega 3 · B
+        criados.n = 0;
         res.writeHead(204, { 'Cache-Control': 'no-store' });
         return res.end();
       }
       if (!/\/sei\/controlador(_ajax)?\.php$/.test(url.pathname)) return responder(404, 'text/plain', '');
       const acao = url.searchParams.get('acao') ?? '';
+      // Entrega 3 · B: escolha do tipo do documento (navegação: nada é criado aqui).
+      if (req.method === 'POST' && acao === 'documento_escolher_tipo' && url.pathname.endsWith('/controlador.php')) {
+        const idSerie = camposDoCorpo(corpo).find(([n]) => n === 'hdnIdSerie')?.[1] ?? '';
+        navegacoes.push({ acao, idSerie });
+        if (idSerie) return responder(200, 'text/html; charset=iso-8859-1', latin1(telaCadastroAproximada(idSerie)));
+        return rotear(url, acao, responder, criados.n);
+      }
       if (req.method === 'POST' && ESCRITAS.has(acao) && url.pathname.endsWith('/controlador.php')) {
         const idProcedimento = url.searchParams.get('id_procedimento') ?? '';
         escritas.push({ acao, idProcedimento, campos: camposDoCorpo(corpo) });
-        const destino = `controlador.php?acao=arvore_visualizar&acao_origem=${encodeURIComponent(acao)}&id_procedimento=${encodeURIComponent(idProcedimento)}`;
+        // Entrega 3 · B: o documento criado ganha um id fictício (a resposta real abriria o editor dele).
+        const doc = acao === 'documento_cadastrar' ? `&id_documento=${ID_CRIADO_BASE + ++criados.n}` : '';
+        const destino = `controlador.php?acao=arvore_visualizar&acao_origem=${encodeURIComponent(acao)}&id_procedimento=${encodeURIComponent(idProcedimento)}${doc}`;
         res.writeHead(302, { Location: destino, 'Cache-Control': 'no-store' });
         return res.end();
       }
       // Os demais POSTs (paginação do Controle, histórico, pesquisa rápida) respondem com a fixture, como um GET.
-      return rotear(url, acao, responder);
+      return rotear(url, acao, responder, criados.n);
     });
   });
 }
 
 /** Telas de leitura: fixture por `acao` (GET, e os POSTs que não são gravação). */
-function rotear(url, acao, responder) {
+function rotear(url, acao, responder, criados = 0) {
   if (acao === 'documento_visualizar' || acao === 'documento_download_anexo') {
     return responder(200, 'text/html; charset=iso-8859-1', latin1(documentoFicticio(url.searchParams.get('id_documento') ?? '')));
   }
@@ -147,7 +173,41 @@ function rotear(url, acao, responder) {
   if (!nome) {
     return responder(200, 'text/html; charset=iso-8859-1', latin1(`<html><body><div id="divInfraExcecao">Tela "${escapar(acao)}" não existe no SEI falso.</div></body></html>`));
   }
+  // Entrega 3 · B: a árvore mostra os documentos criados pelo cadastro.
+  if (acao === 'procedimento_visualizar' && criados) return responder(200, 'text/html; charset=iso-8859-1', latin1(comDocumentosCriados(fixture(nome), criados)));
   return responder(200, 'text/html; charset=iso-8859-1', latin1(fixture(nome)));
+}
+
+// Entrega 3 · B ------------------------------------------------------------------------------------------------------
+
+const ID_CRIADO_BASE = 999000;
+
+/**
+ * Tela de cadastro do documento novo: APROXIMAÇÃO a partir da tela real "Alterar Documento" (mesmo
+ * `#frmDocumentoCadastro`), apontando para `documento_cadastrar`, com o tipo escolhido e os campos vazios.
+ */
+function telaCadastroAproximada(idSerie) {
+  return fixture('sei41/despacho_alterar.html')
+    .replace(/acao=documento_alterar&acao_origem=documento_alterar/g, 'acao=documento_cadastrar&acao_origem=documento_escolher_tipo')
+    .replace(/(id="txtDescricao"[^>]*value=")[^"]*"/, '$1"')
+    .replace(/(id="hdnIdSerie"[^>]*value=")[^"]*"/, `$1${idSerie.replace(/\D/g, '')}"`)
+    .replace(/(id="hdnIdDocumento"[^>]*value=")[^"]*"/, '$1"');
+}
+
+/** A árvore real com N documentos fictícios a mais (cópias do nó do Despacho 0103947, id e número trocados). */
+function comDocumentosCriados(html, n) {
+  const no = /^Nos\[(\d+)\] = new infraArvoreNo\("DOCUMENTO","160173".*$/m.exec(html);
+  const src = /^Nos\[\d+\]\.src = 'controlador\.php\?acao=documento_visualizar[^\n]*id_documento=160173[^\n]*$/m.exec(html);
+  if (!no || !src) return html;
+  let extra = '';
+  for (let i = 1; i <= n; i += 1) {
+    const id = String(ID_CRIADO_BASE + i);
+    const numero = String(109000 + i).padStart(7, '0');
+    const k = 900 + i;
+    extra += `\n${no[0].replace(/^Nos\[\d+\]/, `Nos[${k}]`).replaceAll('160173', id).replaceAll('0103947', numero)}`;
+    extra += `\n${src[0].replace(/^Nos\[\d+\]/, `Nos[${k}]`).replaceAll('160173', id)}`;
+  }
+  return html.replace(src[0], `${src[0]}${extra}`);
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {

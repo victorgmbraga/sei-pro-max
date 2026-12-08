@@ -9,6 +9,7 @@ import type { Processo } from '../../dominio/processos';
 import type { FonteDados } from '../fonte';
 import { extrairTrecho, temTrecho } from '../../dominio/trecho'; // Fase 2 · C
 import { OPCOES_DEMO, planejarAcaoDemo } from './acoesDemo';
+import { htmlDocumentoNovo } from './documentoDemo'; // Entrega 3 · B
 import { dadosDemo, gerarDemo, htmlDoDocumento, rotulosDasAcoes, UNIDADE_DEMO, USUARIO_DEMO, type BaseDemo } from './gerador';
 
 export interface OpcoesDemo {
@@ -63,6 +64,15 @@ export function criarFonteDemo(o: OpcoesDemo = {}): FonteDados & { base: BaseDem
     return favoritos;
   }
   let leiturasDeTrecho = 0; // Fase 2 · C: contador para os testes (nenhuma leitura com a preferência desligada).
+  // Entrega 3 · B: documentos criados por "Incluir documento" (só em memória) e o último nº SEI fictício dado.
+  const documentosNovos = new Set<string>();
+  let ultimoNumero = 0;
+  const numeroNovo = (): string => {
+    if (!ultimoNumero) for (const d of base.detalhes.values()) for (const x of d.documentos) ultimoNumero = Math.max(ultimoNumero, Number(x.numero) || 0);
+    ultimoNumero += 1;
+    return String(ultimoNumero).padStart(7, '0');
+  };
+  const existeDocumento = (numero: string): boolean => [...base.detalhes.values()].some((d) => d.documentos.some((x) => x.numero === numero && !x.cancelado));
 
   /** Guarda o processo alterado por uma ação (objeto novo: quem já leu a versão anterior não é afetado). */
   function substituir(novo: Processo, naCaixa: boolean) {
@@ -120,6 +130,7 @@ export function criarFonteDemo(o: OpcoesDemo = {}): FonteDados & { base: BaseDem
       if (d.formato === 'planilha') return { tipo: 'indisponivel', motivo: 'Este formato não tem visualização no navegador. No SEI real, baixe pelo SEI.' };
       const idProc = d.id.split('-')[0]!;
       const p = porId.get(idProc) ?? { protocolo: '', tipo: '', especificacao: '' };
+      if (documentosNovos.has(d.id)) return { tipo: 'html', html: htmlDocumentoNovo(p, d) }; // Entrega 3 · B
       return { tipo: 'html', html: htmlDoDocumento(p, d) };
     },
 
@@ -183,14 +194,28 @@ export function criarFonteDemo(o: OpcoesDemo = {}): FonteDados & { base: BaseDem
       const plano = planejarAcaoDemo(
         { processo: atual, acoes: detalhe.acoes, ...(observacoes.has(p.id) ? { observacaoAcompanhamento: observacoes.get(p.id)! } : {}) },
         acao,
-        { hoje: relogio(), agora, login: USUARIO_DEMO.login },
+        {
+          hoje: relogio(),
+          agora,
+          login: USUARIO_DEMO.login,
+          // Entrega 3 · B: o nº SEI só é consumido na gravação (a prévia mostra o tipo, sem número).
+          ...(acao.tipo === 'incluirDocumento' ? { documentoNovo: { numero: aplicar ? numeroNovo() : '', id: `${p.id}-n${documentosNovos.size + 1}`, existe: existeDocumento } } : {}),
+        },
       );
       if (!aplicar || !plano.mudancas.length) return { alvo: atual.protocolo, mudancas: plano.mudancas, aplicado: false, resumo: plano.resumo };
 
       const { processo, acoes, observacaoAcompanhamento } = plano.depois;
       substituir(processo, plano.naCaixa);
       if (observacaoAcompanhamento) observacoes.set(p.id, observacaoAcompanhamento);
-      base.detalhes.set(p.id, { ...detalhe, acoes, acoesDisponiveis: rotulosDasAcoes(acoes), marcadores: processo.marcadores.map((m) => m.nome) });
+      base.detalhes.set(p.id, {
+        ...detalhe,
+        acoes,
+        acoesDisponiveis: rotulosDasAcoes(acoes),
+        marcadores: processo.marcadores.map((m) => m.nome),
+        // Entrega 3 · B: o documento novo entra no fim da árvore fictícia.
+        ...(plano.documento ? { documentos: [...detalhe.documentos, plano.documento] } : {}),
+      });
+      if (plano.documento) documentosNovos.add(plano.documento.id); // Entrega 3 · B
       if (plano.andamento) {
         const hoje = relogio();
         const pad = (n: number) => String(n).padStart(2, '0');

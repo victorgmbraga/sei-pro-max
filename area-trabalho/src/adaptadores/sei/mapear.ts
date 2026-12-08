@@ -36,6 +36,7 @@ const ACAO_NA_ARVORE: Record<Exclude<TipoAcao, 'reabrir'>, string> = {
   marcador: 'andamento_marcador_gerenciar',
   enviar: 'procedimento_enviar',
   concluir: 'procedimento_concluir',
+  incluirDocumento: 'documento_escolher_tipo', // Entrega 3 · B: o botão "Incluir Documento" da barra do processo
 };
 
 /**

@@ -13,7 +13,7 @@
  */
 import { hojeISO } from '../../../sei-comum/src/datas/dias';
 import type { FonteDados, ContextoSessao } from '../adaptadores/fonte';
-import { efeitoNaLinha, type AcaoProcesso, type ListaOpcoesAcao, type OpcaoAcao, type ResultadoAcao } from '../dominio/acoes';
+import { efeitoNaLinha, nadaGravado, type AcaoProcesso, type ListaOpcoesAcao, type OpcaoAcao, type ResultadoAcao } from '../dominio/acoes';
 import type { AndamentoProcesso, DadosProcesso, DetalheProcesso } from '../dominio/detalhe';
 import { combinarComCaixa, type ItemExterno, type OrigemExterna } from '../dominio/externos';
 import { alternarOrdem, type AgruparPor, type CampoOrdem, type CriterioOrdem, type Ctx, type Processo } from '../dominio/processos';
@@ -79,6 +79,9 @@ export interface EstadoAcao {
   etapaErro?: 'previa' | 'gravacao';
   erro?: string;
   codigo?: string;
+  // Entrega 3 · B
+  /** Erro de gravação em que o adaptador sabe que nada foi gravado (`nadaGravado`): não manda conferir no SEI. */
+  nadaGravado?: true;
 }
 
 export interface EstadoWorkspace {
@@ -813,7 +816,7 @@ export function criarWorkspace(fonte: FonteDados, armazem: ArmazemPreferencias, 
       } catch (e) {
         const f = falhou('acao-gravacao', e);
         contarAcao(a.acao.tipo, 'gravacao', f.codigo);
-        if (store.get().acao === gravando) store.set({ acao: { ...gravando, fase: 'erro', etapaErro: 'gravacao', ...f } });
+        if (store.get().acao === gravando) store.set({ acao: { ...gravando, fase: 'erro', etapaErro: 'gravacao', ...f, ...(nadaGravado(e) ? { nadaGravado: true as const } : {}) } }); // Entrega 3 · B: nadaGravado
       }
       // Gravou ou não, o que o painel mostra deste processo pode ter mudado: relê o que estava carregado.
       const s = store.get();

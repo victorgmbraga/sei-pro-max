@@ -203,7 +203,8 @@ test('ações: anotação do começo ao fim (revisar → prévia → confirmar),
   const botaoAcoes = painel.getByRole('button', { name: 'Ações' });
   await botaoAcoes.click();
   const menu = ws.getByRole('menu', { name: /Ações no processo/ });
-  await expect(menu.getByRole('menuitem')).toHaveText(['Anotação…', 'Atribuir…', 'Marcador…', 'Acompanhamento especial…', 'Atualizar andamento…', 'Enviar processo…', 'Concluir processo…']);
+  // Entrega 3 · B: "Incluir documento…" primeiro.
+  await expect(menu.getByRole('menuitem')).toHaveText(['Incluir documento…', 'Anotação…', 'Atribuir…', 'Marcador…', 'Acompanhamento especial…', 'Atualizar andamento…', 'Enviar processo…', 'Concluir processo…']);
   await menu.getByRole('menuitem', { name: 'Anotação…' }).click();
 
   // Diálogo modal acessível; o foco começa no formulário.
@@ -820,5 +821,90 @@ test('atalhos S e N: favoritar o processo em foco e abrir a nota local dele', as
   await p.keyboard.type('sn');
   await expect(ws.getByRole('textbox', { name: /Nota local/ })).toHaveValue('sn');
   expect((await estado()).favorito).toBe(antes.favorito);
+  expect(erros).toEqual([]);
+});
+
+// Entrega 3 · B
+test('incluir documento: do começo ao fim (filtro do tipo, prévia, confirmar) e o documento aparece na aba Documentos', async ({ ext }) => {
+  const { p, ws, erros } = await abrirDemoComEspiao(ext);
+  const alvo = await escolher(p, 'aberto');
+  const { painel } = await abrirProcesso(ws, alvo.protocolo);
+  const docs = painel.getByRole('list', { name: 'Documentos do processo' });
+  await expect(docs.locator('.sm-doc').first()).toBeVisible();
+  const n0 = await docs.locator('.sm-doc').count();
+
+  const botaoAcoes = painel.getByRole('button', { name: 'Ações' });
+  await botaoAcoes.click();
+  await ws.getByRole('menuitem', { name: 'Incluir documento…' }).click();
+  const dialogo = ws.getByRole('dialog', { name: 'Incluir documento' });
+  // Sem tipo, nada é pedido ao SEI.
+  const filtro = dialogo.getByRole('searchbox', { name: 'Filtrar tipos de documento' });
+  await expect(filtro).toBeFocused();
+  await dialogo.getByRole('button', { name: 'Revisar' }).click();
+  await expect(dialogo.getByRole('alert')).toHaveText('Escolha o tipo do documento na lista.');
+  expect((await chamadas(p)).filter((c) => c.tipo === 'incluirDocumento')).toEqual([]);
+
+  // Filtro por digitação; Enter escolhe o primeiro (sem enviar o formulário).
+  await filtro.fill('nota tec');
+  await expect(dialogo.getByRole('listbox', { name: 'Tipo do documento' }).getByRole('option')).toHaveText(['Nota Técnica']);
+  await filtro.press('Enter');
+  await expect(dialogo.getByText('Escolhido: Nota Técnica.')).toBeVisible();
+  expect((await chamadas(p)).filter((c) => c.tipo === 'incluirDocumento')).toEqual([]);
+  await dialogo.getByRole('textbox', { name: /Descrição/ }).fill('Descrição fictícia do teste');
+  await dialogo.getByRole('textbox', { name: /Nome na árvore/ }).fill('Anexo E2E');
+  // Restrito pede a hipótese legal.
+  await dialogo.getByRole('radio', { name: 'Restrito' }).check();
+  await dialogo.getByRole('button', { name: 'Revisar' }).click();
+  await expect(dialogo.getByRole('alert')).toContainText('hipótese legal');
+  await dialogo.getByRole('combobox', { name: 'Hipótese legal' }).selectOption({ label: 'Informação pessoal (fictícia)' });
+  await dialogo.getByRole('button', { name: 'Revisar' }).click();
+
+  const tabela = dialogo.getByRole('table', { name: /O que muda/ });
+  await expect(tabela.getByRole('row', { name: /Documento/ })).toContainText('Nota Técnica Anexo E2E');
+  await expect(tabela.getByRole('row', { name: /Hipótese legal/ })).toContainText('Informação pessoal (fictícia)');
+  const confirmar = dialogo.getByRole('button', { name: 'Confirmar e gravar no SEI' });
+  await expect(confirmar).not.toBeFocused();
+  expect((await chamadas(p)).filter((c) => c.tipo === 'incluirDocumento')).toEqual([{ tipo: 'incluirDocumento', aplicar: false }]);
+  await confirmar.click();
+  await expect(dialogo.getByRole('table', { name: 'O que foi gravado' })).toBeVisible();
+  await expect(dialogo.getByRole('status').filter({ hasText: /Nota Técnica \d{7} criado no processo/ })).toBeVisible();
+  await expect(dialogo.getByText(/Demonstração: não há editor/)).toBeVisible();
+  await dialogo.getByRole('button', { name: 'Fechar', exact: true }).click();
+  await expect(botaoAcoes).toBeFocused();
+
+  // O painel relê a árvore: o documento novo aparece na aba Documentos, sem assinatura.
+  await expect(docs.locator('.sm-doc')).toHaveCount(n0 + 1);
+  await expect(docs.locator('.sm-doc').last()).toContainText('Nota Técnica Anexo E2E');
+  expect((await chamadas(p)).filter((c) => c.tipo === 'incluirDocumento')).toEqual([
+    { tipo: 'incluirDocumento', aplicar: false },
+    { tipo: 'incluirDocumento', aplicar: true },
+  ]);
+  expect(erros).toEqual([]);
+});
+
+// Entrega 3 · B
+test('incluir documento: Esc antes de confirmar não cria nada; a paleta abre o mesmo diálogo', async ({ ext }) => {
+  const { p, ws, erros } = await abrirDemoComEspiao(ext);
+  const alvo = await escolher(p, 'aberto');
+  const { painel } = await abrirProcesso(ws, alvo.protocolo);
+  const docs = painel.getByRole('list', { name: 'Documentos do processo' });
+  await expect(docs.locator('.sm-doc').first()).toBeVisible();
+  const n0 = await docs.locator('.sm-doc').count();
+
+  await ws.locator('#sm-busca').focus();
+  await p.keyboard.press('Control+k');
+  const paleta = ws.getByRole('dialog', { name: 'Paleta de comandos' });
+  await p.keyboard.type('incluir documento');
+  await expect(paleta.getByRole('option', { name: /Incluir documento…/ })).toBeVisible();
+  await p.keyboard.press('Enter');
+  const dialogo = ws.getByRole('dialog', { name: 'Incluir documento' });
+  await dialogo.getByRole('listbox', { name: 'Tipo do documento' }).selectOption({ label: 'Despacho' });
+  await dialogo.getByRole('button', { name: 'Revisar' }).click();
+  await expect(dialogo.getByRole('button', { name: 'Confirmar e gravar no SEI' })).toBeVisible();
+  await p.keyboard.press('Escape');
+  await expect(dialogo).toHaveCount(0);
+  await p.waitForTimeout(800);
+  expect((await chamadas(p)).filter((c) => c.aplicar)).toEqual([]);
+  await expect(docs.locator('.sm-doc')).toHaveCount(n0);
   expect(erros).toEqual([]);
 });

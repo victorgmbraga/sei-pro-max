@@ -82,6 +82,22 @@ export function Paleta() {
           },
         });
       }
+      // Entrega 3 · A: só abre o modo de seleção na lista de documentos; gerar continua sendo um clique no botão.
+      if (ws.pdf.disponivel(pAberto) && s.detalheAberto?.documentos.length) {
+        base.push({
+          id: 'pdf:selecionar',
+          grupo: 'Processo aberto',
+          rotulo: 'Gerar PDF do processo…',
+          sub: pAberto.protocolo,
+          icone: 'arquivo',
+          chaves: 'gerar pdf processo documentos selecionar baixar imprimir arquivo',
+          executar: () => {
+            fechar();
+            ws.definirAbaPainel('documentos');
+            ws.pdf.abrir(pAberto.id);
+          },
+        });
+      }
     }
     // Fase 2 · B, com as teclas configuradas (integração).
     base.push(...comandosB.processo.map((c) => ({ ...c, tecla: teclasConfig[c.id === 'b:nota' ? 'nota' : 'favoritar'] })));

@@ -33,6 +33,7 @@ import { criarLocais, type AcoesLocais } from './locais';
 import { criarNovidades, type ControleNovidades, type ResumoNovidades } from './novidades';
 import { criarPrevias, type ControlePrevias } from './previa';
 import type { ArmazemIdade } from '../persistencia/idade';
+import { criarControlePdf, type ControlePdf } from './pdf'; // Entrega 3 · A
 
 export const VALIDADE_MS = 2 * 60_000;
 export const MAX_ABAS = 8;
@@ -228,6 +229,9 @@ export interface Workspace {
   marcarTodosVistos(): void;
   /** Trechos da prévia dos documentos (só com a preferência ligada; só em memória). */
   previas: ControlePrevias;
+  // Entrega 3 · A
+  /** Modo "Selecionar para PDF" e geração do PDF dos documentos escolhidos (só em memória). */
+  pdf: ControlePdf;
 }
 
 const processosDasLinhas = (linhas: readonly LinhaLista[]): string[] =>
@@ -290,6 +294,7 @@ export function criarWorkspace(fonte: FonteDados, armazem: ArmazemPreferencias, 
   // Fase 2 · C
   const novidades: ControleNovidades = criarNovidades(o.idade ?? null, agora);
   const previas = criarPrevias(fonte, () => store.get().prefs.previaConteudo);
+  const pdf = criarControlePdf(fonte, (onde, e) => falhou(onde, e)); // Entrega 3 · A
   const publicarNovidades = () => store.set({ novidades: novidades.resumo() });
 
   const ctx = (): Ctx => {
@@ -454,6 +459,7 @@ export function criarWorkspace(fonte: FonteDados, armazem: ArmazemPreferencias, 
     }
     store.set({ detalhes: filtrar(s.detalhes), andamentos: filtrar(s.andamentos), dados: filtrar(s.dados), documento: filtrar(s.documento) });
     previas.podar(abas); // Fase 2 · C
+    pdf.podar(abas); // Entrega 3 · A
     // A prévia de um processo que saiu do painel perde o sentido; a gravação em curso continua até o SEI responder.
     if (s.acao && !manter.has(s.acao.id) && s.acao.fase !== 'gravando') store.set({ acao: null });
   }
@@ -950,6 +956,7 @@ export function criarWorkspace(fonte: FonteDados, armazem: ArmazemPreferencias, 
       if (relogioAviso) clearTimeout(relogioAviso);
       locais.encerrar(); // Fase 2 · B
       previas.podar([]); // Fase 2 · C
+      pdf.fechar(); // Entrega 3 · A
       await Promise.all([armazem.descarregar(), novidades.descarregar()]);
     },
 
@@ -961,6 +968,7 @@ export function criarWorkspace(fonte: FonteDados, armazem: ArmazemPreferencias, 
       avisar('Todos marcados como vistos. Novos daqui em diante contam a partir de agora.', 'ok');
     },
     previas,
+    pdf, // Entrega 3 · A
   };
   return ws;
 }

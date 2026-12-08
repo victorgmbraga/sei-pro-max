@@ -124,6 +124,7 @@ export function montarDiagnostico(s: EstadoWorkspace, fonte: FonteDados, falhas:
   l.push(`Dados do processo com: assuntos ${cd.assuntos}, interessados ${cd.interessados}, observações ${cd.observacoes}, autuação ${cd.autuacao}, editáveis ${cd.editaveis}`);
   // Ações: tipo, etapa (prévia/gravação) e resultado. Nada do que foi escrito, nem de qual processo.
   l.push(`Ações no processo: ${[...cs.acoes].map(([k, n]) => `${k.split(' ').map((x) => identificador(x)).join(' ')} ${n}`).join(', ') || '—'}`);
+  l.push(`PDF do processo: ${lidas(cs.pdfs)}`); // Entrega 3 · A: só resultado e código, nunca link ou nome
   if (s.acao) l.push(`Ação em curso agora: ${identificador(s.acao.acao.tipo)} ${identificador(s.acao.fase)}${s.acao.codigo ? ` ${identificador(s.acao.codigo)}` : ''}`);
 
   const p = s.prefs;

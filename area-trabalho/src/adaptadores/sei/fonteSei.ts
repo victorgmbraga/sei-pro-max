@@ -46,6 +46,7 @@ import { lerOpcoesMarcador } from '../../../../sei-nucleo/src/dominio/painelProc
 import type { OpcaoAcao } from '../../dominio/acoes';
 import { candidatasDoNucleo, comCandidatas } from '../../dominio/candidatas';
 import { opcoesDeMarcador } from './marcadores';
+import { gerarPdfNoSei } from './pdf'; // Entrega 3 · A
 
 const ACAO_DO_DESTINO: Record<Exclude<DestinoNativo, 'trocarUnidade'>, string> = {
   controle: 'procedimento_controlar',
@@ -404,6 +405,13 @@ export function criarFonteSei(dep: DependenciasFonteSei): FonteDados {
         }),
       );
       return itens.map((i: OpcaoAcao): OpcaoAcao => ({ id: i.id, nome: i.nome, ...(i.cor ? { cor: i.cor } : {}) })); // cor: Entrega 3 · C
+    },
+
+    // Entrega 3 · A: PDF dos documentos escolhidos. Sigiloso recusado antes de qualquer requisição; a árvore vem pelo
+    // link da linha (como nas ações), e o POST de geração passa pela fila de formulários desta aba (um por vez).
+    async gerarPdf(p, idsDocumentos, sinal) {
+      if (p.sigiloso) throw recusaSigiloso();
+      return escrever(() => limitar(() => sei.durante(p.protocolo, abrirParaAcao(p), () => gerarPdfNoSei(sei, p.protocolo, idsDocumentos, dep.url, sinal))));
     },
 
     async localizar(referencia, sinal) {

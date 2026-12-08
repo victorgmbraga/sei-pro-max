@@ -36,6 +36,7 @@ import type { LeituraTabela, Processo } from '../../dominio/processos';
 import { linkMesmaOrigem } from '../../seguranca/urls';
 import type { ContextoSessao, DestinoNativo, FonteDados, ResultadoLista, SondasPagina } from '../fonte';
 import { lerFavoritos, lerHistorico } from './externos';
+import { criarFavoritador } from './favoritar'; // Fase 2 · B
 import { andamentoDe, conteudoDe, dadosDe, detalheDe } from './mapear';
 import { criarCacheLimitado, criarLimitador } from './cache';
 
@@ -168,10 +169,16 @@ function escritaDoNucleo(sei: Sei, referencia: string, a: AcaoProcesso, op: Opco
   }
 }
 
+// Fase 2 · B
+function favoritarNoSei(area: Area, contexto: ContextoSessao): Pick<FonteDados, 'alternarFavorito' | 'aoMudarFavoritos'> {
+  const f = criarFavoritador(area, { host: contexto.host, login: contexto.usuario.login, unidade: { id: contexto.unidade.id, sigla: contexto.unidade.sigla } });
+  return { alternarFavorito: (p, favoritar) => f.alternar(p, favoritar), aoMudarFavoritos: (cb) => f.aoMudar(cb) };
+}
+
 export interface DependenciasFonteSei {
   doc: Document;
   url: string;
-  /** chrome.storage.local, para ler (só ler) Favoritos e Histórico do SEI Pro. */
+  /** chrome.storage.local: ler Favoritos e Histórico do SEI Pro e, desde a Fase 2, favoritar (módulo Favoritos). */
   armazenamento?: Area;
 }
 
@@ -330,6 +337,9 @@ export function criarFonteSei(dep: DependenciasFonteSei): FonteDados {
       const c = { host: contexto.host, login: contexto.usuario.login, unidade: { id: contexto.unidade.id, sigla: contexto.unidade.sigla } };
       return qual === 'favoritos' ? lerFavoritos(dep.armazenamento, c) : lerHistorico(dep.armazenamento, c);
     },
+
+    // Fase 2 · B: favoritar/desfavoritar no armazenamento do módulo Favoritos (sem requisição ao SEI).
+    ...(dep.armazenamento ? favoritarNoSei(dep.armazenamento, contexto) : {}),
 
     async executarAcao(p, acao, o): Promise<ResultadoAcao> {
       // Primeira barreira: nenhuma requisição para processo que a lista marca como sigiloso. A segunda é a árvore

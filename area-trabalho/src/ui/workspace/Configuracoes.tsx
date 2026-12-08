@@ -11,6 +11,7 @@ import { Botao, BotaoIcone, Selo } from '../componentes/basicos';
 import { useWorkspace } from '../contexto';
 import { numero } from '../formato';
 import { I } from '../icones';
+import { SecaoNotasLocais } from './Locais'; // Fase 2 · B
 
 function Segmentado<T extends string>({ rotulo, valor, opcoes, aoMudar }: { rotulo: string; valor: T; opcoes: Array<[T, string]>; aoMudar: (v: T) => void }) {
   return (
@@ -112,6 +113,7 @@ export function Configuracoes() {
           </table>
         </section>
       )}
+      <SecaoNotasLocais /> {/* Fase 2 · B */}
       <section>
         <h2>
           <I n="escudo" t={16} /> Privacidade
@@ -119,6 +121,8 @@ export function Configuracoes() {
         <ul class="sm-suave" style={{ paddingLeft: '18px', fontSize: '13px', margin: 0, display: 'grid', gap: '4px' }}>
           <li>O SEI Pro Max lê o SEI com a sua sessão, no seu navegador. Nada é enviado a servidores externos e não há telemetria.</li>
           <li>Ficam guardadas só as preferências desta tela (tema, colunas, larguras, filtros salvos), separadas por SEI e usuário.</li>
+          {/* Fase 2 · B */}
+          <li>Notas locais ficam só neste navegador, quando você as salva. Favoritar grava na lista do módulo Favoritos do SEI Pro, também só neste navegador.</li>
           <li>Documentos são exibidos direto do SEI, sem cópia. Lista, árvores e tramitações ficam só na memória da aba e somem ao fechá-la.</li>
           <li>Processos sigilosos não são abertos no painel; as ações de escrita continuam na interface original.</li>
         </ul>

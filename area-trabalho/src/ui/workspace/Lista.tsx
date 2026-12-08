@@ -17,6 +17,7 @@ import { prazoDe, responsavelDe } from '../formato';
 import { I } from '../icones';
 import { colunasQueCabem, LARGURAS } from '../colunas';
 import { useVirtual } from '../virtual';
+import { EstrelaFavorito, IndicadorNota } from './Locais'; // Fase 2 · B
 
 function useLargura(ref: { current: HTMLElement | null }): number {
   const [largura, setLargura] = useState(0);
@@ -53,6 +54,7 @@ function lerAltura(el: HTMLElement | null, variavel: string, padrao: number): nu
 function Sinais({ p, fora }: { p: Processo; fora: boolean }) {
   return (
     <>
+      <IndicadorNota id={p.id} /> {/* Fase 2 · B */}
       {p.documentoNovo && (
         <span title={p.documentoNovoDica || 'Documento novo desde a última visita da unidade'} style={{ color: 'var(--sm-acento)', display: 'inline-flex' }}>
           <I n="arquivo" t={14} rotulo="Documento novo" />
@@ -73,7 +75,7 @@ function Sinais({ p, fora }: { p: Processo; fora: boolean }) {
   );
 }
 
-function Celula({ coluna, p, ctx }: { coluna: ColunaTabela; p: Processo; ctx: ReturnType<typeof useDerivados>['ctx'] }) {
+function Celula({ coluna, p, ctx, nota }: { coluna: ColunaTabela; p: Processo; ctx: ReturnType<typeof useDerivados>['ctx']; nota?: boolean }) {
   const ws = useWorkspace();
   const fora = useStore(ws.store, (e) => e.foraDaCaixa.has(p.id));
   switch (coluna) {
@@ -86,6 +88,7 @@ function Celula({ coluna, p, ctx }: { coluna: ColunaTabela; p: Processo; ctx: Re
     case 'especificacao':
       return (
         <div role="gridcell" title={p.sigiloso ? 'Sigiloso' : p.especificacao}>
+          {nota && <IndicadorNota id={p.id} /> /* Fase 2 · B */}
           <span class="sm-trunca sm-suave">{p.sigiloso ? <em>Sigiloso</em> : p.especificacao || '—'}</span>
         </div>
       );
@@ -163,6 +166,9 @@ function cliqueNaLinha(ws: ReturnType<typeof useWorkspace>, p: Processo, linhas:
 function LinhaTabela({ p, topo, indice, colunas, grade, selecionada, focada, aberta, linhas }: PropsLinha) {
   const ws = useWorkspace();
   const { ctx } = useDerivados();
+  // Fase 2 · B: o indicador de nota local fica nos Sinais; sem essa coluna, no começo da Especificação; sem as duas,
+  // junto do número (que então pode encurtar).
+  const ondeNota = colunas.includes('sinais') ? 'sinais' : colunas.includes('especificacao') ? 'especificacao' : 'processo';
   return (
     <div
       id={idLinha(p.id)}
@@ -181,6 +187,8 @@ function LinhaTabela({ p, topo, indice, colunas, grade, selecionada, focada, abe
         <span class="protocolo" title={p.protocolo}>
           {p.protocolo}
         </span>
+        <EstrelaFavorito id={p.id} /> {/* Fase 2 · B */}
+        {ondeNota === 'processo' && <IndicadorNota id={p.id} />}
         {p.sigiloso && <I n="cadeado" t={12} rotulo="Sigiloso" />}
         {p.urgente && (
           <span style={{ color: 'var(--sm-perigo)', display: 'inline-flex' }}>
@@ -189,7 +197,7 @@ function LinhaTabela({ p, topo, indice, colunas, grade, selecionada, focada, abe
         )}
       </div>
       {colunas.map((c) => (
-        <Celula key={c} coluna={c} p={p} ctx={ctx} />
+        <Celula key={c} coluna={c} p={p} ctx={ctx} nota={c === ondeNota} />
       ))}
     </div>
   );
@@ -214,6 +222,7 @@ function ItemCompacto({ p, topo, selecionada, focada, aberta, linhas }: PropsLin
         <div class="l1">
           {p.naoVisualizado && <span class="sm-ponto" title="Não visualizado" />}
           <span class="protocolo">{p.protocolo}</span>
+          <EstrelaFavorito id={p.id} /> {/* Fase 2 · B */}
           {p.sigiloso && <I n="cadeado" t={12} rotulo="Sigiloso" />}
           <span class="sm-trunca">{p.tipo}</span>
         </div>

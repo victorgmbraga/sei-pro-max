@@ -426,3 +426,128 @@ test('ações: durante a gravação nada se cancela; erro na gravação manda co
   await expect(dialogo).toHaveCount(0);
   expect(erros).toEqual([]);
 });
+
+// Fase 2 · B: notas locais e favoritos.
+async function processoComum(p: import('@playwright/test').Page): Promise<{ id: string; protocolo: string }> {
+  return p.evaluate(() => {
+    const g = globalThis as unknown as { __seiProMax: { fonte: { base: { processos: Array<{ id: string; protocolo: string; sigiloso: boolean }> } }; ws: { store: { get(): { favoritos: Set<string> } } } } };
+    const favoritos = g.__seiProMax.ws.store.get().favoritos;
+    const alvo = g.__seiProMax.fonte.base.processos.find((x) => !x.sigiloso && !favoritos.has(x.id))!;
+    return { id: alvo.id, protocolo: alvo.protocolo };
+  });
+}
+
+async function abrirNaDemo(ext: { contexto: import('@playwright/test').BrowserContext; id: string }) {
+  const p = await ext.contexto.newPage();
+  const erros: string[] = [];
+  p.on('pageerror', (e) => erros.push(e.name));
+  await p.goto(`chrome-extension://${ext.id}/html/area-trabalho-demo.html?rapido`);
+  const ws = workspace(p);
+  await expect(ws.getByRole('navigation').getByRole('button', { name: /Recebidos/ })).toContainText(/\d+/);
+  return { p, ws, erros };
+}
+
+test('nota local: salvar, indicador na lista, Esc descarta, continua depois de recarregar, paleta e apagar todas', async ({ ext }) => {
+  const { p, ws, erros } = await abrirNaDemo(ext);
+  await p.evaluate(() => (globalThis as unknown as { __seiProMax: { ws: { alternarColuna(c: string): void } } }).__seiProMax.ws.alternarColuna('sinais'));
+  const alvo = await processoComum(p);
+  await ws.locator('#sm-busca').fill(alvo.protocolo);
+  const linha = ws.locator('.sm-linha', { hasText: alvo.protocolo });
+  await linha.click();
+  const painel = ws.getByRole('complementary', { name: `Processo ${alvo.protocolo}` });
+  await painel.getByRole('tab', { name: 'Detalhes' }).click();
+  const nota = painel.getByRole('textbox', { name: /Nota local/ });
+  await expect(painel.getByRole('heading', { name: /Nota local/ })).toContainText('só neste navegador');
+  const salvar = painel.getByRole('button', { name: 'Salvar nota' });
+  await expect(salvar).toBeDisabled();
+
+  await nota.fill('Lembrete fictício: cobrar a resposta do ofício.');
+  await expect(painel.locator('.sm-nota-local .sm-contador')).toHaveText('47/2.000');
+  await salvar.click();
+  await expect(ws.getByRole('status')).toContainText('Nota local salva');
+  const indicador = linha.getByRole('img', { name: 'Tem nota local' });
+  await expect(indicador).toBeVisible();
+  await expect(linha.locator('.sm-nota-linha')).toHaveAttribute('title', 'Nota local: Lembrete fictício: cobrar a resposta do ofício.');
+
+  // Esc descarta a edição (sem fechar o painel); Ctrl+Enter salva.
+  await nota.press('End');
+  await nota.pressSequentially(' Rascunho');
+  await expect(nota).toHaveValue('Lembrete fictício: cobrar a resposta do ofício. Rascunho');
+  await nota.press('Escape');
+  await expect(nota).toHaveValue('Lembrete fictício: cobrar a resposta do ofício.');
+  await expect(painel).toBeVisible();
+  await nota.fill('Nota fictícia editada.');
+  await nota.press('Control+Enter');
+  await expect(linha.locator('.sm-nota-linha')).toHaveAttribute('title', 'Nota local: Nota fictícia editada.');
+
+  // Fica no navegador: recarregar a página mantém a nota.
+  await p.reload();
+  await expect(ws.getByRole('navigation').getByRole('button', { name: /Recebidos/ })).toContainText(/\d+/);
+  await ws.locator('#sm-busca').fill(alvo.protocolo);
+  await expect(linha.getByRole('img', { name: 'Tem nota local' })).toBeVisible();
+  await linha.click();
+
+  // Paleta: "Nota local do processo" abre os Detalhes com o foco na nota.
+  await ws.locator('#sm-busca').focus();
+  await p.keyboard.press('Control+k');
+  await p.keyboard.type('nota local');
+  await ws.getByRole('dialog', { name: 'Paleta de comandos' }).getByRole('option', { name: /Nota local do processo/ }).click();
+  await expect(nota).toBeFocused();
+  await expect(nota).toHaveValue('Nota fictícia editada.');
+
+  // Configurações: contagem e "Apagar todas as notas", com confirmação.
+  await ws.getByRole('navigation').getByRole('button', { name: /Configurações/ }).click();
+  await expect(ws.getByText('Notas locais: 1')).toBeVisible();
+  await ws.getByRole('button', { name: 'Apagar todas as notas' }).click();
+  const confirmacao = ws.getByRole('alertdialog');
+  await expect(confirmacao).toContainText('Não dá para desfazer');
+  await expect(confirmacao.getByRole('button', { name: 'Apagar todas' })).toBeFocused();
+  await confirmacao.getByRole('button', { name: 'Apagar todas' }).click();
+  await expect(ws.getByText('Notas locais: 0')).toBeVisible();
+  expect(erros).toEqual([]);
+});
+
+test('nota local: processo sigiloso não oferece nota', async ({ ext }) => {
+  const { ws, erros } = await abrirNaDemo(ext);
+  await ws.locator('.sm-linha').filter({ hasText: 'Sigiloso' }).first().click();
+  const painel = ws.getByRole('complementary', { name: /^Processo / });
+  await painel.getByRole('tab', { name: 'Detalhes' }).click();
+  await expect(painel.getByRole('heading', { name: 'Dados do processo' })).toBeVisible();
+  await expect(painel.getByRole('textbox', { name: /Nota local/ })).toHaveCount(0);
+  expect(erros).toEqual([]);
+});
+
+test('favoritos: favoritar pelo painel aparece na visão Favoritos; desfavoritar tira', async ({ ext }) => {
+  const { p, ws, erros } = await abrirNaDemo(ext);
+  const alvo = await processoComum(p);
+  await ws.locator('#sm-busca').fill(alvo.protocolo);
+  const linha = ws.locator('.sm-linha', { hasText: alvo.protocolo });
+  await linha.click();
+  const painel = ws.getByRole('complementary', { name: `Processo ${alvo.protocolo}` });
+  const estrela = painel.locator('[data-favorito]');
+  await expect(estrela).toHaveAttribute('aria-pressed', 'false');
+  await expect(estrela).toHaveAccessibleName('Favoritar');
+  await expect(linha.getByRole('img', { name: 'Favorito' })).toHaveCount(0);
+
+  await estrela.click();
+  await expect(estrela).toHaveAttribute('aria-pressed', 'true');
+  await expect(estrela).toHaveAccessibleName('Remover dos favoritos');
+  await expect(linha.getByRole('img', { name: 'Favorito' })).toBeVisible();
+
+  // Visão Favoritos (sem "somente leitura") mostra o processo.
+  const favoritos = ws.getByRole('navigation').getByRole('button', { name: /Favoritos/ });
+  await expect(favoritos).not.toHaveAttribute('title', /somente leitura/);
+  await favoritos.click();
+  await ws.locator('#sm-busca').fill('');
+  const naVisao = ws.locator('.sm-linha', { hasText: alvo.protocolo });
+  await expect(naVisao).toHaveCount(1);
+
+  // Tela cheia também tem a estrela; desfavoritar tira o processo da visão.
+  await painel.locator('[data-tela-cheia]').click();
+  const cheia = ws.getByRole('complementary', { name: `Processo ${alvo.protocolo} em tela cheia` });
+  await cheia.getByRole('button', { name: 'Remover dos favoritos' }).click();
+  await expect(cheia.getByRole('button', { name: 'Favoritar' })).toHaveAttribute('aria-pressed', 'false');
+  await p.keyboard.press('Escape');
+  await expect(naVisao).toHaveCount(0);
+  expect(erros).toEqual([]);
+});

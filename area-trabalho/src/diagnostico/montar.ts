@@ -111,6 +111,8 @@ export function montarDiagnostico(s: EstadoWorkspace, fonte: FonteDados, falhas:
   l.push(`Dados do processo: ${contar(dados, (d) => (d.estado === 'erro' ? `erro ${identificador(d.codigo ?? '')}` : d.estado))}; com assuntos ${dados.filter((d) => (d.dados?.assuntos.length ?? 0) > 0).length}; com interessados ${dados.filter((d) => (d.dados?.interessados.length ?? 0) > 0).length}; com autuação ${dados.filter((d) => !!d.dados?.autuacao).length}; editáveis ${dados.filter((d) => d.dados?.editavel).length}`);
   const ext = Object.entries(s.externos);
   if (ext.length) l.push(`Favoritos/Histórico do SEI Pro: ${ext.map(([k, r]) => `${k} ${r?.estado === 'erro' ? `erro ${identificador(r.codigo ?? '')}` : `${r?.estado} ${r?.dados?.length ?? 0}`}`).join(', ')}`);
+  // Fase 2 · B: só contagens. O texto das notas locais nunca entra aqui.
+  l.push(`Notas locais: ${s.notasCarregadas ? s.notas.size : 'não carregadas'}; favoritos (estrelas) ${s.favoritos.size}`);
 
   const cs = contadoresDaSessao();
   const lidas = (m: ReadonlyMap<string, number>) => [...m].map(([k, n]) => `${identificador(k)} ${n}`).join(', ') || '—';

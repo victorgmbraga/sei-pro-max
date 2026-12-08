@@ -453,3 +453,18 @@
   .sm-previa td.depois { outline: 1px solid CanvasText; }
   .sm-nav-item[aria-current="page"] { outline: 2px solid Highlight; }
 }
+
+/* Fase 2 · B: nota local e favoritos */
+.sm-nota-local h3 { display: flex; align-items: center; gap: var(--sm-e-2); }
+.sm-nota-local h3 .sm-nota-local-onde { text-transform: none; letter-spacing: 0; font-weight: var(--sm-peso-normal); color: var(--sm-texto-fraco); }
+.sm-nota-local textarea { width: 100%; box-sizing: border-box; }
+.sm-nota-local-rodape { display: flex; justify-content: space-between; gap: var(--sm-e-4); margin-top: var(--sm-e-2); font-size: var(--sm-texto-xs); }
+.sm-nota-local-acoes { display: flex; flex-wrap: wrap; gap: var(--sm-e-3); margin-top: var(--sm-e-3); }
+.sm-favorito[aria-pressed="true"] { background: transparent; color: var(--sm-aviso); }
+.sm-favorito[aria-pressed="true"] svg { fill: currentColor; }
+.sm-estrela-linha { display: inline-flex; flex: none; color: var(--sm-aviso); }
+.sm-estrela-linha svg { fill: currentColor; }
+.sm-nota-linha { display: inline-flex; flex: none; color: var(--sm-acento); }
+@media (forced-colors: active) {
+  .sm-favorito[aria-pressed="true"] { outline: 1px solid Highlight; }
+}

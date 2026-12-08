@@ -28,6 +28,9 @@
       ],
       "@nucleo/*": [
         "../sei-nucleo/src/*"
+      ],
+      "fractional-indexing": [
+        "./node_modules/fractional-indexing"
       ]
     }
   },

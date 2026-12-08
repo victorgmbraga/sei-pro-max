@@ -1,12 +1,13 @@
 /**
  * Página de demonstração (página da própria extensão, sem SEI): o workspace completo com dados fictícios.
  * Preferências da demonstração ficam no chrome.storage.local da extensão (chave própria `demonstracao.sei-pro-max`)
- * ou só em memória, quando aberta fora da extensão.
+ * ou só em memória, quando aberta fora da extensão. As notas locais (Fase 2 · B) usam a mesma área.
  */
 import { areaChrome, areaMemoria, type Area } from '../../../sei-comum/src/armazenamento/area';
 import { criarFonteDemo } from '../adaptadores/demo/fonteDemo';
 import { criarWorkspace } from '../estado/workspace';
 import { criarArmazemPreferencias } from '../persistencia/preferencias';
+import { criarArmazemNotas } from '../persistencia/notas'; // Fase 2 · B
 import { montarWorkspace } from '../ui/montar';
 
 const parametros = new URLSearchParams(location.search);
@@ -23,6 +24,7 @@ const ws = criarWorkspace(fonte, criarArmazemPreferencias(area, ctx.host, ctx.us
   trocarUnidade() {
     ws.avisar('Na demonstração há uma única unidade fictícia.', 'info');
   },
+  notas: criarArmazemNotas(area, ctx.host, ctx.usuario.login), // Fase 2 · B
 });
 montarWorkspace(document, ws, document.body);
 void ws.iniciar();

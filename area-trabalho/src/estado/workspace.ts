@@ -6,7 +6,8 @@
  *   mouse: no SEI real isso registra a visualização, como clicar no processo;
  * - detalhe e histórico ficam em memória por pouco tempo (`VALIDADE_MS`) e no máximo `MAX_ABAS` processos abertos;
  * - cada carga pode ser cancelada (trocar de processo cancela a leitura que ficou para trás);
- * - nada de dado processual vai para armazenamento persistente: só as preferências de tela;
+ * - nada de dado processual vai para armazenamento persistente: só as preferências de tela e, por escolha explícita do
+ *   usuário, as notas locais (Fase 2 · B; ver `estado/locais.ts`);
  * - ação no processo (escrita): uma por vez, sempre prévia (`preverAcao`) e depois confirmação explícita
  *   (`confirmarAcao`) sobre ESSA prévia; a gravação em curso não é cancelada nem substituída.
  */
@@ -22,6 +23,10 @@ import { LIMITES, preferenciasPadrao, type ArmazemPreferencias, type ColunaTabel
 import { codigoDoErro, mensagemParaUsuario, registrarFalha, sessaoExpirada } from '../seguranca/registro';
 import { contarAcao, contarCamposDados, contarLeitura } from '../diagnostico/contadores';
 import { criarStore, type Store } from './store';
+// Fase 2 · B
+import { areaMemoria } from '../../../sei-comum/src/armazenamento/area';
+import { criarArmazemNotas, type ArmazemNotas, type NotaLocal } from '../persistencia/notas';
+import { criarLocais, type AcoesLocais } from './locais';
 
 export const VALIDADE_MS = 2 * 60_000;
 export const MAX_ABAS = 8;
@@ -111,6 +116,16 @@ export interface EstadoWorkspace {
   paletaAberta: boolean;
   ajudaAberta: boolean;
   aviso: Aviso | null;
+  // Fase 2 · B
+  /** Notas locais (só neste navegador), por id do processo. */
+  notas: ReadonlyMap<string, NotaLocal>;
+  notasCarregadas: boolean;
+  /** Ids dos processos favoritos (módulo Favoritos do SEI Pro). */
+  favoritos: ReadonlySet<string>;
+  /** Ids com favoritar/desfavoritar em curso. */
+  favoritando: ReadonlySet<string>;
+  /** Processo cuja nota local deve receber o foco (paleta "Nota local do processo"). */
+  focarNota: string | null;
 }
 
 export interface OpcoesWorkspace {
@@ -121,6 +136,8 @@ export interface OpcoesWorkspace {
   copiar?(texto: string): Promise<void>;
   agora?: () => number;
   hoje?: () => string;
+  /** Fase 2 · B: notas locais. Sem ele, as notas valem só enquanto a aba estiver aberta. */
+  notas?: ArmazemNotas;
 }
 
 export interface Workspace {
@@ -174,6 +191,15 @@ export interface Workspace {
   sairParaOriginal(link?: string): void;
   trocarUnidade(): void;
   encerrar(): Promise<void>;
+  // Fase 2 · B: notas locais e favoritos (ver `estado/locais.ts`).
+  salvarNota: AcoesLocais['salvarNota'];
+  apagarNota: AcoesLocais['apagarNota'];
+  apagarTodasNotas: AcoesLocais['apagarTodasNotas'];
+  editarNota: AcoesLocais['editarNota'];
+  notaFocada: AcoesLocais['notaFocada'];
+  podeFavoritar: AcoesLocais['podeFavoritar'];
+  alternarFavorito: AcoesLocais['alternarFavorito'];
+  favoritarVarios: AcoesLocais['favoritarVarios'];
 }
 
 const processosDasLinhas = (linhas: readonly LinhaLista[]): string[] =>
@@ -216,6 +242,12 @@ export function criarWorkspace(fonte: FonteDados, armazem: ArmazemPreferencias, 
     paletaAberta: false,
     ajudaAberta: false,
     aviso: null,
+    // Fase 2 · B
+    notas: new Map(),
+    notasCarregadas: false,
+    favoritos: new Set(),
+    favoritando: new Set(),
+    focarNota: null,
   });
 
   let cargaAtual: AbortController | null = null;
@@ -385,15 +417,32 @@ export function criarWorkspace(fonte: FonteDados, armazem: ArmazemPreferencias, 
     }
   }
 
+  // Fase 2 · B: notas locais e favoritos.
+  const locais = criarLocais({
+    store,
+    fonte,
+    notas: o.notas ?? criarArmazemNotas(areaMemoria(), contexto.host, contexto.usuario.login),
+    avisar,
+    falhou,
+    abrir: (id, op) => ws.abrir(id, op),
+    publicarFavoritos(itens) {
+      store.set({ externos: { ...store.get().externos, favoritos: { estado: 'pronto', dados: itens, quando: agora() } } });
+      const { processos, foraDaCaixa } = combinarComCaixa(itens, store.get().processos);
+      juntarPorId(processos.filter((p) => foraDaCaixa.has(p.id)), foraDaCaixa);
+    },
+  });
+
   const ws: Workspace = {
     store,
     fonte,
     ctx,
+    ...locais.acoes, // Fase 2 · B
 
     async iniciar() {
       const prefs = await armazem.carregar();
       store.set({ prefs, prefsCarregadas: true, visao: prefs.visaoInicial, ordem: prefs.ordem, agrupar: prefs.agrupar });
       if (definicaoDe(prefs.visaoInicial).tipo === 'externa') ws.carregarExternos(prefs.visaoInicial as OrigemExterna);
+      void locais.iniciar(); // Fase 2 · B
       await ws.carregar();
     },
 
@@ -782,6 +831,7 @@ export function criarWorkspace(fonte: FonteDados, armazem: ArmazemPreferencias, 
       cargaAtual?.abort();
       for (const chave of [...leituras.keys()]) cancelarLeitura(chave);
       if (relogioAviso) clearTimeout(relogioAviso);
+      locais.encerrar(); // Fase 2 · B
       await armazem.descarregar();
     },
   };

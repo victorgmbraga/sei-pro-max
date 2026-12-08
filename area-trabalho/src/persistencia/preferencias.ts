@@ -17,7 +17,8 @@ export type Tema = 'auto' | 'claro' | 'escuro';
 export type Densidade = 'confortavel' | 'compacta';
 export type ModoLista = 'tabela' | 'compacta' | 'quadro';
 export type ColunasQuadro = 'marcador' | 'responsavel' | 'tipo' | 'prazo';
-export type ColunaTabela = 'tipo' | 'especificacao' | 'responsavel' | 'marcadores' | 'prazo' | 'movimentacao' | 'anotacao' | 'sinais';
+export type ColunaTabela = 'tipo' | 'especificacao' | 'responsavel' | 'marcadores' | 'prazo' | 'movimentacao' | 'anotacao' | 'sinais'
+  | 'caixa'; // Fase 2 · C
 
 export const COLUNAS_TABELA: ReadonlyArray<{ id: ColunaTabela; rotulo: string }> = [
   { id: 'tipo', rotulo: 'Tipo' },
@@ -28,6 +29,7 @@ export const COLUNAS_TABELA: ReadonlyArray<{ id: ColunaTabela; rotulo: string }>
   { id: 'movimentacao', rotulo: 'Última mov.' },
   { id: 'anotacao', rotulo: 'Anotação' },
   { id: 'sinais', rotulo: 'Sinais' },
+  { id: 'caixa', rotulo: 'Na caixa' }, // Fase 2 · C
 ];
 
 export interface FiltroSalvo {
@@ -60,6 +62,9 @@ export interface Preferencias {
   porVisao: PorVisao;
   /** Teclas escolhidas pelo usuário (só as que diferem do padrão; ver `dominio/atalhos.ts`). */
   atalhos: EscolhasAtalhos;
+  // Fase 2 · C
+  /** Ler um trecho do documento ao parar o mouse sobre ele na lista de documentos. Desligado por padrão. */
+  previaConteudo: boolean;
 }
 
 export const LIMITES = {
@@ -89,6 +94,7 @@ export function preferenciasPadrao(): Preferencias {
     lembrarPorVisao: true,
     porVisao: {},
     atalhos: {},
+    previaConteudo: false, // Fase 2 · C
   };
 }
 
@@ -138,6 +144,7 @@ export function normalizar(bruto: unknown): Preferencias {
     lembrarPorVisao: b.lembrarPorVisao !== false,
     porVisao: normalizarPorVisao(b.porVisao, { ordem: normalizarOrdem, agrupar: (v) => (AGRUPAMENTOS.includes(v as AgruparPor) ? (v as AgruparPor) : undefined) }),
     atalhos: normalizarAtalhos(b.atalhos),
+    previaConteudo: b.previaConteudo === true, // Fase 2 · C
   };
 }
 

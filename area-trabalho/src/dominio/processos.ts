@@ -21,4 +21,7 @@ export { alternarOrdem, chaveProtocolo, ordenar } from '../../../grade-controle/
 export { agrupar, faixaDoPrazo, FAIXAS_PRAZO, ROTULO_AGRUPAR, type GrupoLista } from '../../../grade-controle/src/modelo/grupos';
 export { facetasDe, type Faceta, type Facetas } from '../../../grade-controle/src/modelo/facetas';
 export { diasParado, diasParaVencer, resumoDoPrazo, responsavelDe } from '../../../grade-controle/src/modelo/derivados';
+// Fase 2 · C: "novo desde a última visita" e "na caixa há N dias".
+export { diasNaCaixa, novoDesdeUltimaVisita } from '../../../grade-controle/src/modelo/derivados';
+export { JANELA_VISITA, rotuloIdade } from '../../../grade-controle/src/modelo/idade';
 export type { Resumo as ResumoPrazo } from '../../../prazos/src/modelo/tipos';

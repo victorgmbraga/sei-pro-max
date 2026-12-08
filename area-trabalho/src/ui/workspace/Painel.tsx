@@ -24,6 +24,7 @@ import { acoesDoProcesso } from '../formularioAcao';
 import { MenuAcoes } from './Acoes';
 import { DicaDocumentos } from './Atalhos'; // Fase 2 · A
 import { BotaoFavorito, NotaLocalProcesso } from './Locais'; // Fase 2 · B
+import { usePreviaDocumentos } from './PreviaDocumento'; // Fase 2 · C
 
 /** Largura a partir da qual a tela cheia mostra os dados do processo numa coluna fixa (abaixo, vira gaveta). */
 const LARGURA_COLUNA_DADOS = 1100;
@@ -243,6 +244,7 @@ function Leitor({ idProcesso, documentos, idDoc, fechavel = true }: { idProcesso
 
 function ListaDocumentos({ p, docs, idDoc, cheia }: { p: Processo; docs: DocumentoProcesso[]; idDoc: string | null; cheia: boolean }) {
   const ws = useWorkspace();
+  const previa = usePreviaDocumentos(p.id); // Fase 2 · C
   const temPastas = docs.some((d) => d.pasta);
   let pastaAtual: string | null = null;
   const itens = [];
@@ -257,7 +259,7 @@ function ListaDocumentos({ p, docs, idDoc, cheia }: { p: Processo; docs: Documen
     }
     itens.push(
       <li key={d.id}>
-        <button type="button" class={`sm-doc${d.cancelado ? ' cancelado' : ''}`} data-doc={d.id} aria-current={idDoc === d.id ? 'true' : undefined} onClick={() => ws.abrirDocumento(p.id, d.id)}>
+        <button type="button" class={`sm-doc${d.cancelado ? ' cancelado' : ''}`} data-doc={d.id} aria-current={idDoc === d.id ? 'true' : undefined} {...previa.propsDoItem(d)} onClick={() => ws.abrirDocumento(p.id, d.id)}>
           <span class="tipo-doc">
             <I n={iconeDoDocumento(d)} t={15} />
           </span>
@@ -280,9 +282,12 @@ function ListaDocumentos({ p, docs, idDoc, cheia }: { p: Processo; docs: Documen
     );
   }
   return (
-    <ul class="sm-docs sm-rolagem" aria-label="Documentos do processo" style={cheia ? { flex: 1 } : undefined}>
-      {itens}
-    </ul>
+    <>
+      <ul class="sm-docs sm-rolagem" aria-label="Documentos do processo" style={cheia ? { flex: 1 } : undefined} onScroll={previa.esconder}>
+        {itens}
+      </ul>
+      {previa.cartao /* Fase 2 · C */}
+    </>
   );
 }
 

@@ -14,6 +14,7 @@ import { I } from '../icones';
 import { SecaoAtalhos, useTeclas } from './Atalhos'; // Fase 2 · A
 import { SecaoFiltrosPorVisao } from './FiltrosVisao'; // Fase 2 · A
 import { SecaoNotasLocais } from './Locais'; // Fase 2 · B
+import { SecoesNovidadesPrevia } from './SecoesNovidadesPrevia'; // Fase 2 · C
 
 function Segmentado<T extends string>({ rotulo, valor, opcoes, aoMudar }: { rotulo: string; valor: T; opcoes: Array<[T, string]>; aoMudar: (v: T) => void }) {
   return (
@@ -101,6 +102,7 @@ export function Configuracoes() {
           </Campo>
         </section>
       )}
+      <SecoesNovidadesPrevia /> {/* Fase 2 · C */}
       {p.filtrosSalvos.length > 0 && (
         <section>
           <h2>Filtros salvos</h2>

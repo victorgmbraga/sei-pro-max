@@ -664,3 +664,131 @@ test('favoritos: favoritar pelo painel aparece na visão Favoritos; desfavoritar
   await expect(naVisao).toHaveCount(0);
   expect(erros).toEqual([]);
 });
+
+// Fase 2 · C: novos desde a última visita e prévia dos documentos.
+type GlobalDemoC = { __seiProMax: { ws: { store: { get(): { processos: Array<{ id: string; grupo: string }>; carga: { estado: string } } }; encerrar(): Promise<void>; mudarPrefs(p: object): void }; fonte: { leiturasDeTrecho(): number } } };
+const CHAVE_IDADE = 'seipromax/demonstracao.sei-pro-max|usuario.demo|u:900001/idade';
+
+test('novos desde a última visita: primeira visita sem novos; na segunda, contador, selo, filtro e "marcar todos como vistos"', async ({ ext }) => {
+  const p = await ext.contexto.newPage();
+  const erros: string[] = [];
+  p.on('pageerror', (e) => erros.push(e.name));
+  await p.goto(`chrome-extension://${ext.id}/html/area-trabalho-demo.html?rapido&n=200`);
+  const ws = workspace(p);
+  await ws.getByRole('navigation').getByRole('button', { name: /Visão geral/ }).click();
+  const bloco = ws.getByRole('region', { name: 'Novos desde a última visita' });
+  await expect(bloco).toContainText('A contagem de novos começa na sua próxima visita');
+  await expect(ws.locator('.sm-novo')).toHaveCount(0);
+
+  // Simula uma visita anterior há 2 h que não viu 3 processos recebidos (estado no formato da grade: só ids e instantes).
+  await p.waitForFunction(() => (globalThis as unknown as GlobalDemoC).__seiProMax.ws.store.get().carga.estado === 'pronto');
+  const novos = await p.evaluate(async (chave) => {
+    const { ws: w } = (globalThis as unknown as GlobalDemoC).__seiProMax;
+    await w.encerrar();
+    const ps = w.store.get().processos;
+    const ausentes = ps.filter((x) => x.grupo === 'recebidos').slice(0, 3).map((x) => x.id);
+    const agora = Date.now();
+    const vistoEm = Object.fromEntries(ps.filter((x) => !ausentes.includes(x.id)).map((x) => [x.id, agora - 3 * 3_600_000]));
+    await chrome.storage.local.set({ [chave]: { vistoEm, visitaAtual: agora - 2 * 3_600_000 } });
+    return ausentes;
+  }, CHAVE_IDADE);
+  expect(novos).toHaveLength(3);
+
+  await p.reload();
+  await ws.getByRole('navigation').getByRole('button', { name: /Visão geral/ }).click();
+  await expect(bloco).toHaveAttribute('data-novos', '3');
+  await expect(bloco).toContainText('3 novos desde a última visita');
+  const selo = ws.getByRole('navigation').getByRole('button', { name: '3 novos desde a sua visita anterior em Recebidos' });
+  await expect(selo).toBeVisible();
+
+  // O selo leva aos Recebidos com o filtro novo:visita: só os 3, cada um com a marca "novo" e a dica.
+  await selo.click();
+  await expect(ws.locator('#sm-busca')).toHaveValue('novo:visita');
+  await expect(ws.locator('.sm-linha')).toHaveCount(3);
+  await expect(ws.locator('.sm-linha .sm-novo')).toHaveCount(3);
+  await expect(ws.locator('.sm-linha .sm-novo').first()).toHaveAttribute('title', /visita anterior.*mais de 30 min depois da outra/);
+  // Lista compacta e quadro também marcam.
+  await ws.getByRole('group', { name: 'Modo de exibição' }).getByRole('button', { name: /Lista/ }).click();
+  await expect(ws.locator('.sm-item .sm-novo')).toHaveCount(3);
+  await ws.getByRole('group', { name: 'Modo de exibição' }).getByRole('button', { name: /Quadro/ }).click();
+  await expect(ws.locator('.sm-cartao .sm-novo')).toHaveCount(3);
+  await ws.getByRole('group', { name: 'Modo de exibição' }).getByRole('button', { name: /Tabela/ }).click();
+
+  // Coluna opcional "Na caixa".
+  await ws.getByRole('navigation').getByRole('button', { name: /Configurações/ }).click();
+  await ws.getByRole('checkbox', { name: 'Na caixa' }).check();
+  await ws.getByRole('navigation').getByRole('button', { name: /^Recebidos/ }).click();
+  await expect(ws.getByRole('columnheader', { name: /Na caixa/ })).toBeVisible();
+
+  // Marcar todos como vistos zera, e continua zerado depois de recarregar.
+  await ws.getByRole('navigation').getByRole('button', { name: /Visão geral/ }).click();
+  await bloco.getByRole('button', { name: 'Marcar todos como vistos' }).click();
+  await expect(bloco).toHaveAttribute('data-novos', '0');
+  await expect(selo).toHaveCount(0);
+  await p.waitForFunction(async (chave) => {
+    const r = await chrome.storage.local.get(chave);
+    const e = r[chave] as { visitaAnterior?: number } | undefined;
+    return !!e?.visitaAnterior && Date.now() - e.visitaAnterior < 60_000;
+  }, CHAVE_IDADE);
+  await p.reload();
+  await ws.getByRole('navigation').getByRole('button', { name: /Visão geral/ }).click();
+  await expect(bloco).toHaveAttribute('data-novos', '0');
+  await expect(ws.locator('.sm-novo')).toHaveCount(0);
+  expect(erros).toEqual([]);
+});
+
+test('prévia do documento: cartão ao parar o mouse e ao focar pelo teclado; trecho só com a preferência ligada', async ({ ext }) => {
+  const p = await ext.contexto.newPage();
+  const erros: string[] = [];
+  p.on('pageerror', (e) => erros.push(e.name));
+  await p.goto(`chrome-extension://${ext.id}/html/area-trabalho-demo.html?rapido`);
+  const ws = workspace(p);
+  const leituras = () => p.evaluate(() => (globalThis as unknown as GlobalDemoC).__seiProMax.fonte.leiturasDeTrecho());
+
+  // Passar o mouse na LINHA do processo não abre nada (abrir registra a visualização no SEI).
+  const linha = ws.locator('.sm-linha').filter({ hasNotText: 'Sigiloso' }).first();
+  await linha.hover();
+  await p.waitForTimeout(900);
+  await expect(ws.getByRole('tooltip')).toHaveCount(0);
+  await expect(ws.getByRole('list', { name: 'Documentos do processo' })).toHaveCount(0);
+
+  await linha.click();
+  const docs = ws.getByRole('list', { name: 'Documentos do processo' });
+  const interno = docs.locator('.sm-doc:not(.cancelado)').first();
+  await expect(interno).toBeVisible();
+
+  // Mouse parado: cartão com os metadados; sem preferência, nenhuma leitura.
+  await interno.hover();
+  const cartao = ws.getByRole('tooltip');
+  await expect(cartao).toBeVisible();
+  await expect(cartao).toContainText('Número SEI');
+  await expect(cartao).toContainText('ligue "Prévia do conteúdo ao passar o mouse" em Configurações');
+  await expect(interno).toHaveAttribute('aria-describedby', 'sm-previa-doc');
+  await p.waitForTimeout(900);
+  expect(await leituras()).toBe(0);
+  // Sair do item esconde.
+  await ws.locator('.sm-painel-cab').first().hover();
+  await expect(cartao).toHaveCount(0);
+
+  // Teclado: Tab até o próximo documento mostra o cartão; Esc esconde.
+  await interno.click();
+  await p.keyboard.press('Tab');
+  await expect(cartao).toBeVisible();
+  await p.keyboard.press('Escape');
+  await expect(cartao).toHaveCount(0);
+  expect(await leituras()).toBe(0);
+
+  // Liga a preferência (Configurações) e volta ao processo: o trecho aparece, como texto, uma leitura só.
+  await ws.getByRole('navigation').getByRole('button', { name: /Configurações/ }).click();
+  await ws.getByRole('checkbox', { name: 'Prévia do conteúdo ao passar o mouse' }).check();
+  await ws.getByRole('navigation').getByRole('button', { name: /^Recebidos/ }).click();
+  const html = docs.locator('.sm-doc:not(.cancelado)').first();
+  await html.hover();
+  await expect(cartao.locator('[data-trecho]')).toContainText('Texto fictício gerado para a demonstração');
+  expect(await leituras()).toBe(1);
+  await ws.locator('.sm-painel-cab').first().hover();
+  await html.hover();
+  await expect(cartao.locator('[data-trecho]')).toBeVisible();
+  expect(await leituras()).toBe(1);
+  expect(erros).toEqual([]);
+});

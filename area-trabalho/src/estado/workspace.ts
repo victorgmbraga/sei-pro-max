@@ -28,6 +28,10 @@ import { criarStore, type Store } from './store';
 import { areaMemoria } from '../../../sei-comum/src/armazenamento/area';
 import { criarArmazemNotas, type ArmazemNotas, type NotaLocal } from '../persistencia/notas';
 import { criarLocais, type AcoesLocais } from './locais';
+// Fase 2 · C
+import { criarNovidades, type ControleNovidades, type ResumoNovidades } from './novidades';
+import { criarPrevias, type ControlePrevias } from './previa';
+import type { ArmazemIdade } from '../persistencia/idade';
 
 export const VALIDADE_MS = 2 * 60_000;
 export const MAX_ABAS = 8;
@@ -127,6 +131,9 @@ export interface EstadoWorkspace {
   favoritando: ReadonlySet<string>;
   /** Processo cuja nota local deve receber o foco (paleta "Nota local do processo"). */
   focarNota: string | null;
+  // Fase 2 · C
+  /** "Novos desde a última visita": só o resumo (sem ids). */
+  novidades: ResumoNovidades;
 }
 
 export interface OpcoesWorkspace {
@@ -139,6 +146,9 @@ export interface OpcoesWorkspace {
   hoje?: () => string;
   /** Fase 2 · B: notas locais. Sem ele, as notas valem só enquanto a aba estiver aberta. */
   notas?: ArmazemNotas;
+  // Fase 2 · C
+  /** Onde guardar quando cada processo foi visto (por instância, usuário e unidade). Ausente: recurso desligado. */
+  idade?: ArmazemIdade | null;
 }
 
 export interface Workspace {
@@ -206,6 +216,11 @@ export interface Workspace {
   podeFavoritar: AcoesLocais['podeFavoritar'];
   alternarFavorito: AcoesLocais['alternarFavorito'];
   favoritarVarios: AcoesLocais['favoritarVarios'];
+  // Fase 2 · C
+  /** "Marcar todos como vistos": a referência de "novo" passa a ser agora (gravado). */
+  marcarTodosVistos(): void;
+  /** Trechos da prévia dos documentos (só com a preferência ligada; só em memória). */
+  previas: ControlePrevias;
 }
 
 const processosDasLinhas = (linhas: readonly LinhaLista[]): string[] =>
@@ -254,6 +269,7 @@ export function criarWorkspace(fonte: FonteDados, armazem: ArmazemPreferencias, 
     favoritos: new Set(),
     favoritando: new Set(),
     focarNota: null,
+    novidades: { ativo: !!o.idade, pronto: false, registros: 0 }, // Fase 2 · C
   });
 
   let cargaAtual: AbortController | null = null;
@@ -264,8 +280,15 @@ export function criarWorkspace(fonte: FonteDados, armazem: ArmazemPreferencias, 
   const buscasDaSessao = new Map<IdVisao, string>();
   /** Busca de quando se entrou numa visão sem lista própria (visão geral, pesquisa...): se mudou lá, vai junto. */
   let buscaAoEntrar = '';
+  // Fase 2 · C
+  const novidades: ControleNovidades = criarNovidades(o.idade ?? null, agora);
+  const previas = criarPrevias(fonte, () => store.get().prefs.previaConteudo);
+  const publicarNovidades = () => store.set({ novidades: novidades.resumo() });
 
-  const ctx = (): Ctx => ({ hoje: hoje() as Ctx['hoje'], agora: agora(), eu: contexto.usuario.login || undefined });
+  const ctx = (): Ctx => {
+    const visitaAnterior = store.get().novidades.visitaAnterior; // Fase 2 · C
+    return { hoje: hoje() as Ctx['hoje'], agora: agora(), eu: contexto.usuario.login || undefined, ...(visitaAnterior !== undefined ? { visitaAnterior } : {}) };
+  };
 
   function falhou(onde: string, e: unknown): { erro: string; codigo: string } {
     registrarFalha(onde, e);
@@ -423,6 +446,7 @@ export function criarWorkspace(fonte: FonteDados, armazem: ArmazemPreferencias, 
       if (id && !manter.has(id)) cancelarLeitura(chave);
     }
     store.set({ detalhes: filtrar(s.detalhes), andamentos: filtrar(s.andamentos), dados: filtrar(s.dados), documento: filtrar(s.documento) });
+    previas.podar(abas); // Fase 2 · C
     // A prévia de um processo que saiu do painel perde o sentido; a gravação em curso continua até o SEI responder.
     if (s.acao && !manter.has(s.acao.id) && s.acao.fase !== 'gravando') store.set({ acao: null });
   }
@@ -475,7 +499,9 @@ export function criarWorkspace(fonte: FonteDados, armazem: ArmazemPreferencias, 
     ...locais.acoes, // Fase 2 · B
 
     async iniciar() {
-      const prefs = await armazem.carregar();
+      // Fase 2 · C: a visita abre antes da primeira carga (a carga registra os vistos com o início dela).
+      const [prefs] = await Promise.all([armazem.carregar(), novidades.iniciar().catch(() => undefined)]);
+      publicarNovidades();
       // Fase 2 · A: a visão inicial já entra com os filtros e a ordem que ela lembra.
       const inicial = prefs.lembrarPorVisao && visaoLembravel(prefs.visaoInicial) ? estadoDaVisao(prefs.porVisao, prefs.visaoInicial, prefs) : { ordem: prefs.ordem, agrupar: prefs.agrupar };
       store.set({ prefs, prefsCarregadas: true, visao: prefs.visaoInicial, ...inicial });
@@ -490,18 +516,21 @@ export function criarWorkspace(fonte: FonteDados, armazem: ArmazemPreferencias, 
       cargaAtual = controle;
       const recebidos: Processo[] = [];
       store.set({ carga: { estado: 'carregando', carregados: 0, total: 0, completo: false }, sessaoExpirada: false });
+      novidades.comecarCarga(); // Fase 2 · C
       const publicar = () => {
         const s = store.get();
         const porId = new Map<string, Processo>();
         for (const [id, p] of s.porId) if (s.foraDaCaixa.has(id)) porId.set(id, p);
         const vistos = new Set<string>();
-        const processos: Processo[] = [];
+        const unicos: Processo[] = [];
         for (const p of recebidos) {
           if (vistos.has(p.id)) continue;
           vistos.add(p.id);
-          processos.push(p);
-          porId.set(p.id, p);
+          unicos.push(p);
         }
+        // Fase 2 · C: `vistoEm` (primeira vez visto na unidade) em cada processo da caixa.
+        const processos = novidades.aplicar(unicos);
+        for (const p of processos) porId.set(p.id, p);
         const foraDaCaixa = new Set([...s.foraDaCaixa].filter((id) => !vistos.has(id)));
         store.set({ processos, porId, foraDaCaixa });
       };
@@ -511,6 +540,7 @@ export function criarWorkspace(fonte: FonteDados, armazem: ArmazemPreferencias, 
           aoParcial: (lote) => {
             if (controle.signal.aborted) return;
             recebidos.push(...lote);
+            novidades.registrar(lote.map((p) => p.id), false); // Fase 2 · C: parcial nunca poda
             publicar();
           },
           aoProgresso: (pr) => {
@@ -521,6 +551,9 @@ export function criarWorkspace(fonte: FonteDados, armazem: ArmazemPreferencias, 
         if (controle.signal.aborted) return;
         recebidos.length = 0;
         recebidos.push(...r.processos);
+        // Fase 2 · C: só a carga COMPLETA esquece quem saiu da caixa.
+        novidades.registrar(r.processos.map((p) => p.id), r.completo);
+        publicarNovidades();
         publicar();
         store.set({
           carga: {
@@ -902,8 +935,18 @@ export function criarWorkspace(fonte: FonteDados, armazem: ArmazemPreferencias, 
       for (const chave of [...leituras.keys()]) cancelarLeitura(chave);
       if (relogioAviso) clearTimeout(relogioAviso);
       locais.encerrar(); // Fase 2 · B
-      await armazem.descarregar();
+      previas.podar([]); // Fase 2 · C
+      await Promise.all([armazem.descarregar(), novidades.descarregar()]);
     },
+
+    // Fase 2 · C
+    marcarTodosVistos() {
+      if (!store.get().novidades.pronto) return;
+      novidades.marcarTodosVistos();
+      publicarNovidades();
+      avisar('Todos marcados como vistos. Novos daqui em diante contam a partir de agora.', 'ok');
+    },
+    previas,
   };
   return ws;
 }

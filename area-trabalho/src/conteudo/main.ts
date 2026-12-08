@@ -21,6 +21,7 @@ import { criarFonteSei } from '../adaptadores/sei/fonteSei';
 import { criarWorkspace, type Workspace } from '../estado/workspace';
 import { criarArmazemPreferencias } from '../persistencia/preferencias';
 import { criarArmazemNotas } from '../persistencia/notas'; // Fase 2 · B
+import { criarArmazemIdade } from '../persistencia/idade'; // Fase 2 · C
 import { linkMesmaOrigem } from '../seguranca/urls';
 import { montarWorkspace, type Montagem } from '../ui/montar';
 import { instalarBotao, type BotaoAlternar } from './botao';
@@ -98,6 +99,8 @@ function criar(): Montagem {
     },
     copiar: (t) => navigator.clipboard.writeText(t),
     notas: criarArmazemNotas(local, ctx.host, ctx.usuario.login), // Fase 2 · B
+    // Fase 2 · C: "novos desde a última visita", por instância, usuário e unidade (sem unidade, desligado).
+    idade: criarArmazemIdade(local, ctx.host, ctx.usuario.login, ctx.unidade.id),
   });
   const m = montarWorkspace(document, ws);
   void ws.iniciar();

@@ -39,6 +39,7 @@ import { lerFavoritos, lerHistorico } from './externos';
 import { criarFavoritador } from './favoritar'; // Fase 2 · B
 import { andamentoDe, conteudoDe, dadosDe, detalheDe } from './mapear';
 import { criarCacheLimitado, criarLimitador } from './cache';
+import { extrairTrecho, temTrecho } from '../../dominio/trecho'; // Fase 2 · C
 
 const ACAO_DO_DESTINO: Record<Exclude<DestinoNativo, 'trocarUnidade'>, string> = {
   controle: 'procedimento_controlar',
@@ -200,6 +201,8 @@ export function criarFonteSei(dep: DependenciasFonteSei): FonteDados {
   const limitar = criarLimitador(2);
   // Uma escrita por vez nesta aba (prévia ou gravação), sempre dentro do limitador de leituras acima.
   const escrever = criarLimitador(1);
+  // Fase 2 · C: um trecho de prévia por vez (além do limitador de leituras).
+  const umTrecho = criarLimitador(1);
   let primeiraCarga = true;
 
   const naTelaDoControle = (): boolean => new URL(dep.url).searchParams.get('acao') === 'procedimento_controlar' && !!dep.doc.querySelector('#frmProcedimentoControlar');
@@ -325,6 +328,17 @@ export function criarFonteSei(dep: DependenciasFonteSei): FonteDados {
     },
 
     conteudo: (d) => conteudoDe(d),
+
+    // Fase 2 · C: trecho para o cartão de prévia. O MESMO link que o leitor põe no quadro (entregue pelo SEI e
+    // validado), um GET por vez, e só o texto sai daqui. Nada fica guardado no adaptador.
+    async trecho(d, sinal) {
+      const c = conteudoDe(d);
+      const link = c.tipo === 'quadro' && temTrecho(d, c) ? linkMesmaOrigem(c.url, dep.url) : undefined;
+      if (!link) throw new ErroSei('SEI_ACAO_INDISPONIVEL', 'Este documento não tem prévia de conteúdo.');
+      const pagina = await umTrecho(() => limitar(() => sei.http.obter(link, { sinal })));
+      if (!/<(html|body|p|div)\b/i.test(pagina.html)) throw new ErroSei('SEI_RESPOSTA_INESPERADA', 'O documento não veio em HTML.');
+      return extrairTrecho(pagina.html);
+    },
 
     linkProcesso: (p) => linkMesmaOrigem(p.link, dep.url),
 

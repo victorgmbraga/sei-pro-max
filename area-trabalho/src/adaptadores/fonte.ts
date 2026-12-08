@@ -80,6 +80,13 @@ export interface FonteDados {
   andamentos(p: Processo, sinal?: AbortSignal): Promise<{ total: number; itens: AndamentoProcesso[] }>;
   /** Como mostrar o documento no leitor integrado. */
   conteudo(d: DocumentoProcesso): ConteudoDocumento;
+  // Fase 2 · C
+  /**
+   * Trecho de TEXTO do documento (até ~500 caracteres), para o cartão de prévia. Só documento gerado no SEI (HTML):
+   * lê pelo MESMO link que o leitor usa (`conteudo(d)`, entregue pelo SEI), um por vez, sem guardar nada. Só é
+   * chamado com a preferência "Prévia do conteúdo" ligada. Ausente: a prévia mostra só os metadados.
+   */
+  trecho?(d: DocumentoProcesso, sinal?: AbortSignal): Promise<string>;
   /** Link (assinado pelo SEI) que abre o processo na interface original. */
   linkProcesso(p: Processo): string | undefined;
   /** Link do menu do SEI para um destino nativo, quando a tela o oferece. */

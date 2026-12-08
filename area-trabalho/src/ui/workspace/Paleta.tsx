@@ -100,6 +100,10 @@ export function Paleta() {
       ['Exibir como quadro (Kanban)', 'quadro', 'modo quadro kanban', () => ws.mudarPrefs({ modoLista: 'quadro' })],
       ['Recarregar a caixa do SEI', 'recarregar', 'recarregar atualizar caixa', () => void ws.carregar()],
       ['Limpar filtros', 'fechar', 'limpar filtro busca', () => ws.definirBusca('')],
+      // Fase 2 · C
+      ['Novos desde a última visita', 'caixa', 'novos novidades chegaram visita recebidos', () => { ws.definirVisao('recebidos'); ws.definirBusca('novo:visita'); }],
+      ['Marcar todos como vistos', 'ok', 'marcar todos vistos novos zerar visita', () => ws.marcarTodosVistos()],
+      [s.prefs.previaConteudo ? 'Desligar a prévia do conteúdo' : 'Ligar a prévia do conteúdo', 'documento', 'previa conteudo documento passar mouse trecho', () => ws.mudarPrefs({ previaConteudo: !s.prefs.previaConteudo })],
       ['Atalhos de teclado', 'teclado', 'atalhos teclado ajuda', () => ws.abrirAjuda(true)],
       ['Voltar à interface original', 'voltar', 'interface original sei voltar sair', () => ws.sairParaOriginal()],
     ];
@@ -127,7 +131,7 @@ export function Paleta() {
     }
     base.push(...comandosB.outros); // Fase 2 · B
     return base;
-  }, [s.filtros, s.prefs.densidade, s.busca, s.aberto, s.telaCheia, s.detalheAberto, s.porId, teclasConfig, comandosB]);
+  }, [s.filtros, s.prefs.densidade, s.prefs.previaConteudo, s.busca, s.aberto, s.telaCheia, s.detalheAberto, s.porId, teclasConfig, comandosB]); // previaConteudo: Fase 2 · C
 
   const visiveis = useMemo<Comando[]>(() => {
     const termo = normalizarTexto(q.trim());

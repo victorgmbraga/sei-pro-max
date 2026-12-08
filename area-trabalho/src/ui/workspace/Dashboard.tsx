@@ -7,6 +7,7 @@ import { Alerta, Botao, Esqueleto, Selo } from '../componentes/basicos';
 import { useDerivados, useWorkspace } from '../contexto';
 import { numero, plural, prazoDe } from '../formato';
 import { I, type Icone } from '../icones';
+import { ResumoNovidades } from './Novidades'; // Fase 2 · C
 
 interface Cartao {
   rotulo: string;
@@ -75,6 +76,7 @@ export function Dashboard() {
           {s.carga.erro}
         </Alerta>
       )}
+      <ResumoNovidades /> {/* Fase 2 · C */}
       <div class="sm-cards">
         {cartoes.map((k) => (
           <button type="button" key={k.rotulo} class={`sm-card${k.tom ? ` ${k.tom}` : ''}`} title={k.dica} onClick={() => ir(k)}>

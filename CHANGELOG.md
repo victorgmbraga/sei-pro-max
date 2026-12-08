@@ -31,6 +31,12 @@ Mudanças deste fork. O histórico do SEI Pro original está nas releases do ups
   - **Unidades candidatas do envio** como botões no erro da prévia.
   - **Cor do marcador** nas opções do formulário e no marcador recém-aplicado na linha.
   - O aviso "Para assinar ou incluir documentos…" do painel passa a falar só de assinar.
+  - Atalhos `i` (incluir documento) e `p` (selecionar para PDF), configuráveis; só abrem o formulário ou o modo.
+  - Diagnóstico: ações que a árvore oferece (por tipo, e o PDF), tamanho das listas dos formulários (marcadores com
+    cor) e candidatas do envio, só como contagem.
+  - Correções da revisão: "Selecionar para PDF" só aparece quando o SEI oferece o PDF do processo; mover no quadro
+    não abre o diálogo depois de a pessoa ter aberto outro processo; mover para "Sem responsável" marca "Remover
+    atribuição" sem esperar a lista de pessoas.
 - **Fase 2 (produtividade)**:
   - **Filtros e ordem por visão**: cada visão lembra seus filtros, ordem e agrupamento. Só os filtros de operador
     com vocabulário da unidade são gravados; texto livre e dados do processo valem só na sessão.

@@ -136,6 +136,8 @@ A interface só conhece o contrato `FonteDados` (`src/adaptadores/fonte.ts`). H�
   `adaptadores/demo/pdfDemo.ts`, `ui/workspace/Pdf.tsx`): `FonteDados.gerarPdf?(p, idsDocumentos, sinal)` devolve
   `{ link, nome, foraDoPdf }`. No SEI, `gerarPdfDocumentos` do `sei-nucleo` com a árvore da linha (`sei.durante`). Na
   demonstração, um PDF fictício mínimo em `blob:`. O download é um `<a download>` com o link; nada é guardado.
+  `DetalheProcesso.pdf` (opcional) diz se a árvore tem o link "Gerar PDF" do processo (`oferecePdf` em `mapear.ts`, a
+  mesma regra do `sei-nucleo`); `false` esconde o modo, ausente deixa a fonte decidir.
 - **Incluir documento** (`adaptadores/sei/incluirDocumento.ts`, `adaptadores/demo/documentoDemo.ts`,
   `ui/formularioDocumento.ts`, `ui/workspace/IncluirDocumento.tsx`): nova ação `incluirDocumento` em `dominio/acoes.ts`
   (tipo por id, descrição, nome na árvore, número, nível, hipótese, documento modelo; `LIMITE_DOCUMENTO`), listas
@@ -149,7 +151,10 @@ A interface só conhece o contrato `FonteDados` (`src/adaptadores/fonte.ts`). H�
   recém-aplicado aparece na linha com a cor certa.
 - **Mover no quadro** (`ui/workspace/arrastarQuadro.ts`, `MoverQuadro.tsx`, `ui/preenchimentoAcao.ts`): arrastar ou
   "Mover para…" (botão, menu de contexto, Shift+F10) chama `ControleAcoes.abrir(tipo, id, origem, inicial)`, cujo 4º
-  parâmetro (opcional) preenche o formulário por nome do marcador ou sigla do usuário.
+  parâmetro (opcional) preenche o formulário por nome do marcador ou sigla do usuário. Se a árvore ainda não foi lida, o
+  processo é aberto e o pedido espera por ela; abrir outro processo (ou fechar o painel) antes disso cancela o pedido.
+- **Atalhos** `i` (incluir documento) e `p` (seleção para PDF) entram no registro `COMANDOS`; só abrem o formulário
+  ou o modo, como o menu e a paleta.
 
 ## 4. O que não foi feito de propósito
 

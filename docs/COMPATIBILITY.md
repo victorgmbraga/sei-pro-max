@@ -59,6 +59,8 @@ aberto), troca de unidade e sessão expirada.
 
 ## O que precisa de validação num SEI real
 
+Passo a passo para conferir, do que não muda nada ao que tira o processo da unidade: [ROTEIRO-SEI5](ROTEIRO-SEI5.md).
+
 1. **Caixa grande e paginação**: o SEI falso não pagina. Na carga da caixa, ele avisa "Foram lidos N dos M processos".
    É preciso conferir num SEI real com mais de uma página: a carga completa e a volta da sessão à página 0.
 2. **Visão detalhada do Controle**: é a única que traz "Última movimentação". A coluna "Última mov." mostra "—" quando
@@ -94,7 +96,7 @@ aberto), troca de unidade e sessão expirada.
 | Dados do processo (Consultar/Alterar Processo: tipo, especificação, assuntos, interessados, observações, nível, autuação) | Testado com a tela real anonimizada do SEI 4.1 (unidade e SEI falso) e na demonstração; validado num SEI 5.0.4 real (assuntos, interessados, autuação, editável) |
 | Tela cheia do processo (árvore, leitor e dados; botão, `F`, paleta, Esc) | Testado (demonstração e SEI falso) |
 | Temas claro, escuro e automático; densidade | Testado (demonstração) |
-| Teclado: Ctrl+K, /, j/k, Enter, x, 1/2/3, [ ], f, a, s, n, ?, Esc, Alt+Shift+M | Testado em parte (e2e cobre Ctrl+K, j, Enter, f, s, n, Esc, Alt+Shift+M). Atalhos configuráveis: troca de tecla, conflito, Esc e "restaurar padrão" testados (unidade e demonstração); teclados com tecla morta e leitor de tela real não conferidos. |
+| Teclado: Ctrl+K, /, j/k, Enter, x, 1/2/3, [ ], f, a, s, n, i, p, ?, Esc, Alt+Shift+M | Testado em parte (e2e cobre Ctrl+K, j, Enter, f, s, n, i, p, Esc, Alt+Shift+M). Atalhos configuráveis: troca de tecla, conflito, Esc e "restaurar padrão" testados (unidade e demonstração); teclados com tecla morta e leitor de tela real não conferidos. |
 | Filtros e ordem por visão | Testado (unidade e demonstração, inclusive o que fica no `chrome.storage`) |
 | Notas locais | Testado (unidade e demonstração, inclusive recarregar). Limite de 1000 notas só em unidade. |
 | Novos desde a última visita | Testado (unidade e demonstração). **Precisa de SEI real**: depende do id da unidade em `lerContexto` (sem ele, fica desligado); várias abas na mesma unidade: a última gravação vence, como na grade. |
@@ -104,7 +106,7 @@ aberto), troca de unidade e sessão expirada.
 | Ações: concluir e reabrir | Prévia testada (unidade). **Gravação sem captura** (tela de Concluir Processo, `procedimento_reabrir`); "reabrir disponível" testado só com variação sintética da árvore. A prévia de concluir não abre o formulário: ela pode dar certo e a gravação falhar. **Precisa de SEI real.** |
 | Ações: candidatas do envio como botões | Testado em unidade (formato do erro de `resolverUnidade` do `sei-nucleo`) e na demonstração. **Precisa de SEI real**: depende do autocompletar de unidades, sem captura (ver "enviar"). |
 | Cor do marcador nas opções e na linha | Testado com a tela real anonimizada do **SEI 4.1** (`lerOpcoesMarcador`) e com uma linha real da caixa (mesma cor que a grade lê). **Precisa de SEI real**: os nomes de ícone do SEI 5. |
-| Incluir documento (tipo, descrição, nome na árvore, número, nível, hipótese, modelo) | Escolha do tipo testada com a tela real do **SEI 4.1** (unidade e SEI falso: zero POST de cadastro na prévia, um na confirmação). **A tela de cadastro do SEI falso é aproximada** (feita a partir de `despacho_alterar.html`; não há captura real de `documento_cadastrar`), e a lista de hipóteses legais vem dessa aproximação. **Precisa de SEI real**: campos e validações do cadastro no SEI 5, documento modelo, resposta de sucesso. |
-| Gerar PDF dos documentos escolhidos | Tela "Gerar Arquivo PDF do Processo" testada no `sei-nucleo` com a tela real do SEI 4.1 e no SEI falso (zero requisição ao marcar, um POST de geração no clique, download pelo link do SEI). **A lupa `documento_selecionar` do SEI falso é sintética** e o `exibir_arquivo` devolve um PDF fictício. **Precisa de SEI real**: lupa e paginação do SEI 5, o que o SEI deixa de fora, nome e tempo de geração de processos grandes. |
+| Incluir documento (tipo, descrição, nome na árvore, número, nível, hipótese, modelo) | Escolha do tipo testada com a tela real do **SEI 4.1** (unidade e SEI falso: zero POST de cadastro na prévia, um na confirmação). **A tela de cadastro do SEI falso é aproximada** (feita a partir de `despacho_alterar.html`; não há captura real de `documento_cadastrar`). A lista de hipóteses legais vem da tela real de alteração do processo, e a hipótese é casada pelo nome no formulário do documento: se o SEI 5 usar outra lista ali, o cadastro recusa (nada é gravado). **Precisa de SEI real**: campos e validações do cadastro no SEI 5, documento modelo, resposta de sucesso. |
+| Gerar PDF dos documentos escolhidos | Tela "Gerar Arquivo PDF do Processo" testada no `sei-nucleo` com a tela real do SEI 4.1 e no SEI falso (zero requisição ao marcar, um POST de geração no clique, download pelo link do SEI). **A lupa `documento_selecionar` do SEI falso é sintética** e o `exibir_arquivo` devolve um PDF fictício. O modo só aparece quando a árvore tem o link "Gerar PDF" do processo (mesma regra do `sei-nucleo`; unidade). **Precisa de SEI real**: lupa e paginação do SEI 5, o que o SEI deixa de fora, nome e tempo de geração de processos grandes. |
 | Assinar e editar documento | **Não existem** no SEI Pro Max: "Abrir no SEI" |
 | Tela estreita (< 760 px) | Navegação só com ícones; o painel sobrepõe a lista abaixo de 1.100 px |

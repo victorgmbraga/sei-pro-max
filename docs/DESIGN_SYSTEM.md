@@ -99,13 +99,33 @@ Padrões de tela (em `ui/workspace/`):
     teclado: botão `.sm-mover` no cartão, menu de contexto ou Shift+F10 abrem `.sm-menu-mover` (`role="menu"`, setas,
     Esc), cada item anuncia o que a ação preenchida vai propor.
 
+## Contraste medido (08/12/2026)
+
+Medição no Chromium, na demonstração, em 1440×900, temas claro e escuro: todo texto visível (2.182 ocorrências em sete
+telas: lista com painel, prévia de anotação, prévia de concluir, incluir documento, PDF pronto, quadro e visão geral),
+cor do texto contra o fundo efetivo (camadas semitransparentes compostas). Texto desabilitado ou esmaecido de propósito
+fica fora, como na WCAG. **Nenhum abaixo do mínimo AA** (4,5:1; 3:1 para texto grande). Os menores:
+
+| Par | Claro | Escuro |
+|---|---|---|
+| Número do documento na seleção para PDF (`.num` sobre `--sm-acento-suave`) | 4,8 | 4,55 |
+| `--sm-acento` sobre `--sm-acento-suave` (item ativo da navegação, selo "demonstração", selo "novo") | 4,89 | 4,67 |
+| Selos tingidos (perigo, aviso) | 4,92 | 4,67 |
+| Botão "Confirmar e gravar no SEI" vermelho | 5,62 | 8,06 |
+| Células "depois" da prévia | 15,68 | 12,05 |
+| Marcadores | 7,08 | 8,17 |
+
+Com 4,55:1 no escuro, o número do documento marcado está no limite: ao mudar `--sm-acento-suave` ou `--sm-texto-fraco`
+do tema escuro, meça de novo.
+
 ## Pendências
 
-- Contraste das células "depois" tingidas da prévia e do texto branco no botão de confirmar vermelho.
-- Diálogo de ação abaixo de 760 px e com `forced-colors`: não conferidos.
-- Fase 2: captura de tecla com leitor de tela real e teclados com tecla morta; contraste do selo "novo" (`-suave`).
-- Entrega 3: arrastar com toque (só mouse e teclado testados); barra do PDF abaixo de 760 px.
+- Diálogo de ação abaixo de 760 px: conferido a 600 px (prévia e incluir documento cabem; o corpo rola, o rodapé fica).
+  `forced-colors`: só com a emulação do Chromium, que aplica as regras do `@media (forced-colors: active)` (contornos no
+  item ativo, na célula "depois" e nos documentos marcados) mas não a paleta do sistema; falta conferir no Windows com
+  alto contraste.
+- Fase 2: captura de tecla com leitor de tela real e teclados com tecla morta.
+- Entrega 3: arrastar com toque (só mouse e teclado testados).
 
 - Auditoria com leitor de tela real (NVDA/Orca): não feita.
-- Medir o contraste dos selos e marcadores tingidos.
 - Ícone próprio do SEI Pro Max. O pacote usa os ícones do SEI Pro Lab.

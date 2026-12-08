@@ -54,7 +54,8 @@ demonstração com 1.200 processos fictícios. Parâmetros: `?n=3000` muda a qua
 
 Em **Configurações → Diagnóstico**, "Copiar diagnóstico" copia um resumo técnico do que o SEI Pro Max encontrou na tela
 (versões, estruturas, contagens, códigos de erro), sem número de processo ou documento, nomes, unidade nem endereço do
-SEI. "Ver o texto" mostra exatamente o que será copiado. Não mande prints do SEI real com dados de processos.
+SEI. "Ver o texto" mostra exatamente o que será copiado. Não mande prints do SEI real com dados de processos. Para
+testar as funções novas num SEI 5, siga o [roteiro](../docs/ROTEIRO-SEI5.md).
 
 Foco atual: **SEI 5 ou mais novo** em **Brave, Chrome ou Edge**. SEI 4.x e Firefox ficam para depois.
 
@@ -122,6 +123,8 @@ Tokens e componentes: [docs/DESIGN_SYSTEM.md](../docs/DESIGN_SYSTEM.md). Próxim
 | a | Menu "Ações" do processo aberto (abre o diálogo; nada grava sem prévia e clique em confirmar) |
 | s | Favoritar / remover dos favoritos (processo aberto ou em foco) |
 | n | Nota local do processo (abre o processo nos Detalhes com o cursor na nota) |
+| i | Incluir documento no processo aberto (abre o formulário; nada grava sem prévia e confirmação) |
+| p | Selecionar documentos do processo aberto para PDF (gerar continua sendo um clique) |
 | Esc | Fecha paleta, leitor, painel |
 | ? | Atalhos |
 

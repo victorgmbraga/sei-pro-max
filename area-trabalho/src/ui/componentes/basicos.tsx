@@ -84,10 +84,10 @@ export function Vazio({ icone, titulo, children, acoes }: { icone: Icone; titulo
   );
 }
 
-export function Alerta({ tom = 'info', icone, children, acoes }: { tom?: 'info' | 'perigo' | 'aviso' | 'neutro'; icone?: Icone; children: ComponentChildren; acoes?: ComponentChildren }) {
+export function Alerta({ tom = 'info', icone, children, acoes }: { tom?: 'info' | 'perigo' | 'aviso' | 'ok' | 'neutro'; icone?: Icone; children: ComponentChildren; acoes?: ComponentChildren }) {
   return (
     <div class={`sm-alerta ${tom}`} role={tom === 'perigo' ? 'alert' : 'status'}>
-      <I n={icone ?? (tom === 'perigo' ? 'alerta' : 'info')} t={16} />
+      <I n={icone ?? (tom === 'perigo' ? 'alerta' : tom === 'ok' ? 'ok' : 'info')} t={16} />
       <div class="texto">{children}</div>
       {acoes && <div class="acoes">{acoes}</div>}
     </div>

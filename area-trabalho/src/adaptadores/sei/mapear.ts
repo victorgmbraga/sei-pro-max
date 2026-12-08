@@ -48,6 +48,8 @@ export function detalheDe(arv: Arvore, base: string): DetalheProcesso {
     documentos: arv.documentos.map((d) => documentoDe(d, base)),
     relacionados,
     acoesDisponiveis: [...new Set(arv.botoesProcesso.map((b) => b.trim()).filter(Boolean))],
+    // PROVISÓRIO (Entrega 2): o adaptador do SEI ainda não lê as ações oferecidas.
+    acoes: {},
     temHistorico: arv.nivel !== 'sigiloso' && /procedimento_consultar_historico/.test(arv.links.join(' ') + arv.acoesProcesso.join(' ')),
   };
 }

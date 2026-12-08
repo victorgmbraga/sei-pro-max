@@ -118,6 +118,9 @@ export function montarDiagnostico(s: EstadoWorkspace, fonte: FonteDados, falhas:
   l.push(`Detalhe: ${lidas(cs.leituras.detalhe)}; tramitações: ${lidas(cs.leituras.tramitacoes)}; dados do processo: ${lidas(cs.leituras.dados)}`);
   const cd = cs.camposDados;
   l.push(`Dados do processo com: assuntos ${cd.assuntos}, interessados ${cd.interessados}, observações ${cd.observacoes}, autuação ${cd.autuacao}, editáveis ${cd.editaveis}`);
+  // Ações: tipo, etapa (prévia/gravação) e resultado. Nada do que foi escrito, nem de qual processo.
+  l.push(`Ações no processo: ${[...cs.acoes].map(([k, n]) => `${k.split(' ').map((x) => identificador(x)).join(' ')} ${n}`).join(', ') || '—'}`);
+  if (s.acao) l.push(`Ação em curso agora: ${identificador(s.acao.acao.tipo)} ${identificador(s.acao.fase)}${s.acao.codigo ? ` ${identificador(s.acao.codigo)}` : ''}`);
 
   const p = s.prefs;
   l.push('', '## Preferências');

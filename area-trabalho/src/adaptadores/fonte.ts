@@ -5,8 +5,11 @@
  * e `demo/fonteDemo.ts` (dados fictícios, sem rede). A interface só conhece este contrato, o que mantém a UI testável
  * sem SEI e isola as diferenças entre versões do SEI dentro do adaptador.
  *
- * Nesta fase o contrato é SÓ DE LEITURA. Toda ação de escrita continua na interface original do SEI.
+ * Leitura e, desde a Entrega 2, as ações do processo (`executarAcao`), sempre em duas etapas: prévia sem envio e
+ * gravação só depois da confirmação explícita do usuário (ver `dominio/acoes.ts`). Assinatura continua só na interface
+ * original.
  */
+import type { AcaoProcesso, ListaOpcoesAcao, OpcaoAcao, ResultadoAcao } from '../dominio/acoes';
 import type { AndamentoProcesso, ConteudoDocumento, DadosProcesso, DetalheProcesso, DocumentoProcesso } from '../dominio/detalhe';
 import type { ItemExterno, OrigemExterna } from '../dominio/externos';
 import type { Processo } from '../dominio/processos';
@@ -90,4 +93,13 @@ export interface FonteDados {
   localizar(referencia: string, sinal?: AbortSignal): Promise<{ processo: Processo; idDocumento?: string }>;
   /** Sondas da tela atual para o diagnóstico (só presença e contagens). */
   sondas(): SondasPagina;
+  /**
+   * Executa uma ação no processo. `aplicar: false` é a PRÉVIA: lê a tela do SEI e devolve o "antes → depois" sem
+   * enviar nada (nenhum POST de gravação). `aplicar: true` grava; só depois da confirmação explícita do usuário sobre
+   * uma prévia. Sigiloso: rejeita com `SEI_SIGILOSO`, sem requisição. Ação que o SEI não oferece (processo fechado na
+   * unidade, sem permissão): rejeita com `SEI_ACAO_INDISPONIVEL`.
+   */
+  executarAcao(p: Processo, acao: AcaoProcesso, o: { aplicar: boolean; sinal?: AbortSignal }): Promise<ResultadoAcao>;
+  /** Opções de uma lista de apoio (usuários da unidade, marcadores, grupos), lidas dos formulários deste processo. */
+  opcoesAcao(p: Processo, lista: ListaOpcoesAcao, sinal?: AbortSignal): Promise<OpcaoAcao[]>;
 }

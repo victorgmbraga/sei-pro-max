@@ -1,3 +1,5 @@
+import type { AcoesOferecidas } from './acoes';
+
 /**
  * O que o painel da direita mostra de um processo. São formas pequenas e só de leitura, montadas pelos adaptadores
  * a partir do que o SEI entrega (árvore e histórico, lidos pelo `sei-nucleo`) ou dos dados fictícios da demonstração.
@@ -46,8 +48,10 @@ export interface DetalheProcesso {
   marcadores: string[];
   documentos: DocumentoProcesso[];
   relacionados: ProcessoRelacionadoResumo[];
-  /** Rótulos das ações que o SEI oferece ao usuário neste processo (barra da árvore). Só informativo nesta fase. */
+  /** Rótulos das ações que o SEI oferece ao usuário neste processo (barra da árvore). Só informativo. */
   acoesDisponiveis: string[];
+  /** Ações do SEI Pro Max que o SEI oferece neste processo (pelos links e botões da árvore). Sigiloso: nenhuma. */
+  acoes: AcoesOferecidas;
   /** O histórico pode ser consultado (a árvore oferece o link). */
   temHistorico: boolean;
 }

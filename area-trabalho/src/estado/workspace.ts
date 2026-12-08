@@ -6,10 +6,13 @@
  *   mouse: no SEI real isso registra a visualização, como clicar no processo;
  * - detalhe e histórico ficam em memória por pouco tempo (`VALIDADE_MS`) e no máximo `MAX_ABAS` processos abertos;
  * - cada carga pode ser cancelada (trocar de processo cancela a leitura que ficou para trás);
- * - nada de dado processual vai para armazenamento persistente: só as preferências de tela.
+ * - nada de dado processual vai para armazenamento persistente: só as preferências de tela;
+ * - ação no processo (escrita): uma por vez, sempre prévia (`preverAcao`) e depois confirmação explícita
+ *   (`confirmarAcao`) sobre ESSA prévia; a gravação em curso não é cancelada nem substituída.
  */
 import { hojeISO } from '../../../sei-comum/src/datas/dias';
 import type { FonteDados, ContextoSessao } from '../adaptadores/fonte';
+import { efeitoNaLinha, type AcaoProcesso, type ListaOpcoesAcao, type OpcaoAcao, type ResultadoAcao } from '../dominio/acoes';
 import type { AndamentoProcesso, DadosProcesso, DetalheProcesso } from '../dominio/detalhe';
 import { combinarComCaixa, type ItemExterno, type OrigemExterna } from '../dominio/externos';
 import { alternarOrdem, type AgruparPor, type CampoOrdem, type CriterioOrdem, type Ctx, type Processo } from '../dominio/processos';
@@ -17,7 +20,7 @@ import { alternarTermo, type LinhaLista } from '../dominio/consulta';
 import { definicaoDe, type IdVisao } from '../dominio/visoes';
 import { LIMITES, preferenciasPadrao, type ArmazemPreferencias, type ColunaTabela, type Preferencias } from '../persistencia/preferencias';
 import { codigoDoErro, mensagemParaUsuario, registrarFalha, sessaoExpirada } from '../seguranca/registro';
-import { contarCamposDados, contarLeitura } from '../diagnostico/contadores';
+import { contarAcao, contarCamposDados, contarLeitura } from '../diagnostico/contadores';
 import { criarStore, type Store } from './store';
 
 export const VALIDADE_MS = 2 * 60_000;
@@ -46,6 +49,26 @@ export interface Aviso {
   id: number;
   texto: string;
   tom: 'info' | 'ok' | 'erro';
+}
+
+/**
+ * Uma ação no processo, da prévia ao resultado.
+ * - `previa`: lendo a tela do SEI (cancelável);
+ * - `revisar`: a prévia chegou; o usuário confirma ou desiste;
+ * - `gravando`: enviada ao SEI; não se cancela;
+ * - `feito`: o SEI confirmou;
+ * - `erro`: falhou na prévia (nada foi enviado) ou na gravação (o SEI pode ter gravado: conferir antes de repetir).
+ */
+export interface EstadoAcao {
+  /** id do processo. */
+  id: string;
+  acao: AcaoProcesso;
+  fase: 'previa' | 'revisar' | 'gravando' | 'feito' | 'erro';
+  previa?: ResultadoAcao;
+  resultado?: ResultadoAcao;
+  etapaErro?: 'previa' | 'gravacao';
+  erro?: string;
+  codigo?: string;
 }
 
 export interface EstadoWorkspace {
@@ -81,6 +104,10 @@ export interface EstadoWorkspace {
   leitorMaximizado: boolean;
   externos: Readonly<Partial<Record<OrigemExterna, Remoto<ItemExterno[]>>>>;
   localizando: Remoto<null> | null;
+  /** A ação no processo em curso (uma por vez nesta aba). */
+  acao: EstadoAcao | null;
+  /** Listas de apoio das ações (usuários, marcadores, grupos da unidade), só em memória nesta aba. */
+  opcoesAcao: Readonly<Partial<Record<ListaOpcoesAcao, Remoto<OpcaoAcao[]>>>>;
   paletaAberta: boolean;
   ajudaAberta: boolean;
   aviso: Aviso | null;
@@ -125,6 +152,14 @@ export interface Workspace {
   documentoVizinho(delta: number): void;
   alternarLeitorMaximizado(): void;
   localizar(referencia: string): Promise<void>;
+  /** Pede a prévia de uma ação (nada é gravado). Ignorado enquanto outra ação está sendo gravada. */
+  preverAcao(id: string, acao: AcaoProcesso): void;
+  /** Grava a ação cuja prévia o usuário está vendo. Só na fase `revisar` e com alguma mudança. */
+  confirmarAcao(): Promise<void>;
+  /** Desiste da ação (cancela a prévia em curso). Não faz nada durante a gravação. */
+  cancelarAcao(): void;
+  /** Lista de apoio dos formulários de ação, lida de um processo aberto na unidade. */
+  carregarOpcoesAcao(lista: ListaOpcoesAcao, idProcesso: string, forcar?: boolean): void;
   carregarExternos(qual: OrigemExterna, forcar?: boolean): void;
   mudarPrefs(p: Partial<Preferencias>): void;
   alternarColuna(c: ColunaTabela): void;
@@ -176,6 +211,8 @@ export function criarWorkspace(fonte: FonteDados, armazem: ArmazemPreferencias, 
     leitorMaximizado: false,
     externos: {},
     localizando: null,
+    acao: null,
+    opcoesAcao: {},
     paletaAberta: false,
     ajudaAberta: false,
     aviso: null,
@@ -318,6 +355,34 @@ export function criarWorkspace(fonte: FonteDados, armazem: ArmazemPreferencias, 
       if (id && !manter.has(id)) cancelarLeitura(chave);
     }
     store.set({ detalhes: filtrar(s.detalhes), andamentos: filtrar(s.andamentos), dados: filtrar(s.dados), documento: filtrar(s.documento) });
+    // A prévia de um processo que saiu do painel perde o sentido; a gravação em curso continua até o SEI responder.
+    if (s.acao && !manter.has(s.acao.id) && s.acao.fase !== 'gravando') store.set({ acao: null });
+  }
+
+  /** Atualiza a vista local da caixa depois de uma ação gravada (o SEI continua sendo a fonte da verdade). */
+  function refletirNaLista(id: string, acao: AcaoProcesso) {
+    const s = store.get();
+    const p = s.porId.get(id);
+    if (!p) return;
+    const ef = efeitoNaLinha(p, acao, { login: contexto.usuario.login });
+    if (ef.recarregar) {
+      void ws.carregar();
+      return;
+    }
+    if (ef.saiDaCaixa) {
+      if (!s.processos.some((x) => x.id === id)) return;
+      const selecao = new Set(s.selecao);
+      selecao.delete(id);
+      // Continua conhecido (a aba do painel segue aberta), mas fora da caixa.
+      store.set({ processos: s.processos.filter((x) => x.id !== id), foraDaCaixa: new Set([...s.foraDaCaixa, id]), selecao });
+      return;
+    }
+    if (ef.processo) {
+      const novo = ef.processo;
+      const porId = new Map(s.porId);
+      porId.set(id, novo);
+      store.set({ processos: s.processos.map((x) => (x.id === id ? novo : x)), porId });
+    }
   }
 
   const ws: Workspace = {
@@ -546,6 +611,90 @@ export function criarWorkspace(fonte: FonteDados, armazem: ArmazemPreferencias, 
         if (sinal.aborted) return;
         store.set({ localizando: { estado: 'erro', ...falhou('localizar', e) } });
       }
+    },
+
+    preverAcao(id, acao) {
+      const s = store.get();
+      if (s.acao?.fase === 'gravando') return;
+      const p = s.porId.get(id);
+      if (!p) return;
+      const sinal = novaLeitura(`acao:${id}`);
+      const atual: EstadoAcao = { id, acao, fase: 'previa' };
+      store.set({ acao: atual });
+      fonte
+        .executarAcao(p, acao, { aplicar: false, sinal })
+        .then((previa) => {
+          if (sinal.aborted || store.get().acao !== atual) return;
+          contarAcao(acao.tipo, 'previa', 'pronto');
+          store.set({ acao: { ...atual, fase: 'revisar', previa } });
+        })
+        .catch((e) => {
+          if (sinal.aborted || store.get().acao !== atual) return;
+          const f = falhou('acao-previa', e);
+          contarAcao(acao.tipo, 'previa', f.codigo);
+          store.set({ acao: { ...atual, fase: 'erro', etapaErro: 'previa', ...f } });
+        })
+        .finally(() => {
+          if (leituras.get(`acao:${id}`)?.signal === sinal) leituras.delete(`acao:${id}`);
+        });
+    },
+
+    async confirmarAcao() {
+      const a = store.get().acao;
+      if (!a || a.fase !== 'revisar' || !a.previa?.mudancas.length) return;
+      const p = store.get().porId.get(a.id);
+      if (!p) return;
+      const gravando: EstadoAcao = { ...a, fase: 'gravando' };
+      store.set({ acao: gravando });
+      try {
+        // Sem sinal de cancelamento: uma gravação começada vai até a resposta do SEI.
+        const resultado = await fonte.executarAcao(p, a.acao, { aplicar: true });
+        contarAcao(a.acao.tipo, 'gravacao', 'pronto');
+        if (store.get().acao === gravando) store.set({ acao: { ...gravando, fase: 'feito', resultado } });
+        avisar(resultado.resumo, 'ok');
+        if (resultado.aplicado) refletirNaLista(a.id, a.acao);
+      } catch (e) {
+        const f = falhou('acao-gravacao', e);
+        contarAcao(a.acao.tipo, 'gravacao', f.codigo);
+        if (store.get().acao === gravando) store.set({ acao: { ...gravando, fase: 'erro', etapaErro: 'gravacao', ...f } });
+      }
+      // Gravou ou não, o que o painel mostra deste processo pode ter mudado: relê o que estava carregado.
+      const s = store.get();
+      if (s.abas.includes(a.id)) carregarDetalhe(a.id, true);
+      if (s.dados[a.id]) carregarDados(a.id, true);
+      if (s.andamentos[a.id]) carregarAndamentos(a.id, true);
+    },
+
+    cancelarAcao() {
+      const a = store.get().acao;
+      if (!a || a.fase === 'gravando') return;
+      cancelarLeitura(`acao:${a.id}`);
+      store.set({ acao: null });
+    },
+
+    carregarOpcoesAcao(lista, idProcesso, forcar = false) {
+      const s = store.get();
+      const p = s.porId.get(idProcesso);
+      if (!p) return;
+      const atual = s.opcoesAcao[lista];
+      if (!forcar && atual && atual.estado !== 'erro') return;
+      // A lista é da unidade, não do processo: a chave não leva o id (fechar a aba não a cancela; fechar o painel, sim).
+      const sinal = novaLeitura(`opcoes-${lista}`);
+      store.set({ opcoesAcao: { ...store.get().opcoesAcao, [lista]: { estado: 'carregando' } } });
+      const esquecer = () => {
+        const { [lista]: _, ...resto } = store.get().opcoesAcao;
+        store.set({ opcoesAcao: resto });
+      };
+      fonte
+        .opcoesAcao(p, lista, sinal)
+        .then((itens) => {
+          if (sinal.aborted) return esquecer();
+          store.set({ opcoesAcao: { ...store.get().opcoesAcao, [lista]: { estado: 'pronto', dados: itens, quando: agora() } } });
+        })
+        .catch((e) => {
+          if (sinal.aborted) return esquecer();
+          store.set({ opcoesAcao: { ...store.get().opcoesAcao, [lista]: { estado: 'erro', ...falhou('acao-opcoes', e) } } });
+        });
     },
 
     carregarExternos(qual, forcar = false) {

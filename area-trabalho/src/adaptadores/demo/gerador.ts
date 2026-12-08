@@ -212,6 +212,8 @@ export function gerarDemo(quantidade = 1200, hoje = new Date(), semente = 202612
       documentos,
       relacionados: r.chance(0.2) ? [{ protocolo: protocoloDemo(r.inteiro(1, quantidade)), tipo: 'Relacionado', descricao: `${r.item(TIPOS)}` }] : [],
       acoesDisponiveis: ['Incluir Documento', 'Enviar Processo', 'Atualizar Andamento', 'Atribuir Processo', 'Gerenciar Marcador', 'Anotações', 'Concluir Processo'],
+      // PROVISÓRIO (Entrega 2): a demonstração ainda não simula as ações.
+      acoes: {},
       temHistorico: true,
     });
     const nAnd = r.inteiro(3, 14);

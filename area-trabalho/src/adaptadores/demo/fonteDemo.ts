@@ -108,5 +108,17 @@ export function criarFonteDemo(o: OpcoesDemo = {}): FonteDados & { base: BaseDem
       if (ref === '00001.999999/2025-01') return { processo: processoExterno({ id: '999999', protocolo: ref, tipo: 'Comunicação: Ofício' }) };
       throw new ErroSei('SEI_NAO_ENCONTRADO', `Nada encontrado no SEI para "${ref}", ou você não tem acesso a ele.`);
     },
+
+    // PROVISÓRIO (Entrega 2): a demonstração simula as ações sem rede.
+    async executarAcao(p, acao, { aplicar, sinal }) {
+      if (p.sigiloso) throw new ErroSei('SEI_SIGILOSO', 'Processo sigiloso: use a interface original.');
+      await esperar(300 * lat, sinal);
+      return { alvo: p.protocolo, mudancas: [{ campo: acao.tipo, antes: '', depois: 'fictício' }], aplicado: aplicar, resumo: aplicar ? 'Feito (demonstração).' : 'Vai fazer (demonstração).' };
+    },
+
+    async opcoesAcao(_p, _lista, sinal) {
+      await esperar(200 * lat, sinal);
+      return [];
+    },
   };
 }

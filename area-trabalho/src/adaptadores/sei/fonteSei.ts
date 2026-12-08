@@ -219,6 +219,16 @@ export function criarFonteSei(dep: DependenciasFonteSei): FonteDados {
       return qual === 'favoritos' ? lerFavoritos(dep.armazenamento, c) : lerHistorico(dep.armazenamento, c);
     },
 
+    // PROVISÓRIO (Entrega 2): o adaptador do SEI implementa com o `sei-nucleo`.
+    async executarAcao(p) {
+      if (p.sigiloso) throw new ErroSei('SEI_SIGILOSO', 'Processo sigiloso: use a interface original.');
+      throw new ErroSei('SEI_ACAO_INDISPONIVEL', 'Ações do processo ainda não disponíveis no SEI Pro Max.');
+    },
+
+    async opcoesAcao() {
+      throw new ErroSei('SEI_ACAO_INDISPONIVEL', 'Ações do processo ainda não disponíveis no SEI Pro Max.');
+    },
+
     async localizar(referencia, sinal) {
       const loc = await limitar(() => sei.localizar(referencia, { sinal }));
       const arv = await limitar(() => sei.arvore(referencia, { sinal }));

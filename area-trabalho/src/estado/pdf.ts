@@ -8,6 +8,7 @@
  *   do processo. Nada vai para armazenamento, log ou diagnóstico (que conta só o resultado ou o código do erro).
  */
 import type { FonteDados } from '../adaptadores/fonte';
+import type { DetalheProcesso } from '../dominio/detalhe';
 import type { Processo } from '../dominio/processos';
 import { linkSeguroDoPdf } from '../dominio/pdf';
 import { contarPdf } from '../diagnostico/contadores';
@@ -38,8 +39,8 @@ export interface EstadoPdf {
 
 export interface ControlePdf {
   store: Store<EstadoPdf>;
-  /** A fonte sabe gerar PDF e o processo não é sigiloso. */
-  disponivel(p: Processo | undefined): boolean;
+  /** A fonte sabe gerar PDF, o processo não é sigiloso e a árvore (se já lida) oferece o PDF do processo. */
+  disponivel(p: Processo | undefined, detalhe?: DetalheProcesso): boolean;
   abrir(idProcesso: string): void;
   fechar(): void;
   alternar(idDocumento: string): void;
@@ -74,7 +75,7 @@ export function criarControlePdf(fonte: FonteDados, falhou: (onde: string, e: un
 
   return {
     store,
-    disponivel: (p) => !!p && !p.sigiloso && typeof fonte.gerarPdf === 'function',
+    disponivel: (p, detalhe) => !!p && !p.sigiloso && typeof fonte.gerarPdf === 'function' && detalhe?.pdf !== false,
 
     abrir(idProcesso) {
       const s = store.get();

@@ -32,6 +32,7 @@ export function useMoverNoQuadro(): (p: Processo, pre: PreenchimentoAcao, origem
   const acoes = useAcoes();
   const [pendente, setPendente] = useState<Pedido | null>(null);
   const detalhe = useStore(ws.store, (e) => (pendente ? e.detalhes[pendente.id] : undefined));
+  const aberto = useStore(ws.store, (e) => e.aberto);
 
   const seguir = (pedido: Pedido) => {
     const s = ws.store.get();
@@ -46,7 +47,15 @@ export function useMoverNoQuadro(): (p: Processo, pre: PreenchimentoAcao, origem
   };
 
   useEffect(() => {
-    if (!pendente || !detalhe) return;
+    if (!pendente) return;
+    // A pessoa abriu outro processo (ou fechou o painel) antes de a árvore chegar: o pedido cai. Sem isso, o diálogo
+    // abriria sobre outro processo, ou mais tarde, ao reabrir este.
+    if (aberto !== pendente.id) {
+      setPendente(null);
+      ws.avisar('Mover cancelado: outro processo foi aberto ou o painel foi fechado. Nada foi alterado.', 'info');
+      return;
+    }
+    if (!detalhe) return;
     if (detalhe.estado === 'pronto' && detalhe.dados) {
       setPendente(null);
       seguir(pendente);
@@ -54,7 +63,7 @@ export function useMoverNoQuadro(): (p: Processo, pre: PreenchimentoAcao, origem
       setPendente(null);
       ws.avisar('Não foi possível ler as ações do processo. Nada foi alterado.', 'erro');
     }
-  }, [detalhe, pendente]);
+  }, [detalhe, pendente, aberto]);
 
   return (p, pre, origem) => {
     if (p.sigiloso) {

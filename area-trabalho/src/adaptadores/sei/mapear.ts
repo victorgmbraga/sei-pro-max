@@ -4,6 +4,7 @@
  */
 import { lerRelacionados } from '../../../../sei-nucleo/src/dominio/painelProcesso';
 import { acaoNaArvore, type Arvore, type DocumentoArvore } from '../../../../sei-nucleo/src/dominio/arvore';
+import { parametros } from '../../../../sei-nucleo/src/links/links';
 import type { Andamento } from '../../../../sei-nucleo/src/dominio/historico';
 import type { MetadadosProcesso } from '../../../../sei-nucleo/src/dominio/processo';
 import type { AcoesOferecidas, TipoAcao } from '../../dominio/acoes';
@@ -54,6 +55,21 @@ export function acoesDe(arv: Arvore): AcoesOferecidas {
   return r;
 }
 
+/**
+ * A árvore tem o link "Gerar PDF" do processo inteiro (sem `id_documento`, que é o PDF de um documento só). Mesma regra
+ * do `gerarPdfDocumentos` do `sei-nucleo` (`linkPdfDoProcesso`, não exportada): sem o link, gerar daria erro depois de
+ * a pessoa escolher os documentos, então o modo nem aparece.
+ */
+export function oferecePdf(arv: Arvore): boolean {
+  if (arv.nivel === 'sigiloso') return false;
+  const l = acaoNaArvore(arv, 'procedimento_gerar_pdf');
+  if (l && !parametros(l).has('id_documento')) return true;
+  return [...arv.acoesProcesso, ...arv.links].some((x) => {
+    const p = parametros(x);
+    return p.get('acao') === 'procedimento_gerar_pdf' && !p.has('id_documento') && p.get('id_procedimento') === arv.idProcedimento;
+  });
+}
+
 export function detalheDe(arv: Arvore, base: string): DetalheProcesso {
   let relacionados: DetalheProcesso['relacionados'] = [];
   try {
@@ -77,6 +93,7 @@ export function detalheDe(arv: Arvore, base: string): DetalheProcesso {
     relacionados,
     acoesDisponiveis: [...new Set(arv.botoesProcesso.map((b) => b.trim()).filter(Boolean))],
     acoes: acoesDe(arv),
+    pdf: oferecePdf(arv), // Entrega 3 · A
     temHistorico: arv.nivel !== 'sigiloso' && /procedimento_consultar_historico/.test(arv.links.join(' ') + arv.acoesProcesso.join(' ')),
   };
 }

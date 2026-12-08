@@ -39,6 +39,9 @@ export const COMANDOS = [
   { id: 'ajuda', descricao: 'Atalhos de teclado (esta ajuda)', padrao: '?', daLista: false },
   { id: 'favoritar', descricao: 'Favoritar ou remover dos favoritos (processo aberto ou em foco)', padrao: 's', daLista: false },
   { id: 'nota', descricao: 'Nota local do processo (aberto ou em foco)', padrao: 'n', daLista: false },
+  // Entrega 3: só abrem o formulário ou o modo de seleção; gravar ou gerar continua sendo um clique.
+  { id: 'incluirDocumento', descricao: 'Incluir documento no processo aberto (formulário; nada grava sem prévia e confirmação)', padrao: 'i', daLista: false },
+  { id: 'pdf', descricao: 'Selecionar documentos do processo aberto para PDF (gerar é um clique)', padrao: 'p', daLista: false },
 ] as const satisfies readonly DefinicaoComando[];
 
 export type IdComando = (typeof COMANDOS)[number]['id'];

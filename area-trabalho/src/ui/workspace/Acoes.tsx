@@ -582,15 +582,18 @@ export function DialogoAcao({ dialogo, aoFechar }: { dialogo: DialogoAberto; aoF
   // Atribuir e acompanhamento: pré-seleciona o que a linha já mostra, quando a lista chega.
   const dadosLista = lista ? s.opcoes[lista]?.dados : undefined;
   useEffect(() => {
-    if (!p || !dadosLista) return;
-    // Entrega 3 · C: aberto já preenchido (quadro): o preenchimento vale no lugar da pré-seleção, uma vez.
+    if (!p) return;
+    // Entrega 3 · C: aberto já preenchido (quadro): o preenchimento vale no lugar da pré-seleção, uma vez. "Remover a
+    // atribuição" não depende da lista: vale já, mesmo se a lista de usuários não chegar.
     if (inicial) {
       if (preenchido !== 'pendente') return;
       const r = aplicarPreenchimento(inicial, v, p, dadosLista);
+      if (r.pendente) return;
       if (r.achou) setV(r.valores);
       setPreenchido(r.achou ? 'ok' : 'sem-opcao');
       return;
     }
+    if (!dadosLista) return;
     if (tipo === 'atribuir' && !v.usuarioId) {
       const u = usuarioAtual(p, dadosLista);
       if (u) setV((x) => ({ ...x, usuarioId: u.id }));

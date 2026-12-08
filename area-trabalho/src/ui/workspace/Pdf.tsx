@@ -43,6 +43,7 @@ export function BarraPdf({ p, docs }: { p: Processo; docs: DocumentoProcesso[] }
   const s = useStore(ctl.store, (e) => e);
   const regiao = useRef<HTMLDivElement>(null);
   const ativo = s.idProcesso === p.id;
+  const detalhe = useStore(ws.store, (e) => e.detalhes[p.id]?.dados);
 
   const focar = (sel: string) => {
     const el = regiao.current;
@@ -66,7 +67,7 @@ export function BarraPdf({ p, docs }: { p: Processo; docs: DocumentoProcesso[] }
     else focar('[data-pdf-gerar]');
   }, [s.fase]);
 
-  if (!ctl.disponivel(p) || !docs.length) return null;
+  if (!ctl.disponivel(p, detalhe) || !docs.length) return null;
   if (!ativo) {
     return (
       <div class="sm-docs-barra">

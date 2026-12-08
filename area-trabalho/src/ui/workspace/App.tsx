@@ -18,6 +18,7 @@ import { Botao, Divisor } from '../componentes/basicos';
 import { ContextoDerivados, ContextoWorkspace, type Derivados } from '../contexto';
 import { I } from '../icones';
 import { ContextoAcoes, DialogoAcao, useDialogoAcao } from './Acoes';
+import { acoesDoProcesso } from '../formularioAcao'; // Entrega 3
 import { BarraTopo } from './BarraTopo';
 import { Centro } from './Centro';
 import { Ajuda, Paleta } from './Paleta';
@@ -190,6 +191,19 @@ function Workspace({ ws }: { ws: Workspace }) {
         const p = id ? st.porId.get(id) : undefined;
         if (!p || p.sigiloso) return false;
         ws.editarNota(p.id);
+      },
+      // Entrega 3: abrem o formulário ou o modo de seleção, como o menu e a paleta. Nada grava nem gera por tecla.
+      incluirDocumento: () => {
+        const p = st.aberto ? st.porId.get(st.aberto) : undefined;
+        if (!p || !acoesDoProcesso(p, st.detalhes[p.id]?.dados).includes('incluirDocumento')) return false;
+        controleAcoes.abrir('incluirDocumento', p.id, raiz().querySelector<HTMLElement>('.sm-painel [data-menu-acoes]'));
+      },
+      pdf: () => {
+        const p = st.aberto ? st.porId.get(st.aberto) : undefined;
+        const d = p ? st.detalhes[p.id]?.dados : undefined;
+        if (!p || !d?.documentos.length || !ws.pdf.disponivel(p, d)) return false;
+        ws.definirAbaPainel('documentos');
+        ws.pdf.abrir(p.id);
       },
     };
     if (acoesDosAtalhos[comando]() === false) return;

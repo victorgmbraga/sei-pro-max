@@ -52,6 +52,11 @@ export interface DetalheProcesso {
   acoesDisponiveis: string[];
   /** Ações do SEI Pro Max que o SEI oferece neste processo (pelos links e botões da árvore). Sigiloso: nenhuma. */
   acoes: AcoesOferecidas;
+  /**
+   * A árvore oferece "Gerar PDF" do processo inteiro (Entrega 3 · A). `false`: o modo "Selecionar para PDF" não
+   * aparece. Ausente (demonstração ou fonte que não sabe): vale o que a fonte diz (`gerarPdf`).
+   */
+  pdf?: boolean;
   /** O histórico pode ser consultado (a árvore oferece o link). */
   temHistorico: boolean;
 }

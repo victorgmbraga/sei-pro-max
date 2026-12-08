@@ -23,7 +23,7 @@ import { definicaoDe, type IdVisao } from '../dominio/visoes';
 import { comFiltrosDaBusca, comVisao, estadoDaVisao, visaoLembravel } from '../dominio/filtrosVisao'; // Fase 2 · A
 import { LIMITES, preferenciasPadrao, type ArmazemPreferencias, type ColunaTabela, type Preferencias } from '../persistencia/preferencias';
 import { codigoDoErro, mensagemParaUsuario, registrarFalha, sessaoExpirada } from '../seguranca/registro';
-import { contarAcao, contarCamposDados, contarLeitura } from '../diagnostico/contadores';
+import { contarAcao, contarCamposDados, contarCandidatas, contarLeitura } from '../diagnostico/contadores';
 import { criarStore, type Store } from './store';
 // Fase 2 · B
 import { areaMemoria } from '../../../sei-comum/src/armazenamento/area';
@@ -803,6 +803,7 @@ export function criarWorkspace(fonte: FonteDados, armazem: ArmazemPreferencias, 
           const f = falhou('acao-previa', e);
           contarAcao(acao.tipo, 'previa', f.codigo);
           const candidatas = acao.tipo === 'enviar' ? candidatasDoErro(e) : undefined; // Entrega 3 · C
+          if (candidatas) contarCandidatas(candidatas.opcoes.length);
           store.set({ acao: { ...atual, fase: 'erro', etapaErro: 'previa', ...f, ...(candidatas ? { candidatas } : {}) } });
         })
         .finally(() => {

@@ -15,7 +15,7 @@ import type { FonteDados } from '../../src/adaptadores/fonte';
 import { criarFonteSei } from '../../src/adaptadores/sei/fonteSei';
 import { contadoresDaSessao, zerarContadores } from '../../src/diagnostico/contadores';
 import { idsNaOrdem, linkSeguroDoPdf, nomeDoArquivoPdf, podeIrParaPdf, type PdfGerado } from '../../src/dominio/pdf';
-import type { DocumentoProcesso } from '../../src/dominio/detalhe';
+import type { DetalheProcesso, DocumentoProcesso } from '../../src/dominio/detalhe';
 import type { Processo } from '../../src/dominio/processos';
 import { criarControlePdf } from '../../src/estado/pdf';
 import { codigoDoErro, mensagemParaUsuario } from '../../src/seguranca/registro';
@@ -112,6 +112,17 @@ describe('PDF no SEI real (tela real do SEI 4.1, lupa sintética do SEI 5)', () 
     // Só leituras antes do POST: a árvore (pelo link da linha), a tela do PDF e a lupa.
     expect(pedidos.filter((p) => p.metodo === 'GET').map((p) => p.acao)).toEqual(expect.arrayContaining(['procedimento_visualizar', 'procedimento_gerar_pdf', 'documento_selecionar']));
     expect(pedidos.some((p) => p.acao === 'protocolo_pesquisa_rapida')).toBe(false);
+  });
+
+  it('a árvore diz se o SEI oferece o PDF do processo; sem o link, o modo não é oferecido', async () => {
+    seiFalso();
+    expect((await fonteSei().detalhe(p148265())).pdf).toBe(true);
+    seiFalso({ arvore: (h) => h.replace(/procedimento_gerar_pdf/g, 'acao_retirada_no_teste') });
+    const sem = await fonteSei().detalhe(p148265());
+    expect(sem.pdf).toBe(false);
+    const ctl = criarControlePdf(fonteSei(), () => ({ erro: '', codigo: '' }));
+    expect(ctl.disponivel(p148265(), sem)).toBe(false);
+    expect(posts()).toEqual([]);
   });
 
   it('processo sigiloso (pela lista): recusa sem nenhuma requisição', async () => {
@@ -268,6 +279,10 @@ describe('estado do modo "Selecionar para PDF"', () => {
     await ctl.gerar({ ...p, sigiloso: true }, ['a']);
     expect(chamadas).toEqual([]);
     expect(ctl.disponivel({ ...p, sigiloso: true })).toBe(false);
+    // A árvore lida diz se o SEI oferece o PDF; sem árvore (ou sem a informação), vale a fonte.
+    expect(ctl.disponivel(p)).toBe(true);
+    expect(ctl.disponivel(p, { pdf: false } as DetalheProcesso)).toBe(false);
+    expect(ctl.disponivel(p, { pdf: true } as DetalheProcesso)).toBe(true);
   });
 
   it('cancelar: volta a escolher, sem erro e sem contar falha', async () => {

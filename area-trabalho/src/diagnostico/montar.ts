@@ -107,6 +107,8 @@ export function montarDiagnostico(s: EstadoWorkspace, fonte: FonteDados, falhas:
   l.push(`Cancelados ${docs.filter((d) => d.cancelado).length}; em pastas ${docs.filter((d) => !!d.pasta).length}; externos ${docs.filter((d) => d.externo).length}; assinados ${docs.filter((d) => d.assinado).length}; relacionados ${prontos.reduce((t, d) => t + d.relacionados.length, 0)}`);
   // Por processo aberto, sem identificar qual: quantos documentos e em quantas pastas distintas.
   if (prontos.length) l.push(`Por processo aberto: ${prontos.map((d, i) => `${i + 1}) ${d.documentos.length} doc., ${new Set(d.documentos.flatMap((x) => (x.pasta ? [x.pasta] : []))).size} pastas`).join('; ')}`);
+  // Que ações a árvore oferece (contagem por tipo, sem dizer em qual processo): mostra o que o SEI desta instalação tem.
+  l.push(`Ações oferecidas pela árvore: ${contar(prontos.flatMap((d) => [...Object.entries(d.acoes).flatMap(([k, v]) => (v ? [identificador(k)] : [])), ...(d.pdf ? ['pdf'] : [])]), (k) => k)}; sem nenhuma ${prontos.filter((d) => !Object.values(d.acoes).some(Boolean)).length}`);
   const ands = Object.values(s.andamentos);
   l.push(`Tramitações: ${contar(ands, (a) => (a.estado === 'erro' ? `erro ${identificador(a.codigo ?? '')}` : a.estado))}; andamentos lidos ${ands.reduce((t, a) => t + (a.dados?.itens.length ?? 0), 0)}`);
   const dados = Object.values(s.dados);
@@ -125,6 +127,15 @@ export function montarDiagnostico(s: EstadoWorkspace, fonte: FonteDados, falhas:
   // Ações: tipo, etapa (prévia/gravação) e resultado. Nada do que foi escrito, nem de qual processo.
   l.push(`Ações no processo: ${[...cs.acoes].map(([k, n]) => `${k.split(' ').map((x) => identificador(x)).join(' ')} ${n}`).join(', ') || '—'}`);
   l.push(`PDF do processo: ${lidas(cs.pdfs)}`); // Entrega 3 · A: só resultado e código, nunca link ou nome
+  // Listas de apoio dos formulários: estado e quantas opções (marcadores: quantos com cor). Nunca os nomes.
+  const listas = Object.entries(s.opcoesAcao).map(([k, r]) => {
+    if (!r) return `${identificador(k)} —`;
+    if (r.estado === 'erro') return `${identificador(k)} erro ${identificador(r.codigo ?? '')}`;
+    const ops = r.dados ?? [];
+    return `${identificador(k)} ${r.estado} ${ops.length}${k === 'marcadores' ? ` (com cor ${ops.filter((o) => !!o.cor).length})` : ''}`;
+  });
+  l.push(`Listas dos formulários: ${listas.join(', ') || '—'}`);
+  l.push(`Candidatas do envio: ${cs.candidatas.vezes ? `${cs.candidatas.vezes} vez(es), até ${cs.candidatas.maxOpcoes} opções` : '—'}`);
   if (s.acao) l.push(`Ação em curso agora: ${identificador(s.acao.acao.tipo)} ${identificador(s.acao.fase)}${s.acao.codigo ? ` ${identificador(s.acao.codigo)}` : ''}`);
 
   const p = s.prefs;

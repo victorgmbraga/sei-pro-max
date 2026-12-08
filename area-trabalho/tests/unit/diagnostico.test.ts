@@ -85,6 +85,40 @@ describe('diagnóstico', () => {
     expect(texto).not.toContain('Erro no processo');
   });
 
+  it('Entrega 3: ações oferecidas, listas dos formulários e candidatas do envio só como contagem', async () => {
+    const fonte = criarFonteDemo({ quantidade: 200, latencia: 0, hoje: new Date(2026, 11, 7) });
+    const ws = criarWorkspace(fonte, criarArmazemPreferencias(areaMemoria(), 'demonstracao.sei-pro-max', 'usuario.demo', 0), { sairParaOriginal: () => {}, hoje: () => '2026-12-07' });
+    await ws.iniciar();
+    const p = ws.store.get().processos.find((x) => !x.sigiloso && x.grupo === 'recebidos')!;
+    ws.abrir(p.id);
+    await ate(() => ws.store.get().detalhes[p.id]?.estado === 'pronto');
+    expect(ws.store.get().detalhes[p.id]!.dados!.acoes.enviar).toBe(true);
+    ws.carregarOpcoesAcao('marcadores', p.id);
+    ws.carregarOpcoesAcao('usuarios', p.id);
+    await ate(() => ['marcadores', 'usuarios'].every((k) => ws.store.get().opcoesAcao[k as 'marcadores']?.estado === 'pronto'));
+    // Sigla ambígua: erro na prévia com candidatas (nada é enviado).
+    ws.preverAcao(p.id, { tipo: 'enviar', unidades: ['DEMO-CG'], manterAberto: false, removerAnotacao: false, enviarEmail: false });
+    await ate(() => ws.store.get().acao?.fase === 'erro');
+    const s = ws.store.get();
+    expect(s.acao?.candidatas?.opcoes.length).toBe(3);
+
+    const texto = montarDiagnostico(s, fonte, falhasRecentes(), AMB);
+    const marcadores = s.opcoesAcao.marcadores!.dados!;
+    expect(texto).toMatch(/Ações oferecidas pela árvore: .*enviar 1.*; sem nenhuma 0/);
+    expect(texto).toContain(`marcadores pronto ${marcadores.length} (com cor ${marcadores.filter((m) => !!m.cor).length})`);
+    expect(texto).toMatch(/usuarios pronto \d+/);
+    expect(texto).toContain('Candidatas do envio: 1 vez(es), até 3 opções');
+    for (const t of proibidos(
+      marcadores.map((m) => m.nome),
+      (s.opcoesAcao.usuarios?.dados ?? []).map((u) => u.nome),
+      s.acao?.candidatas?.opcoes ?? [],
+      [p.protocolo, p.especificacao],
+    )) {
+      expect(texto, `vazou: ${t}`).not.toContain(t);
+    }
+    expect(texto).not.toContain('DEMO-CG');
+  });
+
   it('no SEI 5 (tela real anonimizada): sonda a tela sem trazer endereço, unidade, usuário ou processo', async () => {
     const pag = paginaDaFixture('sei-nucleo/tests/fixtures/sei5/controle_gerados.html');
     const fonte = criarFonteSei({ doc: pag.doc, url: pag.url });

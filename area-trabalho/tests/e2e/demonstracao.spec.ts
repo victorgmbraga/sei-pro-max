@@ -824,6 +824,39 @@ test('atalhos S e N: favoritar o processo em foco e abrir a nota local dele', as
   expect(erros).toEqual([]);
 });
 
+// Entrega 3: atalhos I e P só abrem o formulário e o modo de seleção; nada é gravado nem gerado por tecla.
+test('atalhos I e P: incluir documento abre o formulário; P abre a seleção para PDF; nada grava nem gera', async ({ ext }) => {
+  const { p, ws, erros } = await abrirDemoComEspiao(ext);
+  await p.evaluate(() => {
+    const g = globalThis as unknown as { __seiProMax: { fonte: { gerarPdf: (...x: unknown[]) => Promise<unknown> } }; __pdfs: number };
+    g.__pdfs = 0;
+    const f = g.__seiProMax.fonte;
+    const original = f.gerarPdf.bind(f);
+    f.gerarPdf = (...x) => {
+      g.__pdfs += 1;
+      return original(...x);
+    };
+  });
+  const alvo = await escolher(p, 'aberto');
+  const { painel } = await abrirProcesso(ws, alvo.protocolo);
+  await painel.getByRole('tab', { name: /Tramitações/ }).click();
+  await painel.getByRole('tab', { name: /Tramitações/ }).focus();
+  await p.keyboard.press('p');
+  // P leva à aba Documentos com a seleção aberta.
+  await expect(painel.getByRole('region', { name: 'Gerar PDF do processo' })).toBeVisible();
+  await expect(painel.getByRole('tab', { name: /Documentos/ })).toHaveAttribute('aria-selected', 'true');
+  await painel.getByRole('button', { name: 'Sair da seleção para PDF' }).click();
+  await p.keyboard.press('i');
+  const dialogo = ws.getByRole('dialog', { name: 'Incluir documento' });
+  await expect(dialogo).toBeVisible();
+  await expect(dialogo.getByRole('textbox', { name: /filtrar/i }).or(dialogo.getByPlaceholder(/filtrar/i)).first()).toBeVisible();
+  await p.keyboard.press('Escape');
+  await expect(dialogo).toHaveCount(0);
+  expect((await chamadas(p)).filter((c) => c.tipo !== 'opcoes')).toEqual([]);
+  expect(await p.evaluate(() => (globalThis as unknown as { __pdfs: number }).__pdfs)).toBe(0);
+  expect(erros).toEqual([]);
+});
+
 // Entrega 3 · B
 test('incluir documento: do começo ao fim (filtro do tipo, prévia, confirmar) e o documento aparece na aba Documentos', async ({ ext }) => {
   const { p, ws, erros } = await abrirDemoComEspiao(ext);
@@ -957,15 +990,32 @@ async function quadroPorMarcador(p: Pagina, ws: ReturnType<typeof workspace>) {
   expect(id).toBeTruthy();
   const destino = ws.locator('.sm-coluna').filter({ hasNot: ws.locator('[data-cartao="' + id + '"]') }).filter({ hasNotText: /^Sem marcador/ }).first();
   const nome = (await destino.locator('header > span').first().textContent())!.trim();
-  return { id, cartao: ws.locator(`[data-cartao="${id}"]`), destino, nome };
+  const cartao = ws.locator(`[data-cartao="${id}"]`);
+  const protocolo = (await cartao.locator('.protocolo').textContent())!.trim();
+  return { id, cartao, destino, nome, protocolo };
+}
+
+/**
+ * Arrasta com os eventos de arrasto despachados no cartão e na coluna. O `dragTo` do Playwright rola o quadro entre
+ * apertar e mover o mouse, e o Chromium pode começar o arrasto noutro cartão (o que passou a estar sob o ponteiro).
+ */
+async function arrastar(p: Pagina, cartao: ReturnType<Pagina['locator']>, destino: ReturnType<Pagina['locator']>) {
+  const dt = await p.evaluateHandle(() => new DataTransfer());
+  await cartao.dispatchEvent('dragstart', { dataTransfer: dt });
+  await destino.dispatchEvent('dragenter', { dataTransfer: dt });
+  await destino.dispatchEvent('dragover', { dataTransfer: dt });
+  await destino.dispatchEvent('drop', { dataTransfer: dt });
+  await cartao.dispatchEvent('dragend', { dataTransfer: dt });
 }
 
 test('quadro: arrastar um cartão para outra coluna de marcador abre "Marcador" preenchido; Esc não grava nada', async ({ ext }) => {
   const { p, ws, erros } = await abrirDemoComEspiao(ext);
-  const { cartao, destino, nome } = await quadroPorMarcador(p, ws);
-  await cartao.dragTo(destino);
+  const { cartao, destino, nome, protocolo } = await quadroPorMarcador(p, ws);
+  await arrastar(p, cartao, destino);
   const dialogo = ws.getByRole('dialog', { name: 'Marcador' });
   await expect(dialogo).toBeVisible();
+  // O diálogo é do processo do cartão arrastado.
+  await expect(dialogo.getByRole('banner')).toContainText(protocolo);
   await expect(dialogo.getByText(`Aberto pelo quadro para adicionar o marcador “${nome}”`)).toBeVisible();
   const seletor = dialogo.getByRole('combobox', { name: 'Marcador' });
   await expect(seletor.locator('option:checked')).toHaveText(nome);
@@ -977,6 +1027,68 @@ test('quadro: arrastar um cartão para outra coluna de marcador abre "Marcador" 
   expect((await chamadas(p)).filter((c) => c.tipo !== 'opcoes')).toEqual([]);
   expect(await p.evaluate(() => (globalThis as unknown as { __seiProMax: { ws: { store: { get(): { acao: unknown } } } } }).__seiProMax.ws.store.get().acao)).toBeNull();
   await expect(cartao).toBeVisible();
+  expect(erros).toEqual([]);
+});
+
+test('quadro: mover pede a árvore; se outro processo for aberto antes de ela chegar, o pedido cai e nenhum diálogo abre', async ({ ext }) => {
+  const { p, ws, erros } = await abrirDemoComEspiao(ext);
+  const { id, cartao, destino } = await quadroPorMarcador(p, ws);
+  // Segura a leitura da árvore deste processo até o teste liberar.
+  await p.evaluate((alvo) => {
+    const g = globalThis as unknown as { __seiProMax: { fonte: { detalhe: (x: { id: string }, s?: AbortSignal) => Promise<unknown> } }; __liberar?: () => void };
+    const f = g.__seiProMax.fonte;
+    const original = f.detalhe.bind(f);
+    f.detalhe = (x, s) => (x.id !== alvo ? original(x, s) : new Promise<void>((r) => (g.__liberar = r)).then(() => original(x, s)));
+  }, id);
+  await arrastar(p, cartao, destino);
+  await expect(ws.getByText('Abrindo o processo para conferir as ações')).toBeVisible();
+  await expect.poll(() => p.evaluate(() => typeof (globalThis as unknown as { __liberar?: unknown }).__liberar)).toBe('function');
+  await p.evaluate((alvo) => {
+    const g = globalThis as unknown as { __seiProMax: { ws: { abrir(id: string): void; store: { get(): { processos: Array<{ id: string; sigiloso: boolean }> } } } } };
+    const outro = g.__seiProMax.ws.store.get().processos.find((x) => x.id !== alvo && !x.sigiloso)!;
+    g.__seiProMax.ws.abrir(outro.id);
+  }, id);
+  await expect(ws.getByText('Mover cancelado: outro processo foi aberto ou o painel foi fechado')).toBeVisible();
+  await p.evaluate(() => (globalThis as unknown as { __liberar: () => void }).__liberar());
+  // Nem agora, nem ao reabrir o processo do cartão: o pedido caiu.
+  await p.evaluate((alvo) => (globalThis as unknown as { __seiProMax: { ws: { abrir(id: string): void } } }).__seiProMax.ws.abrir(alvo), id);
+  await expect(ws.locator(`.sm-painel [data-doc]`).first()).toBeVisible();
+  await expect(ws.getByRole('dialog')).toHaveCount(0);
+  expect((await chamadas(p)).filter((c) => c.tipo !== 'opcoes')).toEqual([]);
+  expect(erros).toEqual([]);
+});
+
+test('quadro: mover para "Sem responsável" marca "Remover atribuição" sem esperar a lista de pessoas', async ({ ext }) => {
+  const { p, ws, erros } = await abrirDemoComEspiao(ext);
+  // A lista de pessoas nunca chega: o preenchimento de "remover" não depende dela.
+  await p.evaluate(() => {
+    const g = globalThis as unknown as { __seiProMax: { fonte: { opcoesAcao: (x: unknown, lista: string, s?: AbortSignal) => Promise<unknown> } } };
+    const f = g.__seiProMax.fonte;
+    const original = f.opcoesAcao.bind(f);
+    f.opcoesAcao = (x, lista, s) => (lista === 'usuarios' ? new Promise(() => {}) : original(x, lista, s));
+  });
+  await ws.getByRole('group', { name: 'Modo de exibição' }).getByRole('button', { name: /Quadro/ }).click();
+  await ws.getByRole('button', { name: /^Colunas:/ }).click();
+  await ws.getByRole('menuitemradio', { name: 'Responsável' }).click();
+  const id = await p.evaluate(() => {
+    const g = globalThis as unknown as { __seiProMax: { fonte: { base: { detalhes: Map<string, { acoes: Record<string, boolean> }> } } } };
+    const raiz = document.querySelector('#sei-pro-max-host')!.shadowRoot!;
+    const colunas = [...raiz.querySelectorAll('.sm-coluna')].filter((c) => !c.getAttribute('aria-label')!.startsWith('Sem responsável'));
+    const ids = colunas.flatMap((c) => [...c.querySelectorAll<HTMLElement>('.sm-cartao[draggable="true"]')].map((x) => x.dataset.cartao!));
+    return ids.find((i) => g.__seiProMax.fonte.base.detalhes.get(i)?.acoes.atribuir)!;
+  });
+  expect(id).toBeTruthy();
+  const cartao = ws.locator(`[data-cartao="${id}"]`);
+  await cartao.focus();
+  await p.keyboard.press('Shift+F10');
+  const menu = ws.getByRole('menu', { name: /^Mover .* para$/ });
+  await menu.getByRole('menuitem', { name: /^Sem responsável\. Abre “Atribuir” para remover a atribuição/ }).click();
+  const dialogo = ws.getByRole('dialog', { name: 'Atribuir' });
+  await expect(dialogo.getByText('Aberto pelo quadro para remover a atribuição')).toBeVisible();
+  await expect(dialogo.getByRole('checkbox', { name: 'Remover atribuição' })).toBeChecked();
+  await p.keyboard.press('Escape');
+  await expect(dialogo).toHaveCount(0);
+  expect((await chamadas(p)).filter((c) => c.tipo !== 'opcoes')).toEqual([]);
   expect(erros).toEqual([]);
 });
 

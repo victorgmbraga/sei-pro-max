@@ -80,10 +80,11 @@ export function Paleta() {
             fechar();
             acoesProcesso.abrir(t, pAberto.id);
           },
+          ...(t === 'incluirDocumento' ? { tecla: teclasConfig.incluirDocumento } : {}), // Entrega 3
         });
       }
       // Entrega 3 · A: só abre o modo de seleção na lista de documentos; gerar continua sendo um clique no botão.
-      if (ws.pdf.disponivel(pAberto) && s.detalheAberto?.documentos.length) {
+      if (ws.pdf.disponivel(pAberto, s.detalheAberto) && s.detalheAberto?.documentos.length) {
         base.push({
           id: 'pdf:selecionar',
           grupo: 'Processo aberto',
@@ -91,6 +92,7 @@ export function Paleta() {
           sub: pAberto.protocolo,
           icone: 'arquivo',
           chaves: 'gerar pdf processo documentos selecionar baixar imprimir arquivo',
+          tecla: teclasConfig.pdf, // Entrega 3
           executar: () => {
             fechar();
             ws.definirAbaPainel('documentos');

@@ -140,10 +140,10 @@ seta de trás com 55% de opacidade. Fontes em `area-trabalho/icones/`:
 
 ## Auditoria automática (08/12/2026)
 
-`tests/e2e/acessibilidade.spec.ts` roda o axe-core (WCAG 2.0/2.1/2.2 A e AA e boas práticas) em 29 telas da
+`tests/e2e/acessibilidade.spec.ts` roda o axe-core (WCAG 2.0/2.1/2.2 A e AA e boas práticas) em 32 telas da
 demonstração, nos dois temas: lista, painel (documentos, prévia, leitor, tramitações, detalhes, PDF), tela cheia,
 ações (menu, formulário, prévia), incluir documento, paleta, ajuda, lista compacta, quadro (colunas, mover para),
-visões (inclusive o acompanhamento especial, com a coluna própria dele, e os blocos de assinatura, com os documentos de um bloco abertos), Configurações com o roteiro e o aviso de erro. **Zero violações.** O que ele achou e foi corrigido: contraste
+visões (inclusive o acompanhamento especial, com a coluna própria dele, os blocos de assinatura, com os documentos de um bloco abertos, e os de reunião e internos, com os processos de um bloco abertos), Configurações com o roteiro e o aviso de erro. **Zero violações.** O que ele achou e foi corrigido: contraste
 do aviso de erro (texto branco sobre o vermelho a 2,28:1), região rolável sem foco, caixa de seleção dentro de
 `option`, marcos repetidos (`header`, `section`), falta de `h1`. O axe não substitui o leitor de tela real.
 

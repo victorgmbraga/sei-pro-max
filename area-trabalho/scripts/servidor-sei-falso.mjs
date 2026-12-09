@@ -87,8 +87,18 @@ const ROTAS = {
   acompanhamento_listar: 'sei5/acompanhamento_listar.html',
   // Blocos de Assinatura: idem (311 blocos). As páginas: `paginaDosBlocos`.
   bloco_assinatura_listar: 'sei5/bloco_assinatura_listar.html',
-  // Documentos de um bloco de assinatura (captura real do SEI 5.0.4, bloco 910688): a mesma tela para qualquer bloco.
+  // Blocos de Reunião (26 blocos, uma página) e Blocos Internos (a lista vazia: é a única captura real).
+  bloco_reuniao_listar: 'sei5/bloco_reuniao_listar.html',
+  bloco_interno_listar: 'sei5/bloco_interno_listar.html',
+  // Itens de um bloco: a tela muda com a lista de origem (`acao_origem` do link que a lista entregou); ver
+  // `ITENS_DO_BLOCO`. Esta é a de assinatura (captura real do SEI 5.0.4, bloco 910688), a mesma para qualquer bloco.
   rel_bloco_protocolo_listar: 'sei5/rel_bloco_assinatura_protocolo_listar.html',
+};
+
+/** Tela `rel_bloco_protocolo_listar` conforme a lista de onde veio o link (o SEI põe `acao_origem` nele). */
+const ITENS_DO_BLOCO = {
+  bloco_reuniao_listar: 'sei5/rel_bloco_reuniao_protocolo_listar.html',
+  bloco_interno_listar: 'sei5/rel_bloco_protocolo_listar.html',
 };
 
 /** POST nestas ações é gravação: registrado e respondido com redirecionamento, sem fixture. */
@@ -347,7 +357,8 @@ function rotear(url, acao, responder, criados = 0) {
   if (acao === 'documento_visualizar' || acao === 'documento_download_anexo') {
     return responder(200, 'text/html; charset=iso-8859-1', latin1(documentoFicticio(url.searchParams.get('id_documento') ?? '')));
   }
-  const nome = (url.pathname.startsWith('/sei5/') ? ROTAS_SEI5 : ROTAS)[acao];
+  const origem = url.searchParams.get('acao_origem') ?? '';
+  const nome = acao === 'rel_bloco_protocolo_listar' && Object.hasOwn(ITENS_DO_BLOCO, origem) ? ITENS_DO_BLOCO[origem] : (url.pathname.startsWith('/sei5/') ? ROTAS_SEI5 : ROTAS)[acao];
   if (!nome) {
     return responder(200, 'text/html; charset=iso-8859-1', latin1(`<html><body><div id="divInfraExcecao">Tela "${escapar(acao)}" não existe no SEI falso.</div></body></html>`));
   }

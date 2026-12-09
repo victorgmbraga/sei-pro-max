@@ -234,6 +234,45 @@ test('Blocos de assinatura: página que falha deixa a lista incompleta, com avis
   await fetch(`${base}/__sei-falso/zerar`, { method: 'POST' });
 });
 
+test('Blocos de reunião e internos: cada um lê a sua tela do SEI; a seta mostra os processos do bloco', async ({ ext }) => {
+  const base = `http://127.0.0.1:${PORTA}`;
+  const registro = async () => (await (await fetch(`${base}/__sei-falso/escritas`)).json()) as RegistroBlocos;
+  await fetch(`${base}/__sei-falso/zerar`, { method: 'POST' });
+  const p = await ext.contexto.newPage();
+  const lidas: string[] = [];
+  p.on('request', (q) => {
+    const acao = new URL(q.url()).searchParams.get('acao') ?? '';
+    if (/^(bloco_\w+_listar|rel_bloco_protocolo_listar)$/.test(acao) && !q.isNavigationRequest()) lidas.push(`${q.method()} ${acao} ${new URL(q.url()).searchParams.get('acao_origem') ?? ''}`.trim());
+  });
+  await p.goto(CONTROLE);
+  const ws = workspace(p);
+  const nav = ws.getByRole('navigation');
+
+  await nav.getByRole('button', { name: /Blocos de reunião/ }).click();
+  await expect(ws.getByRole('heading', { level: 1, name: 'Blocos de reunião' })).toBeVisible();
+  await expect(ws.getByText('26 blocos', { exact: true })).toBeVisible();
+  await expect(nav.getByRole('button', { name: /Blocos de reunião/ })).toContainText('26');
+  expect(lidas).toEqual(['GET bloco_reuniao_listar']); // uma página só: nenhum POST
+  await ws.locator('#sm-blocos-busca').fill('1045879');
+  const linhas = ws.locator('.sm-blocos tbody tr');
+  await expect(linhas).toHaveCount(1);
+  await linhas.first().getByRole('button', { name: 'Processos do bloco 1045879' }).click();
+  const procs = ws.getByRole('table', { name: 'Processos do bloco 1045879' });
+  await expect(procs.getByRole('row')).toHaveCount(2); // cabeçalho + 1 processo (captura real)
+  await expect(procs.getByRole('columnheader')).toHaveText(['Seq.', 'Processo', 'Tipo', 'Anotações']);
+  expect(lidas.at(-1)).toBe('GET rel_bloco_protocolo_listar bloco_reuniao_listar');
+  await procs.getByRole('button', { name: '00000-00000002/0000-00' }).click();
+  await expect(ws.getByRole('complementary', { name: 'Processo 00000-00000002/0000-00' })).toBeVisible();
+
+  // Internos: a captura real da unidade veio vazia.
+  await nav.getByRole('button', { name: /Blocos internos/ }).click();
+  await expect(ws.getByRole('heading', { level: 1, name: 'Blocos internos' })).toBeVisible();
+  await expect(ws.getByText('Nenhum bloco', { exact: true })).toBeVisible();
+  expect(lidas.at(-1)).toBe('GET bloco_interno_listar');
+  expect((await registro()).escritas).toEqual([]);
+  await fetch(`${base}/__sei-falso/zerar`, { method: 'POST' });
+});
+
 test('"Interface original" fica lembrada até reabrir o workspace', async ({ ext }) => {
   const p = await ext.contexto.newPage();
   await p.goto(CONTROLE);

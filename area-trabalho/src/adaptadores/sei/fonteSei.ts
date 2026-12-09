@@ -35,10 +35,11 @@ import type { ItemExterno, OrigemExterna } from '../../dominio/externos';
 import { processoExterno } from '../../dominio/externos';
 import type { LeituraTabela, Processo } from '../../dominio/processos';
 import { fetchSoDaOrigem, linkMesmaOrigem } from '../../seguranca/urls';
-import type { ContextoSessao, DestinoNativo, FonteDados, ResultadoLista, SondasPagina } from '../fonte';
+import { DESTINO_DO_BLOCO, type ContextoSessao, type DestinoNativo, type FonteDados, type ResultadoLista, type SondasPagina } from '../fonte';
 import { lerFavoritos, lerHistorico } from './externos';
 import { lerAcompanhamentos, lerTodasAsPaginas } from './acompanhamento';
-import { lerBlocosAssinatura, lerDocumentosDoBloco, lerTodosOsBlocos } from './blocos';
+import { lerItensDoBloco, lerListaDeBlocos, lerTodosOsBlocos } from './blocos';
+import { TIPOS_BLOCO } from '../../dominio/blocos';
 import { criarFavoritador } from './favoritar'; // Fase 2 · B
 import { andamentoDe, conteudoDe, dadosDe, detalheDe } from './mapear';
 import { criarCacheLimitado, criarLimitador } from './cache';
@@ -55,6 +56,8 @@ const ACAO_DO_DESTINO: Record<Exclude<DestinoNativo, 'trocarUnidade'>, string> =
   controle: 'procedimento_controlar',
   pesquisa: 'protocolo_pesquisar',
   blocosAssinatura: 'bloco_assinatura_listar',
+  blocosReuniao: 'bloco_reuniao_listar',
+  blocosInternos: 'bloco_interno_listar',
   acompanhamento: 'acompanhamento_listar',
 };
 
@@ -384,21 +387,21 @@ export function criarFonteSei(dep: DependenciasFonteSei): FonteDados {
     },
 
     // Blocos de Assinatura: o mesmo caminho do acompanhamento (link do menu, GET; páginas pelo formulário da tela).
-    async blocosAssinatura(sinal, aoParcial) {
-      const link = linkNativo('blocosAssinatura');
-      if (!link) throw new ErroSei('SEI_ACAO_INDISPONIVEL', 'Esta tela do SEI não oferece o link dos Blocos de Assinatura no menu.');
+    async blocos(tipo, sinal, aoParcial) {
+      const link = linkNativo(DESTINO_DO_BLOCO[tipo]);
+      if (!link) throw new ErroSei('SEI_ACAO_INDISPONIVEL', `Esta tela do SEI não oferece o link dos ${TIPOS_BLOCO[tipo].menu} no menu.`);
       const tela = await limitar(() => sei.http.obter(link, { sinal }));
       const postar = (n: number, s?: AbortSignal) =>
         limitar(() =>
           Formulario.de(tela, '#frmBlocoLista', sei.http)
             .definir({ hdnInfraPaginaAtual: String(n), hdnInfraItemId: '', hdnInfraItensSelecionados: '' })
-            .enviar({ sinal: s, operacao: 'ler os Blocos de Assinatura' }),
+            .enviar({ sinal: s, operacao: `ler os ${TIPOS_BLOCO[tipo].menu}` }),
         );
       return lerTodosOsBlocos({
-        primeira: lerBlocosAssinatura(tela.doc, tela.url),
+        primeira: lerListaDeBlocos(tela.doc, tela.url),
         pedir: async (n) => {
           const p = await postar(n, sinal);
-          return lerBlocosAssinatura(p.doc, p.url);
+          return lerListaDeBlocos(p.doc, p.url);
         },
         restaurar: (n) => postar(n),
         ...(aoParcial ? { aoParcial } : {}),
@@ -406,14 +409,14 @@ export function criarFonteSei(dep: DependenciasFonteSei): FonteDados {
       });
     },
 
-    // Documentos do bloco: o link do número que a lista do SEI entregou (validado de novo aqui), um GET.
-    async documentosDoBloco(bloco, sinal) {
+    // Itens do bloco: o link do número que a lista do SEI entregou (validado de novo aqui), um GET.
+    async itensDoBloco(tipo, bloco, sinal) {
       const link = linkMesmaOrigem(bloco.link, dep.url);
       if (!link || new URL(link).searchParams.get('acao') !== 'rel_bloco_protocolo_listar') {
         throw new ErroSei('SEI_ACAO_INDISPONIVEL', 'A lista do SEI não trouxe o link deste bloco.');
       }
       const tela = await limitar(() => sei.http.obter(link, { sinal }));
-      return lerDocumentosDoBloco(tela.doc, tela.url);
+      return lerItensDoBloco(tela.doc, tela.url, tipo);
     },
 
     async externos(qual: Exclude<OrigemExterna, 'monitorados'>): Promise<ItemExterno[]> {

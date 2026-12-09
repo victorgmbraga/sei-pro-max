@@ -17,7 +17,7 @@ import { candidatasDoErro, type CandidatasUnidade } from '../dominio/candidatas'
 import { efeitoNaLinha, nadaGravado, type AcaoProcesso, type ListaOpcoesAcao, type OpcaoAcao, type ResultadoAcao } from '../dominio/acoes';
 import type { AndamentoProcesso, DadosProcesso, DetalheProcesso } from '../dominio/detalhe';
 import { combinarComCaixa, processoExterno, type ItemExterno, type ListaExterna, type OrigemExterna } from '../dominio/externos';
-import type { BlocoAssinatura, DocumentoDoBloco, DocumentosDoBloco, ListaBlocos } from '../dominio/blocos';
+import type { Bloco, ItemDoBloco, ItensDoBloco, ListaBlocos, TipoBloco } from '../dominio/blocos';
 import { alternarOrdem, type AgruparPor, type CampoOrdem, type CriterioOrdem, type Ctx, type Processo } from '../dominio/processos';
 import { alternarTermo, type LinhaLista } from '../dominio/consulta';
 import { definicaoDe, type IdVisao } from '../dominio/visoes';
@@ -54,7 +54,7 @@ export interface Remoto<T> {
 export type RemotoExterno = Remoto<ItemExterno[]> & { total?: number; lidos?: number; lendo?: boolean; motivo?: 'falha' | 'limite' };
 
 /** Blocos de assinatura lidos do SEI, como o acompanhamento: `lendo` enquanto chegam as demais páginas. */
-export type RemotoBlocos = Remoto<BlocoAssinatura[]> & { total?: number; lidos?: number; lendo?: boolean; motivo?: 'falha' | 'limite' };
+export type RemotoBlocos = Remoto<Bloco[]> & { total?: number; lidos?: number; lendo?: boolean; motivo?: 'falha' | 'limite' };
 
 export interface EstadoCarga {
   estado: 'ocioso' | 'carregando' | 'pronto' | 'erro';
@@ -131,10 +131,10 @@ export interface EstadoWorkspace {
   /** Tela cheia do processo: o painel ocupa a área da lista e da navegação. */
   leitorMaximizado: boolean;
   externos: Readonly<Partial<Record<OrigemExterna, RemotoExterno>>>;
-  /** Blocos de assinatura da unidade (só leitura), lidos ao abrir a visão; só em memória nesta aba. */
-  blocos: RemotoBlocos | null;
-  /** Documentos de cada bloco aberto na lista (por id do bloco), lidos só quando a pessoa abre o bloco. */
-  documentosBloco: Readonly<Record<string, Remoto<DocumentosDoBloco>>>;
+  /** Blocos da unidade (só leitura), por tipo, lidos ao abrir a visão; só em memória nesta aba. */
+  blocos: Readonly<Partial<Record<TipoBloco, RemotoBlocos>>>;
+  /** Itens de cada bloco aberto na lista (chave `tipo:id`), lidos só quando a pessoa abre o bloco. */
+  itensBloco: Readonly<Record<string, Remoto<ItensDoBloco>>>;
   localizando: Remoto<null> | null;
   /** A ação no processo em curso (uma por vez nesta aba). */
   acao: EstadoAcao | null;
@@ -218,12 +218,12 @@ export interface Workspace {
   /** Lista de apoio dos formulários de ação, lida de um processo aberto na unidade. */
   carregarOpcoesAcao(lista: ListaOpcoesAcao, idProcesso: string, forcar?: boolean): void;
   carregarExternos(qual: OrigemExterna, forcar?: boolean): void;
-  /** Lê os blocos de assinatura do SEI (uma leitura por vez; `forcar` relê). */
-  carregarBlocos(forcar?: boolean): void;
-  /** Lê os documentos do bloco pelo link que a lista do SEI entregou (só por ação explícita). */
-  carregarDocumentosDoBloco(idBloco: string, forcar?: boolean): void;
-  /** Abre no painel o processo do documento, já no documento (como abrir um processo da lista). */
-  abrirDocumentoDoBloco(d: DocumentoDoBloco): void;
+  /** Lê os blocos do tipo no SEI (uma leitura por tipo; `forcar` relê). */
+  carregarBlocos(tipo: TipoBloco, forcar?: boolean): void;
+  /** Lê os itens do bloco pelo link que a lista do SEI entregou (só por ação explícita). */
+  carregarItensDoBloco(tipo: TipoBloco, idBloco: string, forcar?: boolean): void;
+  /** Abre no painel o processo do item (no documento, se for de um bloco de assinatura). */
+  abrirItemDoBloco(item: ItemDoBloco): void;
   /** Sai para uma tela do SEI pelo link do menu do próprio SEI; sem o link, avisa (`nome` é o do menu). */
   abrirTelaDoSei(destino: DestinoNativo, nome: string): void;
   mudarPrefs(p: Partial<Preferencias>): void;
@@ -295,8 +295,8 @@ export function criarWorkspace(fonte: FonteDados, armazem: ArmazemPreferencias, 
     documento: {},
     leitorMaximizado: false,
     externos: {},
-    blocos: null,
-    documentosBloco: {},
+    blocos: {},
+    itensBloco: {},
     localizando: null,
     acao: null,
     opcoesAcao: {},
@@ -316,8 +316,8 @@ export function criarWorkspace(fonte: FonteDados, armazem: ArmazemPreferencias, 
   let cargaAtual: AbortController | null = null;
   /** Leitura em curso das páginas do acompanhamento especial (uma por vez). */
   let leituraAcompanhamento: AbortController | null = null;
-  /** Leitura em curso das páginas dos blocos de assinatura (uma por vez). */
-  let leituraBlocos: AbortController | null = null;
+  /** Leitura em curso das páginas de cada lista de blocos (uma por tipo). */
+  const leiturasBlocos = new Map<TipoBloco, AbortController>();
   const leituras = new Map<string, AbortController>();
   let avisoSeq = 0;
   let relogioAviso: ReturnType<typeof setTimeout> | null = null;
@@ -558,7 +558,8 @@ export function criarWorkspace(fonte: FonteDados, armazem: ArmazemPreferencias, 
       const inicial = prefs.lembrarPorVisao && visaoLembravel(visao) ? estadoDaVisao(prefs.porVisao, visao, prefs) : { ordem: prefs.ordem, agrupar: prefs.agrupar };
       store.set({ prefs, prefsCarregadas: true, visao, ...inicial });
       if (!visaoEscolhidaCedo && definicaoDe(visao).tipo === 'externa') ws.carregarExternos(visao as OrigemExterna);
-      if (!visaoEscolhidaCedo && definicaoDe(visao).tipo === 'blocos') ws.carregarBlocos();
+      const bloco = definicaoDe(visao).bloco;
+      if (!visaoEscolhidaCedo && bloco) ws.carregarBlocos(bloco);
       void locais.iniciar(); // Fase 2 · B
       await ws.carregar();
     },
@@ -641,14 +642,16 @@ export function criarWorkspace(fonte: FonteDados, armazem: ArmazemPreferencias, 
         const { monitorados: _, ...outros } = store.get().externos;
         store.set({ externos: outros });
       }
-      // O mesmo para os blocos de assinatura.
-      if (id !== 'blocos' && leituraBlocos) {
-        leituraBlocos.abort();
-        leituraBlocos = null;
-        store.set({ blocos: null });
+      // O mesmo para as listas de blocos.
+      for (const [tipo, controle] of leiturasBlocos) {
+        if (def.bloco === tipo) continue;
+        controle.abort();
+        leiturasBlocos.delete(tipo);
+        const { [tipo]: _, ...outros } = store.get().blocos;
+        store.set({ blocos: outros });
       }
       if (def.tipo === 'externa') ws.carregarExternos(id as OrigemExterna);
-      if (def.tipo === 'blocos') ws.carregarBlocos();
+      if (def.bloco) ws.carregarBlocos(def.bloco);
       if (!store.get().prefsCarregadas) visaoEscolhidaCedo = id;
       store.set({ ...estadoAoTrocar(store.get().visao, id), visao: id, selecao: new Set(), ancora: null, foco: null }); // Fase 2 · A
     },
@@ -965,58 +968,62 @@ export function criarWorkspace(fonte: FonteDados, armazem: ArmazemPreferencias, 
         });
     },
 
-    carregarBlocos(forcar = false) {
-      const atual = store.get().blocos;
+    carregarBlocos(tipo, forcar = false) {
+      const atual = store.get().blocos[tipo];
       if (!forcar && atual && atual.estado !== 'erro') return;
-      leituraBlocos?.abort();
+      leiturasBlocos.get(tipo)?.abort();
       const controle = new AbortController();
-      leituraBlocos = controle;
-      const daVez = () => leituraBlocos === controle && !controle.signal.aborted;
+      leiturasBlocos.set(tipo, controle);
+      const daVez = () => leiturasBlocos.get(tipo) === controle && !controle.signal.aborted;
+      const definir = (r: RemotoBlocos) => store.set({ blocos: { ...store.get().blocos, [tipo]: r } });
       const mostrar = ({ blocos, total, lidos, motivo }: ListaBlocos, lendo: boolean) =>
-        store.set({ blocos: { estado: 'pronto', dados: blocos, quando: agora(), total, lidos, ...(lendo ? { lendo } : {}), ...(motivo ? { motivo } : {}) } });
-      // Relida a lista, os documentos lidos antes podem ter mudado (assinados no SEI): leem de novo ao abrir.
-      store.set({ blocos: { estado: 'carregando' }, documentosBloco: {} });
+        definir({ estado: 'pronto', dados: blocos, quando: agora(), total, lidos, ...(lendo ? { lendo } : {}), ...(motivo ? { motivo } : {}) });
+      // Relida a lista, os itens lidos antes podem ter mudado (assinados no SEI): leem de novo ao abrir.
+      const itensBloco = Object.fromEntries(Object.entries(store.get().itensBloco).filter(([k]) => !k.startsWith(`${tipo}:`)));
+      store.set({ blocos: { ...store.get().blocos, [tipo]: { estado: 'carregando' } }, itensBloco });
       fonte
-        .blocosAssinatura(controle.signal, (parcial) => {
+        .blocos(tipo, controle.signal, (parcial) => {
           if (daVez()) mostrar(parcial, true);
         })
         .then((lista) => {
           if (daVez()) mostrar(lista, false);
         })
         .catch((e) => {
-          if (daVez()) store.set({ blocos: { estado: 'erro', ...falhou('blocos', e) } });
+          if (daVez()) definir({ estado: 'erro', ...falhou('blocos', e) });
         })
         .finally(() => {
-          if (leituraBlocos === controle) leituraBlocos = null;
+          if (leiturasBlocos.get(tipo) === controle) leiturasBlocos.delete(tipo);
         });
     },
 
-    carregarDocumentosDoBloco(idBloco, forcar = false) {
-      const bloco = store.get().blocos?.dados?.find((b) => b.id === idBloco);
+    carregarItensDoBloco(tipo, idBloco, forcar = false) {
+      const bloco = store.get().blocos[tipo]?.dados?.find((b) => b.id === idBloco);
       if (!bloco) return;
-      const atual = store.get().documentosBloco[idBloco];
+      const chave = `${tipo}:${idBloco}`;
+      const atual = store.get().itensBloco[chave];
       if (!forcar && atual && atual.estado !== 'erro') return;
-      const sinal = novaLeitura(`bloco:${idBloco}`);
-      const definir = (r: Remoto<DocumentosDoBloco>) => store.set({ documentosBloco: { ...store.get().documentosBloco, [idBloco]: r } });
+      const sinal = novaLeitura(`bloco:${chave}`);
+      const definir = (r: Remoto<ItensDoBloco>) => store.set({ itensBloco: { ...store.get().itensBloco, [chave]: r } });
       definir({ estado: 'carregando' });
       fonte
-        .documentosDoBloco(bloco, sinal)
+        .itensDoBloco(tipo, bloco, sinal)
         .then((dados) => {
           if (!sinal.aborted) definir({ estado: 'pronto', dados, quando: agora() });
         })
         .catch((e) => {
-          if (!sinal.aborted) definir({ estado: 'erro', ...falhou('bloco-documentos', e) });
+          if (!sinal.aborted) definir({ estado: 'erro', ...falhou('bloco-itens', e) });
         });
     },
 
-    abrirDocumentoDoBloco(d) {
-      const naCaixa = store.get().processos.some((p) => p.id === d.processo.id);
+    abrirItemDoBloco(item) {
+      const { processo } = item;
+      const naCaixa = store.get().processos.some((p) => p.id === processo.id);
       if (!naCaixa) {
-        const p = processoExterno({ id: d.processo.id, protocolo: d.processo.protocolo, ...(d.processo.link ? { link: d.processo.link } : {}) });
+        const p = processoExterno({ id: processo.id, protocolo: processo.protocolo, ...(processo.link ? { link: processo.link } : {}) });
         juntarPorId([p], new Set([p.id]));
       }
-      ws.abrir(d.processo.id, { aba: 'documentos' });
-      ws.abrirDocumento(d.processo.id, d.idDocumento);
+      ws.abrir(processo.id, { aba: 'documentos' });
+      if (item.documento) ws.abrirDocumento(processo.id, item.documento.id);
     },
 
     mudarPrefs,

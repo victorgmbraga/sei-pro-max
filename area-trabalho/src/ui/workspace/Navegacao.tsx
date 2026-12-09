@@ -1,5 +1,7 @@
 /** Coluna da esquerda: visões, ferramentas, filtros salvos, unidade atual e configurações. */
-import { contagemDaVisao, VISAO_CONFIGURACOES, VISOES, type DefinicaoVisao } from '../../dominio/visoes';
+import { contagemDaVisao, definicaoDe, VISAO_CONFIGURACOES, VISOES, type DefinicaoVisao, type IdVisao } from '../../dominio/visoes';
+
+const blocoDe = (id: string) => definicaoDe(id as IdVisao).bloco;
 import { useStore } from '../../estado/store';
 import { BotaoIcone } from '../componentes/basicos';
 import { useDerivados, useWorkspace } from '../contexto';
@@ -31,14 +33,14 @@ export function Navegacao() {
     filtros: e.prefs.filtrosSalvos,
     unidade: e.contexto.unidade,
     externos: e.externos,
-    blocos: e.blocos?.total,
+    blocos: e.blocos,
   }));
   // Fase 2 · C: selo de novos em Recebidos e Gerados (escondido com a navegação recolhida).
   const novos = useNovos();
   const novosDa = (id: string) => (s.recolhida ? 0 : id === 'recebidos' ? novos.recebidos : id === 'gerados' ? novos.gerados : 0);
   // Acompanhamento e blocos: o total que o SEI informa (todas as páginas), não só o que foi lido.
   const contagemExterna = (id: string) =>
-    id === 'favoritos' || id === 'historico' ? s.externos[id]?.dados?.length : id === 'monitorados' ? s.externos.monitorados?.total : id === 'blocos' ? s.blocos : undefined;
+    id === 'favoritos' || id === 'historico' ? s.externos[id]?.dados?.length : id === 'monitorados' ? s.externos.monitorados?.total : blocoDe(id) ? s.blocos[blocoDe(id)!]?.total : undefined;
   return (
     <nav class={`sm-nav${s.recolhida ? ' recolhida' : ''}`} style={{ width: s.largura }} aria-label="Navegação do SEI Pro Max">
       <div class="rolagem">

@@ -189,54 +189,91 @@ describe('workspace', () => {
     await ws.iniciar();
     ws.definirVisao('blocos');
     expect(ws.store.get().visao).toBe('blocos');
-    await ate(() => ws.store.get().blocos?.estado === 'pronto');
-    const b = ws.store.get().blocos!;
+    await ate(() => ws.store.get().blocos.assinatura?.estado === 'pronto');
+    const b = ws.store.get().blocos.assinatura!;
     expect(b.dados!.length).toBeGreaterThan(0);
     expect(b).toMatchObject({ total: b.dados!.length, lidos: b.dados!.length });
     expect(saidas).toEqual([]);
     // Já lida: voltar à visão não relê.
-    let leituras = 0;
-    const original = fonte.blocosAssinatura.bind(fonte);
-    fonte.blocosAssinatura = (sinal, aoParcial) => ((leituras += 1), original(sinal, aoParcial));
+    const leituras: string[] = [];
+    const original = fonte.blocos.bind(fonte);
+    fonte.blocos = (tipo, sinal, aoParcial) => (leituras.push(tipo), original(tipo, sinal, aoParcial));
     ws.definirVisao('recebidos');
     ws.definirVisao('blocos');
-    expect(leituras).toBe(0);
-    ws.carregarBlocos(true);
-    expect(leituras).toBe(1);
+    expect(leituras).toEqual([]);
+    ws.carregarBlocos('assinatura', true);
+    expect(leituras).toEqual(['assinatura']);
     // A demonstração não tem SEI: sem link, não navega e avisa.
     ws.abrirTelaDoSei('blocosAssinatura', 'Blocos de Assinatura');
     expect(saidas).toEqual([]);
     expect(ws.store.get().aviso).toMatchObject({ tom: 'erro', texto: expect.stringContaining('Blocos de Assinatura') });
   });
 
-  it('documentos do bloco: lidos ao abrir o bloco (uma vez), relidos depois de reler a lista; abrir um documento abre o processo nele', async () => {
+  it('cada tipo de bloco tem a sua visão e a sua leitura; trocar de tipo cancela a do outro', async () => {
+    const { ws, fonte } = montar();
+    const sinais = new Map<string, AbortSignal>();
+    const original = fonte.blocos.bind(fonte);
+    fonte.blocos = (tipo, sinal, aoParcial) => {
+      sinais.set(tipo, sinal!);
+      if (tipo === 'reuniao') return new Promise((_, rejeitar) => sinal!.addEventListener('abort', () => rejeitar(sinal!.reason)));
+      return original(tipo, sinal, aoParcial);
+    };
+    await ws.iniciar();
+    ws.definirVisao('blocosReuniao');
+    expect(ws.store.get().blocos.reuniao?.estado).toBe('carregando');
+    ws.definirVisao('blocosInternos');
+    expect(sinais.get('reuniao')!.aborted).toBe(true);
+    expect(ws.store.get().blocos.reuniao).toBeUndefined();
+    await ate(() => ws.store.get().blocos.interno?.estado === 'pronto');
+    expect(ws.store.get().blocos.interno!.dados!.length).toBeGreaterThan(0);
+    expect(ws.store.get().blocos.assinatura).toBeUndefined();
+  });
+
+  it('itens do bloco: lidos ao abrir o bloco (uma vez), relidos depois de reler a lista; abrir um documento abre o processo nele', async () => {
     const { ws, fonte, saidas } = montar();
     await ws.iniciar();
     ws.definirVisao('blocos');
-    await ate(() => ws.store.get().blocos?.estado === 'pronto');
-    const bloco = ws.store.get().blocos!.dados![0]!;
+    await ate(() => ws.store.get().blocos.assinatura?.estado === 'pronto');
+    const bloco = ws.store.get().blocos.assinatura!.dados![0]!;
     let leituras = 0;
-    const original = fonte.documentosDoBloco.bind(fonte);
-    fonte.documentosDoBloco = (b, s) => ((leituras += 1), original(b, s));
-    ws.carregarDocumentosDoBloco(bloco.id);
-    ws.carregarDocumentosDoBloco(bloco.id);
-    await ate(() => ws.store.get().documentosBloco[bloco.id]?.estado === 'pronto');
+    const original = fonte.itensDoBloco.bind(fonte);
+    fonte.itensDoBloco = (t, b, s) => ((leituras += 1), original(t, b, s));
+    ws.carregarItensDoBloco('assinatura', bloco.id);
+    ws.carregarItensDoBloco('assinatura', bloco.id);
+    const chave = `assinatura:${bloco.id}`;
+    await ate(() => ws.store.get().itensBloco[chave]?.estado === 'pronto');
     expect(leituras).toBe(1);
-    const d = ws.store.get().documentosBloco[bloco.id]!.dados!.documentos[0]!;
-    ws.abrirDocumentoDoBloco(d);
+    const d = ws.store.get().itensBloco[chave]!.dados!.itens[0]!;
+    expect(d.documento).toBeDefined();
+    ws.abrirItemDoBloco(d);
     expect(ws.store.get().abas).toContain(d.processo.id);
-    expect(ws.store.get().documento[d.processo.id]).toBe(d.idDocumento);
+    expect(ws.store.get().documento[d.processo.id]).toBe(d.documento!.id);
     expect(saidas).toEqual([]);
-    ws.carregarBlocos(true);
-    expect(ws.store.get().documentosBloco).toEqual({});
-    ws.carregarDocumentosDoBloco('nao-existe'); // bloco que não está na lista: nada
-    expect(ws.store.get().documentosBloco).toEqual({});
+    ws.carregarBlocos('assinatura', true);
+    expect(ws.store.get().itensBloco).toEqual({});
+    ws.carregarItensDoBloco('assinatura', 'nao-existe'); // bloco que não está na lista: nada
+    expect(ws.store.get().itensBloco).toEqual({});
+  });
+
+  it('itens de um bloco de reunião: processos, sem documento; abrir um deles abre o processo', async () => {
+    const { ws } = montar();
+    await ws.iniciar();
+    ws.definirVisao('blocosReuniao');
+    await ate(() => ws.store.get().blocos.reuniao?.estado === 'pronto');
+    const bloco = ws.store.get().blocos.reuniao!.dados![0]!;
+    ws.carregarItensDoBloco('reuniao', bloco.id);
+    await ate(() => ws.store.get().itensBloco[`reuniao:${bloco.id}`]?.estado === 'pronto');
+    const itens = ws.store.get().itensBloco[`reuniao:${bloco.id}`]!.dados!.itens;
+    expect(itens.length).toBeGreaterThan(0);
+    expect(itens.every((i) => !i.documento)).toBe(true);
+    ws.abrirItemDoBloco(itens[0]!);
+    expect(ws.store.get().abas).toContain(itens[0]!.processo.id);
   });
 
   it('documento de processo fora da caixa: entra como processo de fora, com o link do SEI', async () => {
     const { ws } = montar();
     await ws.iniciar();
-    ws.abrirDocumentoDoBloco({ seq: '1', idDocumento: '77', numero: '1000001', tipo: 'Ofício', processo: { id: 'fora9', protocolo: '00000.000009/0000-00', link: 'https://sei.exemplo.gov.br/sei/controlador.php?acao=procedimento_trabalhar&id_procedimento=fora9' }, assinaturas: [], anotacoes: [] });
+    ws.abrirItemDoBloco({ seq: '1', tipo: 'Ofício', processo: { id: 'fora9', protocolo: '00000.000009/0000-00', link: 'https://sei.exemplo.gov.br/sei/controlador.php?acao=procedimento_trabalhar&id_procedimento=fora9' }, documento: { id: '77', numero: '1000001', assinaturas: [] }, anotacoes: [] });
     expect(ws.store.get().foraDaCaixa.has('fora9')).toBe(true);
     expect(ws.store.get().porId.get('fora9')).toMatchObject({ protocolo: '00000.000009/0000-00', link: expect.stringContaining('fora9') });
   });
@@ -245,31 +282,31 @@ describe('workspace', () => {
     const { ws, fonte } = montar();
     const bloco = (n: number) => ({ id: String(n), numero: String(n), estado: 'Gerado', descricao: '', geradora: { sigla: 'DEMO', nome: '' }, disponibilizado: [], grupo: '', atribuido: '' });
     const sinais: AbortSignal[] = [];
-    fonte.blocosAssinatura = (sinal, aoParcial) => {
+    fonte.blocos = (_tipo, sinal, aoParcial) => {
       sinais.push(sinal!);
       aoParcial?.({ blocos: [bloco(1)], total: 311, lidos: 1 });
       return new Promise((_, rejeitar) => sinal!.addEventListener('abort', () => rejeitar(sinal!.reason)));
     };
     await ws.iniciar();
     ws.definirVisao('blocos');
-    await ate(() => ws.store.get().blocos?.lendo === true);
-    expect(ws.store.get().blocos).toMatchObject({ estado: 'pronto', total: 311, lidos: 1 });
+    await ate(() => ws.store.get().blocos.assinatura?.lendo === true);
+    expect(ws.store.get().blocos.assinatura).toMatchObject({ estado: 'pronto', total: 311, lidos: 1 });
     ws.definirVisao('recebidos');
     expect(sinais[0]!.aborted).toBe(true);
-    expect(ws.store.get().blocos).toBeNull();
+    expect(ws.store.get().blocos.assinatura).toBeUndefined();
     await new Promise((r) => setTimeout(r, 10));
-    expect(ws.store.get().blocos).toBeNull(); // a rejeição do cancelamento não vira erro
-    fonte.blocosAssinatura = async () => {
+    expect(ws.store.get().blocos.assinatura).toBeUndefined(); // a rejeição do cancelamento não vira erro
+    fonte.blocos = async () => {
       throw new ErroSei('SEI_ACAO_INDISPONIVEL', 'Esta tela do SEI não oferece o link dos Blocos de Assinatura no menu.');
     };
     ws.definirVisao('blocos');
-    await ate(() => ws.store.get().blocos?.estado === 'erro');
-    expect(ws.store.get().blocos?.codigo).toBe('SEI_ACAO_INDISPONIVEL');
-    fonte.blocosAssinatura = async () => ({ blocos: [bloco(1), bloco(2)], total: 2, lidos: 2 });
-    ws.carregarBlocos(true);
-    await ate(() => ws.store.get().blocos?.estado === 'pronto');
-    expect(ws.store.get().blocos).toMatchObject({ total: 2, lidos: 2 });
-    expect(ws.store.get().blocos?.lendo).toBeUndefined();
+    await ate(() => ws.store.get().blocos.assinatura?.estado === 'erro');
+    expect(ws.store.get().blocos.assinatura?.codigo).toBe('SEI_ACAO_INDISPONIVEL');
+    fonte.blocos = async () => ({ blocos: [bloco(1), bloco(2)], total: 2, lidos: 2 });
+    ws.carregarBlocos('assinatura', true);
+    await ate(() => ws.store.get().blocos.assinatura?.estado === 'pronto');
+    expect(ws.store.get().blocos.assinatura).toMatchObject({ total: 2, lidos: 2 });
+    expect(ws.store.get().blocos.assinatura?.lendo).toBeUndefined();
   });
 
   it('acompanhamento especial é uma lista lida da fonte, sem sair para o SEI', async () => {

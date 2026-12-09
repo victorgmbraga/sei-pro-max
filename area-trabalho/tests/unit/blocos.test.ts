@@ -1,22 +1,23 @@
 /**
- * Blocos de Assinatura contra as telas REAIS anonimizadas do SEI 5.0.4 (`sei-nucleo/tests/fixtures/sei5/
- * bloco_assinatura_listar*.html`: páginas 1, 2 e 7 de 311 blocos, 50 por página).
+ * Blocos contra as telas REAIS anonimizadas do SEI 5.0.4 (`sei-nucleo/tests/fixtures/sei5/`): de assinatura
+ * (`bloco_assinatura_listar*.html`, páginas 1, 2 e 7 de 311 blocos, 50 por página), de reunião (26 blocos) e internos
+ * (só a lista vazia é real).
  */
 import type { AddressInfo } from 'node:net';
 import { describe, expect, it, vi } from 'vitest';
-import { lerBlocosAssinatura, lerDocumentosDoBloco, lerTodosOsBlocos } from '../../src/adaptadores/sei/blocos';
+import { lerItensDoBloco, lerListaDeBlocos, lerTodosOsBlocos } from '../../src/adaptadores/sei/blocos';
 import { criarFonteSei } from '../../src/adaptadores/sei/fonteSei';
-import { filtrarBlocos, type BlocoAssinatura } from '../../src/dominio/blocos';
+import { filtrarBlocos, type Bloco } from '../../src/dominio/blocos';
 import { documentoDeHtml, paginaDaFixture } from './apoio';
 
 const tela = (sufixo = '') => paginaDaFixture(`sei-nucleo/tests/fixtures/sei5/bloco_assinatura_listar${sufixo}.html`);
 const tela0 = () => tela();
 const ler = (sufixo = '') => {
   const p = tela(sufixo);
-  return lerBlocosAssinatura(p.doc, p.url);
+  return lerListaDeBlocos(p.doc, p.url);
 };
 
-describe('lerBlocosAssinatura (SEI 5.0.4 real)', () => {
+describe('lerListaDeBlocos (SEI 5.0.4 real)', () => {
   it('lê as três páginas capturadas: posição, total e linhas', () => {
     const [a, b, c] = [ler(), ler('_p1'), ler('_p6')];
     expect([a.pagina, a.ultimaPagina, a.linhas.length, a.total]).toEqual([0, 6, 50, 311]);
@@ -57,26 +58,26 @@ describe('lerBlocosAssinatura (SEI 5.0.4 real)', () => {
 
   it('formulário da lista sem a tabela: nenhum bloco', () => {
     const doc = documentoDeHtml('<form id="frmBlocoLista"><input id="hdnInfraPaginaAtual" value="0"></form>');
-    expect(lerBlocosAssinatura(doc, 'https://sei.exemplo.gov.br/sei/controlador.php')).toMatchObject({ linhas: [], total: 0 });
+    expect(lerListaDeBlocos(doc, 'https://sei.exemplo.gov.br/sei/controlador.php')).toMatchObject({ linhas: [], total: 0 });
   });
 
   it('outra tela: erro de versão, sem inventar', () => {
-    expect(() => lerBlocosAssinatura(documentoDeHtml('<p>outra</p>'), 'https://sei.exemplo.gov.br/sei/')).toThrow(/formato esperado/);
+    expect(() => lerListaDeBlocos(documentoDeHtml('<p>outra</p>'), 'https://sei.exemplo.gov.br/sei/')).toThrow(/formato esperado/);
     const p = tela();
     const semNumero = documentoDeHtml(p.html.replace(/>N[úu]mero</g, '>Nº<').replace(/>N&uacute;mero</g, '>Nº<'));
-    expect(() => lerBlocosAssinatura(semNumero, p.url)).toThrow(/Número e Estado/);
+    expect(() => lerListaDeBlocos(semNumero, p.url)).toThrow(/Número e Estado/);
   });
 
   it('link de outra origem é descartado', () => {
     const p = tela();
     const doc = documentoDeHtml(p.html.replace(/href="controlador\.php\?acao=rel_bloco_protocolo_listar/, 'href="https://outro.exemplo/controlador.php?acao=rel_bloco_protocolo_listar'));
-    const linhas = lerBlocosAssinatura(doc, p.url).linhas;
+    const linhas = lerListaDeBlocos(doc, p.url).linhas;
     expect(linhas.filter((l) => !l.link)).toHaveLength(1);
   });
 });
 
 describe('filtrarBlocos', () => {
-  const b = (numero: string, estado: string, descricao: string, extra: Partial<BlocoAssinatura> = {}): BlocoAssinatura => ({
+  const b = (numero: string, estado: string, descricao: string, extra: Partial<Bloco> = {}): Bloco => ({
     id: numero, numero, estado, descricao, geradora: { sigla: 'SEAD', nome: 'Secretaria de Administração' }, disponibilizado: [], grupo: '', atribuido: '', ...extra,
   });
   const lista = [b('10', 'Gerado', 'Ofícios de março'), b('11', 'Recebido', 'Portarias', { disponibilizado: [{ sigla: 'GAB', nome: 'Gabinete' }] }), b('12', 'Retornado', 'Contratação')];
@@ -123,7 +124,7 @@ describe('fonte do SEI real contra o SEI falso (HTTP de verdade)', () => {
       const antes = (await registro(raiz)).paginacoesBlocos.length;
       const caixa = paginaDaFixture('sei-nucleo/tests/fixtures/sei41/caixa.html');
       const parciais: number[] = [];
-      const lista = await criarFonteSei({ doc: caixa.doc, url: `${raiz}/sei/controlador.php?acao=procedimento_controlar` }).blocosAssinatura(undefined, (l) => parciais.push(l.lidos));
+      const lista = await criarFonteSei({ doc: caixa.doc, url: `${raiz}/sei/controlador.php?acao=procedimento_controlar` }).blocos('assinatura', undefined, (l) => parciais.push(l.lidos));
       const r = await registro(raiz);
       const paginas = r.paginacoesBlocos.slice(antes).map((p) => p.pagina);
       const outras = Array.from({ length: 7 }, (_, i) => i).filter((n) => n !== lembrada);
@@ -158,7 +159,7 @@ describe('fonte do SEI real contra o SEI falso (HTTP de verdade)', () => {
     try {
       await fetch(`${raiz}/__sei-falso/blocos?falhar=4`, { method: 'POST' });
       const caixa = paginaDaFixture('sei-nucleo/tests/fixtures/sei41/caixa.html');
-      const lista = await criarFonteSei({ doc: caixa.doc, url: `${raiz}/sei/controlador.php?acao=procedimento_controlar` }).blocosAssinatura();
+      const lista = await criarFonteSei({ doc: caixa.doc, url: `${raiz}/sei/controlador.php?acao=procedimento_controlar` }).blocos('assinatura');
       const r = await registro(raiz);
       expect(lista.motivo).toBe('falha');
       expect(lista.lidos).toBeLessThan(311);
@@ -174,17 +175,17 @@ describe('fonte do SEI real contra o SEI falso (HTTP de verdade)', () => {
     try {
       const caixa = paginaDaFixture('sei-nucleo/tests/fixtures/sei41/caixa.html');
       const fonte = criarFonteSei({ doc: caixa.doc, url: `${raiz}/sei/controlador.php?acao=procedimento_controlar` });
-      const lista = await fonte.blocosAssinatura();
+      const lista = await fonte.blocos('assinatura');
       const bloco = lista.blocos[0]!;
-      const r = await fonte.documentosDoBloco(bloco);
-      expect(r.documentos).toHaveLength(5);
-      expect(r.documentos[0]!.processo.link).toMatch(new RegExp(`^${raiz}/sei/controlador\\.php\\?acao=procedimento_trabalhar&`));
+      const r = await fonte.itensDoBloco('assinatura', bloco);
+      expect(r.itens).toHaveLength(5);
+      expect(r.itens[0]!.processo.link).toMatch(new RegExp(`^${raiz}/sei/controlador\\.php\\?acao=procedimento_trabalhar&`));
       expect((await registro(raiz)).escritas).toEqual([]);
       // Link que não é o do bloco (ou de outra origem): recusa sem requisição.
-      await expect(fonte.documentosDoBloco({ ...bloco, link: `${raiz}/sei/controlador.php?acao=bloco_excluir&id_bloco=1` })).rejects.toMatchObject({ codigo: 'SEI_ACAO_INDISPONIVEL' });
-      await expect(fonte.documentosDoBloco({ ...bloco, link: 'https://outro.exemplo/sei/controlador.php?acao=rel_bloco_protocolo_listar' })).rejects.toMatchObject({ codigo: 'SEI_ACAO_INDISPONIVEL' });
+      await expect(fonte.itensDoBloco('assinatura', { ...bloco, link: `${raiz}/sei/controlador.php?acao=bloco_excluir&id_bloco=1` })).rejects.toMatchObject({ codigo: 'SEI_ACAO_INDISPONIVEL' });
+      await expect(fonte.itensDoBloco('assinatura', { ...bloco, link: 'https://outro.exemplo/sei/controlador.php?acao=rel_bloco_protocolo_listar' })).rejects.toMatchObject({ codigo: 'SEI_ACAO_INDISPONIVEL' });
       const { link: _, ...semLink } = bloco;
-      await expect(fonte.documentosDoBloco(semLink)).rejects.toMatchObject({ codigo: 'SEI_ACAO_INDISPONIVEL' });
+      await expect(fonte.itensDoBloco('assinatura', semLink)).rejects.toMatchObject({ codigo: 'SEI_ACAO_INDISPONIVEL' });
     } finally {
       servidor.close();
     }
@@ -192,51 +193,126 @@ describe('fonte do SEI real contra o SEI falso (HTTP de verdade)', () => {
 
   it('sem o link no menu: rejeita sem requisição', async () => {
     const vazia = { doc: documentoDeHtml('<div id="infraMenu"></div>'), url: 'https://sei.exemplo.gov.br/sei/controlador.php?acao=procedimento_controlar' };
-    await expect(criarFonteSei(vazia).blocosAssinatura()).rejects.toMatchObject({ codigo: 'SEI_ACAO_INDISPONIVEL' });
+    await expect(criarFonteSei(vazia).blocos('assinatura')).rejects.toMatchObject({ codigo: 'SEI_ACAO_INDISPONIVEL' });
   });
 });
 
-describe('lerDocumentosDoBloco (SEI 5.0.4 real)', () => {
+describe('lerItensDoBloco, bloco de assinatura (SEI 5.0.4 real)', () => {
   const telaBloco = () => paginaDaFixture('sei-nucleo/tests/fixtures/sei5/rel_bloco_assinatura_protocolo_listar.html');
 
   it('lê os 5 documentos: sequência, número, tipo, processo com o link do SEI, assinaturas e anotações', () => {
     const p = telaBloco();
-    const r = lerDocumentosDoBloco(p.doc, p.url);
+    const r = lerItensDoBloco(p.doc, p.url, 'assinatura');
     expect(r.total).toBe(5);
     expect(r.incompleto).toBeUndefined();
-    expect(r.documentos.map((d) => [d.seq, d.numero, d.idDocumento, d.tipo, d.assinaturas.length])).toEqual([
+    expect(r.itens.map((d) => [d.seq, d.documento!.numero, d.documento!.id, d.tipo, d.documento!.assinaturas.length])).toEqual([
       ['1', '49081154', '54413216', 'Tipo 01', 4],
       ['2', '49081194', '54413259', 'Tipo 02', 2],
       ['3', '49081253', '54413320', 'Tipo 03', 2],
       ['4', '49113727', expect.any(String), 'Tipo 03', 2],
       ['5', '49216540', expect.any(String), 'Tipo 04', 5],
     ]);
-    const [d] = r.documentos;
-    expect(d!.assinaturas).toEqual(['Assinaturas 01', 'Assinaturas 02', 'Assinaturas 03', 'Assinaturas 04']);
+    const [d] = r.itens;
+    expect(d!.documento!.assinaturas).toEqual(['Assinaturas 01', 'Assinaturas 02', 'Assinaturas 03', 'Assinaturas 04']);
     expect(d!.anotacoes).toEqual(['Anotações 01', 'Anotações 02', 'Anotações 03']);
     expect(d!.processo).toMatchObject({ id: '3290531', protocolo: '00000.000001/0000-00' });
     expect(d!.processo.link).toMatch(/^https:\/\/sei\.exemplo\.gov\.br\/sei\/controlador\.php\?acao=procedimento_trabalhar&.*id_documento=54413216/);
   });
 
-  it('bloco interno (sem a coluna Documento) e outra tela: erro de versão', () => {
+  it('bloco interno lido como de assinatura (sem a coluna Documento) e outra tela: erro de versão', () => {
     const interno = paginaDaFixture('sei-nucleo/tests/fixtures/sei5/rel_bloco_protocolo_listar.html');
-    expect(() => lerDocumentosDoBloco(interno.doc, interno.url)).toThrow(/Processo e Documento/);
-    expect(() => lerDocumentosDoBloco(documentoDeHtml('<p>outra</p>'), 'https://sei.exemplo.gov.br/sei/')).toThrow(/formato esperado/);
+    expect(() => lerItensDoBloco(interno.doc, interno.url, 'assinatura')).toThrow(/Processo e Documento/);
+    expect(() => lerItensDoBloco(documentoDeHtml('<p>outra</p>'), 'https://sei.exemplo.gov.br/sei/', 'assinatura')).toThrow(/formato esperado/);
   });
 
   it('bloco vazio: o formulário sem a tabela', () => {
-    expect(lerDocumentosDoBloco(documentoDeHtml('<form id="frmRelBlocoProtocoloLista"></form>'), 'https://sei.exemplo.gov.br/sei/')).toEqual({ documentos: [], total: 0 });
+    for (const tipo of ['assinatura', 'reuniao', 'interno'] as const)
+      expect(lerItensDoBloco(documentoDeHtml('<form id="frmRelBlocoProtocoloLista"></form>'), 'https://sei.exemplo.gov.br/sei/', tipo)).toEqual({ itens: [], total: 0 });
   });
 
   it('processo com link de outra origem: o documento fica de fora (sem como abrir)', () => {
     const p = telaBloco();
     const doc = documentoDeHtml(p.html.replace('href="controlador.php?acao=procedimento_trabalhar', 'href="https://outro.exemplo/controlador.php?acao=procedimento_trabalhar'));
-    expect(lerDocumentosDoBloco(doc, p.url).documentos).toHaveLength(4);
+    expect(lerItensDoBloco(doc, p.url, 'assinatura').itens).toHaveLength(4);
   });
 
   it('tela com páginas: diz que ficou incompleta (só a primeira é lida)', () => {
     const p = telaBloco();
     const doc = documentoDeHtml(p.html.replace('</form>', '<select id="selInfraPaginacaoSuperior"><option value="0">1</option><option value="1">2</option></select></form>'));
-    expect(lerDocumentosDoBloco(doc, p.url).incompleto).toBe(true);
+    expect(lerItensDoBloco(doc, p.url, 'assinatura').incompleto).toBe(true);
+  });
+});
+
+describe('blocos de reunião e internos (SEI 5.0.4 real)', () => {
+  const f = (nome: string) => paginaDaFixture(`sei-nucleo/tests/fixtures/sei5/${nome}.html`);
+
+  it('reunião: a mesma lista dos de assinatura, 26 blocos numa página, com o link do bloco', () => {
+    const p = f('bloco_reuniao_listar');
+    const r = lerListaDeBlocos(p.doc, p.url);
+    expect([r.pagina, r.ultimaPagina, r.total, r.linhas.length]).toEqual([0, 0, 26, 26]);
+    const estados = new Map<string, number>();
+    for (const l of r.linhas) estados.set(l.estado, (estados.get(l.estado) ?? 0) + 1);
+    expect(Object.fromEntries(estados)).toEqual({ Disponibilizado: 7, Recebido: 16, Gerado: 2, Retornado: 1 });
+    expect(r.linhas[0]).toMatchObject({ id: '1045879', numero: '1045879', estado: 'Disponibilizado' });
+    for (const l of r.linhas) {
+      expect(l.link).toMatch(/^https:\/\/sei\.exemplo\.gov\.br\/sei\/controlador\.php\?acao=rel_bloco_protocolo_listar&acao_origem=bloco_reuniao_listar&/);
+      expect(l.link).toContain(`id_bloco=${l.id}`);
+    }
+  });
+
+  it('internos: a lista vazia do SEI ("Nenhum registro encontrado.") é lida como nenhum bloco', () => {
+    const p = f('bloco_interno_listar');
+    expect(lerListaDeBlocos(p.doc, p.url)).toMatchObject({ linhas: [], total: 0 });
+  });
+
+  it('itens do bloco de reunião: os processos, sem documento', () => {
+    const p = f('rel_bloco_reuniao_protocolo_listar');
+    const r = lerItensDoBloco(p.doc, p.url, 'reuniao');
+    expect(r).toMatchObject({ total: 1, itens: [{ seq: '1', processo: { id: '66884012', protocolo: '00000-00000002/0000-00' }, tipo: 'Tipo 01', anotacoes: [] }] });
+    expect(r.itens[0]!.documento).toBeUndefined();
+    expect(r.itens[0]!.processo.link).toMatch(/acao=procedimento_trabalhar&.*id_procedimento=66884012/);
+    // A tela de reunião não tem a coluna Documento: lida como de assinatura, erro de versão.
+    expect(() => lerItensDoBloco(p.doc, p.url, 'assinatura')).toThrow(/Processo e Documento/);
+  });
+
+  it('itens do bloco interno: os 4 processos', () => {
+    const p = f('rel_bloco_protocolo_listar');
+    const r = lerItensDoBloco(p.doc, p.url, 'interno');
+    expect(r.total).toBe(4);
+    expect(r.itens.map((i) => [i.seq, i.processo.id, i.documento])).toEqual([
+      ['1', '700003', undefined],
+      ['2', '700004', undefined],
+      ['3', '700005', undefined],
+      ['4', '700001', undefined],
+    ]);
+  });
+
+  it('tela de bloco sem a coluna Processo: erro de versão', () => {
+    const p = f('rel_bloco_protocolo_listar');
+    const doc = documentoDeHtml(p.html.replace(/>Processo</g, '>Proc.<'));
+    expect(() => lerItensDoBloco(doc, p.url, 'interno')).toThrow(/coluna Processo/);
+  });
+
+  it('contra o SEI falso: reunião lida pelo link do menu e o bloco pelo link da lista; internos vazios; nada é gravado', async () => {
+    const caminho = new URL('../../scripts/servidor-sei-falso.mjs', import.meta.url).href;
+    const { criarServidorSeiFalso } = (await import(caminho)) as { criarServidorSeiFalso: () => import('node:http').Server };
+    const servidor = criarServidorSeiFalso();
+    await new Promise<void>((r) => servidor.listen(0, '127.0.0.1', r));
+    const raiz = `http://127.0.0.1:${(servidor.address() as AddressInfo).port}`;
+    try {
+      const caixa = paginaDaFixture('sei-nucleo/tests/fixtures/sei41/caixa.html');
+      const fonte = criarFonteSei({ doc: caixa.doc, url: `${raiz}/sei/controlador.php?acao=procedimento_controlar` });
+      const reuniao = await fonte.blocos('reuniao');
+      expect(reuniao).toMatchObject({ total: 26, lidos: 26 });
+      const itens = await fonte.itensDoBloco('reuniao', reuniao.blocos[0]!);
+      expect(itens.itens.map((i) => i.processo.id)).toEqual(['66884012']);
+      expect(await fonte.blocos('interno')).toMatchObject({ blocos: [], total: 0 });
+      // Um link de bloco de reunião lido como de assinatura: a tela não tem a coluna Documento.
+      await expect(fonte.itensDoBloco('assinatura', reuniao.blocos[0]!)).rejects.toThrow(/Processo e Documento/);
+      const r = (await (await fetch(`${raiz}/__sei-falso/escritas`)).json()) as { escritas: unknown[] };
+      expect(r.escritas).toEqual([]);
+    } finally {
+      servidor.close();
+    }
   });
 });

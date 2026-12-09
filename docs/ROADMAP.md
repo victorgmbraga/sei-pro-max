@@ -71,6 +71,10 @@ Testada na demonstração e no SEI falso; falta conferir num SEI real (ver [COMP
   `documento_selecionar` do PDF
 - [x] Blocos de assinatura dentro do workspace: a lista (todas as páginas, só leitura), da captura do SEI 5.0.4
 - [x] Documentos do bloco dentro do workspace (só leitura), da captura do SEI 5.0.4
+- [x] Blocos de reunião e internos dentro do workspace, com os processos do bloco (só leitura). Internos: só a
+  lista vazia é real
+- [ ] Retorno programado, reabertura programada, processos sobrestados e controle de prazos: as capturas vieram
+  vazias; falta captura com dados
 
 ## Fase 3 — escrita e telas secundárias
 

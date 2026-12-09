@@ -171,8 +171,9 @@ A interface só conhece o contrato `FonteDados` (`src/adaptadores/fonte.ts`). H�
 - **Listas paginadas do SEI** (`adaptadores/sei/paginas.ts`): `lerPaginas` lê as demais páginas de uma lista infra
   (duas por vez, até `MAX_PAGINAS`, página que volta com outro número conta como falha) e devolve o SEI à página que
   ele lembrava; `paginacaoDe` e `totalDaLegenda` leem a posição e o total. Usada pelo acompanhamento
-  (`acompanhamento.ts`) e pelos blocos de assinatura (`blocos.ts`, visão `tipo: 'blocos'`, `ui/workspace/Blocos.tsx`,
-  estado `blocos` e `carregarBlocos` no workspace).
+  (`acompanhamento.ts`) e pelos blocos (`blocos.ts`, um leitor para os três tipos, `TipoBloco`: assinatura, reunião e
+  interno; visões `tipo: 'blocos'` com `bloco`, `ui/workspace/Blocos.tsx` com `tipo`, estado `blocos[tipo]` e
+  `itensBloco['tipo:id']`, `carregarBlocos(tipo)` e `carregarItensDoBloco` no workspace).
 - **Auditoria de acessibilidade** (`tests/e2e/acessibilidade.spec.ts`): `@axe-core/playwright` no host do Shadow DOM,
   telas abertas pelo `__seiProMax.ws` da demonstração; a regra `target-size` fica de fora só com o menu de ações
   aberto (o axe conta os alvos cobertos pelo menu).

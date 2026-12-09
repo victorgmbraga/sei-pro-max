@@ -33,6 +33,12 @@ Mudanças deste fork. O histórico do SEI Pro original está nas releases do ups
   "Assinar no SEI" abrem o bloco no SEI, onde ficam assinar, disponibilizar e concluir. A tela do bloco foi lida de
   uma captura real anonimizada do SEI 5.0.4. Lido de três telas reais anonimizadas do SEI 5.0.4 (páginas 1, 2 e 7 de 7). A paginação das listas do SEI
   (`adaptadores/sei/paginas.ts`) passou a ser comum ao acompanhamento e aos blocos.
+- **Blocos de reunião e blocos internos dentro do SEI Pro Max**, cada um na sua visão, do mesmo jeito que os de
+  assinatura (todas as páginas, filtro por estado e por texto, total na navegação, só leitura). A seta mostra os
+  processos do bloco; o processo abre no painel. Reunião lido de duas telas reais anonimizadas do SEI 5.0.4 (a lista
+  e um bloco); dos internos, só a lista vazia é real (a lista com blocos é a mesma tela dos outros dois tipos).
+  Retorno programado, reabertura programada, processos sobrestados e controle de prazos continuam abrindo a tela do
+  SEI: as capturas vieram vazias.
 - Script de captura (`anonimizar-tela.js`): mantém os rótulos do menu do SEI (antes "Blocos" e "Grupos" viravam
   "Texto NN") e a dica fixa "Assinatura" do ícone de cada assinatura.
 - Script de captura: **várias telas de uma vez** (`TELAS`, as ações dos itens do menu). Lê cada tela pelo link do

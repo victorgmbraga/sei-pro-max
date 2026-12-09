@@ -10,7 +10,7 @@
  * original.
  */
 import type { AcaoProcesso, ListaOpcoesAcao, OpcaoAcao, ResultadoAcao } from '../dominio/acoes';
-import type { BlocoAssinatura, DocumentosDoBloco, ListaBlocos } from '../dominio/blocos';
+import type { Bloco, ItensDoBloco, ListaBlocos, TipoBloco } from '../dominio/blocos';
 import type { AndamentoProcesso, ConteudoDocumento, DadosProcesso, DetalheProcesso, DocumentoProcesso } from '../dominio/detalhe';
 import type { ItemExterno, ListaExterna, OrigemExterna } from '../dominio/externos';
 import type { Processo } from '../dominio/processos';
@@ -58,7 +58,10 @@ export interface SondasPagina {
 }
 
 /** Itens do menu do SEI que o SEI Pro Max sabe abrir na interface original (links assinados do próprio menu). */
-export type DestinoNativo = 'controle' | 'pesquisa' | 'blocosAssinatura' | 'acompanhamento' | 'trocarUnidade';
+export type DestinoNativo = 'controle' | 'pesquisa' | 'blocosAssinatura' | 'blocosReuniao' | 'blocosInternos' | 'acompanhamento' | 'trocarUnidade';
+
+/** Item do menu do SEI de cada tipo de bloco. */
+export const DESTINO_DO_BLOCO: Readonly<Record<TipoBloco, DestinoNativo>> = { assinatura: 'blocosAssinatura', reuniao: 'blocosReuniao', interno: 'blocosInternos' };
 
 export interface FonteDados {
   contexto(): ContextoSessao;
@@ -104,17 +107,18 @@ export interface FonteDados {
    */
   acompanhamentos(sinal?: AbortSignal, aoParcial?: (l: ListaExterna) => void): Promise<ListaExterna>;
   /**
-   * Blocos de assinatura da unidade, só leitura. No SEI real: um GET no link "Blocos de Assinatura" do menu, depois as
-   * demais páginas pelo POST do formulário dela, como no acompanhamento (com o filtro de estado que a tela do SEI
-   * guarda), e por fim o POST da página em que o SEI estava. Nenhuma linha marcada, nenhuma ação. Sem o link no menu:
-   * rejeita com `SEI_ACAO_INDISPONIVEL`.
+   * Blocos da unidade (de assinatura, de reunião ou internos), só leitura. No SEI real: um GET no link do menu
+   * (Blocos → Assinatura, Reunião ou Internos), depois as demais páginas pelo POST do formulário dela, como no
+   * acompanhamento (com o filtro de estado que a tela do SEI guarda), e por fim o POST da página em que o SEI estava.
+   * Nenhuma linha marcada, nenhuma ação. Sem o link no menu: rejeita com `SEI_ACAO_INDISPONIVEL`.
    */
-  blocosAssinatura(sinal?: AbortSignal, aoParcial?: (l: ListaBlocos) => void): Promise<ListaBlocos>;
+  blocos(tipo: TipoBloco, sinal?: AbortSignal, aoParcial?: (l: ListaBlocos) => void): Promise<ListaBlocos>;
   /**
-   * Documentos de um bloco de assinatura, só leitura. No SEI real: um GET do link do número do bloco que a lista
-   * entregou (o mesmo do clique na tela do SEI); só por ação explícita do usuário. Sem o link: `SEI_ACAO_INDISPONIVEL`.
+   * Itens de um bloco (documentos no de assinatura, processos nos outros), só leitura. No SEI real: um GET do link do
+   * número do bloco que a lista entregou (o mesmo do clique na tela do SEI); só por ação explícita do usuário. Sem o
+   * link: `SEI_ACAO_INDISPONIVEL`.
    */
-  documentosDoBloco(bloco: BlocoAssinatura, sinal?: AbortSignal): Promise<DocumentosDoBloco>;
+  itensDoBloco(tipo: TipoBloco, bloco: Bloco, sinal?: AbortSignal): Promise<ItensDoBloco>;
   // Fase 2 · B
   /**
    * Favorita (`favoritar: true`) ou desfavorita o processo no módulo Favoritos do SEI Pro, com o código do próprio

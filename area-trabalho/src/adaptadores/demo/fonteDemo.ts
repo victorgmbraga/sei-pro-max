@@ -6,8 +6,8 @@ import { ErroSei } from '../../../../sei-nucleo/src/sessao/erros';
 import type { ItemExterno, ListaExterna, OrigemExterna } from '../../dominio/externos';
 import { processoExterno } from '../../dominio/externos';
 import type { Processo } from '../../dominio/processos';
-import type { DocumentosDoBloco, ListaBlocos } from '../../dominio/blocos';
-import { blocosDemo, documentosDemo } from './blocosDemo';
+import type { ItensDoBloco, ListaBlocos } from '../../dominio/blocos';
+import { blocosDemo, itensDemo } from './blocosDemo';
 import type { FonteDados } from '../fonte';
 import { extrairTrecho, temTrecho } from '../../dominio/trecho'; // Fase 2 · C
 import { OPCOES_DEMO, planejarAcaoDemo } from './acoesDemo';
@@ -152,7 +152,7 @@ export function criarFonteDemo(o: OpcoesDemo = {}): FonteDados & { base: BaseDem
 
     linkProcesso: () => undefined,
     linkNativo: () => undefined,
-    sondas: () => ({ estruturas: {}, contagens: {}, linksMenu: { controle: false, pesquisa: false, blocosAssinatura: false, acompanhamento: false } }),
+    sondas: () => ({ estruturas: {}, contagens: {}, linksMenu: { controle: false, pesquisa: false, blocosAssinatura: false, blocosReuniao: false, blocosInternos: false, acompanhamento: false } }),
 
     // Acompanhamento especial da demonstração: os processos da caixa marcados nele (e o que as ações mudaram).
     async acompanhamentos(sinal): Promise<ListaExterna> {
@@ -169,15 +169,15 @@ export function criarFonteDemo(o: OpcoesDemo = {}): FonteDados & { base: BaseDem
     },
 
     // Blocos de assinatura FICTÍCIOS (a demonstração não assina: o botão do bloco não aparece sem link).
-    async blocosAssinatura(sinal): Promise<ListaBlocos> {
+    async blocos(tipo, sinal): Promise<ListaBlocos> {
       await esperar(150 * lat, sinal);
-      const blocos = blocosDemo();
+      const blocos = blocosDemo(tipo);
       return { blocos, total: blocos.length, lidos: blocos.length };
     },
 
-    async documentosDoBloco(bloco, sinal): Promise<DocumentosDoBloco> {
+    async itensDoBloco(tipo, bloco, sinal): Promise<ItensDoBloco> {
       await esperar(120 * lat, sinal);
-      return documentosDemo(bloco, base.processos);
+      return itensDemo(tipo, bloco, base.processos);
     },
 
     async externos(qual: Exclude<OrigemExterna, 'monitorados'>): Promise<ItemExterno[]> {

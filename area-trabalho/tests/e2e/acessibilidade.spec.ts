@@ -142,6 +142,8 @@ for (const tema of ['claro', 'escuro'] as const) {
       ['favoritos', 'Favoritos'],
       ['historico', 'Histórico'],
       ['blocos', 'Blocos de assinatura'],
+      ['blocosReuniao', 'Blocos de reunião'],
+      ['blocosInternos', 'Blocos internos'],
       ['pesquisa', 'Pesquisa'],
       ['configuracoes', 'Configurações'],
     ] as const) {
@@ -161,6 +163,10 @@ for (const tema of ['claro', 'escuro'] as const) {
     await ws.locator('.sm-blocos tbody tr').first().getByRole('button', { name: /^Documentos do bloco/ }).click();
     await expect(ws.getByRole('table', { name: /^Documentos do bloco/ })).toBeVisible();
     await a('blocos: documentos do bloco');
+    await chamar(p, 'definirVisao', 'blocosReuniao');
+    await ws.locator('.sm-blocos tbody tr').first().getByRole('button', { name: /^Processos do bloco/ }).click();
+    await expect(ws.getByRole('table', { name: /^Processos do bloco/ })).toBeVisible();
+    await a('blocos de reunião: processos do bloco');
 
     // Uma tela do SEI pelo link do menu: na demonstração, sem o link, sai o aviso de erro.
     await chamar(p, 'abrirTelaDoSei', 'blocosAssinatura', 'Blocos de Assinatura');

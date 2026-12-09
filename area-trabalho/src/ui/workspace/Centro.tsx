@@ -300,7 +300,7 @@ export function Centro() {
   if (def.tipo === 'painel') corpo = <Dashboard />;
   else if (def.tipo === 'configuracoes') corpo = <Configuracoes />;
   else if (def.tipo === 'pesquisa') corpo = <Pesquisa />;
-  else if (def.tipo === 'blocos') corpo = <Blocos />;
+  else if (def.tipo === 'blocos' && def.bloco) corpo = <Blocos key={def.bloco} tipo={def.bloco} />;
   else
     corpo = (
       <>

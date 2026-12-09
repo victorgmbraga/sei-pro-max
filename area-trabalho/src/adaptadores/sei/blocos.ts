@@ -11,7 +11,7 @@
  */
 import { normalizarTexto } from '../../../../sei-comum/src/texto';
 import { ErroSei } from '../../../../sei-nucleo/src/sessao/erros';
-import type { BlocoAssinatura, ListaBlocos, UnidadeDoBloco } from '../../dominio/blocos';
+import type { BlocoAssinatura, DocumentoDoBloco, DocumentosDoBloco, ListaBlocos, UnidadeDoBloco } from '../../dominio/blocos';
 import { linkMesmaOrigem } from '../../seguranca/urls';
 import { lerPaginas, paginacaoDe, totalDaLegenda, type LeituraDePaginas, type PaginaLida } from './paginas';
 
@@ -88,4 +88,70 @@ export async function lerTodosOsBlocos(o: PaginasDosBlocos): Promise<ListaBlocos
   const { linhas, motivo } = await lerPaginas({ ...resto, ...(aoParcial ? { aoParcial: (l: BlocoAssinatura[]) => aoParcial(listaDeBlocos(l, total)) } : {}) });
   const lista = listaDeBlocos(linhas, total);
   return motivo ? { ...lista, motivo } : lista;
+}
+
+/**
+ * Leitor da tela de um bloco de assinatura (`rel_bloco_protocolo_listar`, o link do número na lista), conferido com a
+ * captura anonimizada do SEI 5.0.4 (`sei5/rel_bloco_assinatura_protocolo_listar.html`: 5 documentos de um processo,
+ * de 2 a 5 assinaturas cada). Tabela `#tblProtocolosBlocos`, colunas pelo cabeçalho (Seq., Processo, Documento, Tipo,
+ * Assinaturas, Anotações, Ações). Cada assinatura é um `.divRotuloItemCelula`; as anotações vêm separadas por `<br>`.
+ * O processo é o link `procedimento_trabalhar` que o SEI entregou (com `id_procedimento` e `id_documento`). A captura não
+ * tem páginas: se a tela tiver, só a primeira é lida e o resultado diz que ficou incompleto.
+ */
+const COLUNAS_DOCUMENTOS = { seq: 'seq.', processo: 'processo', documento: 'documento', tipo: 'tipo', assinaturas: 'assinaturas', anotacoes: 'anotacoes' } as const;
+
+export function lerDocumentosDoBloco(doc: Document, urlTela: string): DocumentosDoBloco {
+  const tabela = doc.querySelector('#tblProtocolosBlocos');
+  if (!tabela) {
+    if (doc.querySelector('#frmRelBlocoProtocoloLista')) return { documentos: [], total: 0 };
+    throw new ErroSei('SEI_VERSAO_NAO_SUPORTADA', 'A tela do bloco de assinatura não veio no formato esperado.');
+  }
+  const linhasTabela = [...tabela.querySelectorAll('tr')];
+  const indice: Partial<Record<keyof typeof COLUNAS_DOCUMENTOS, number>> = {};
+  [...(linhasTabela.find((tr) => tr.querySelector('th'))?.children ?? [])].forEach((th, i) => {
+    const nome = normalizarTexto(texto(th));
+    for (const [chave, rotulo] of Object.entries(COLUNAS_DOCUMENTOS) as Array<[keyof typeof COLUNAS_DOCUMENTOS, string]>) if (nome === rotulo) indice[chave] = i;
+  });
+  // Bloco interno (sem a coluna Documento) ou outra tela: não é o que este leitor conhece.
+  if (indice.processo === undefined || indice.documento === undefined) {
+    throw new ErroSei('SEI_VERSAO_NAO_SUPORTADA', 'A tela do bloco não trouxe as colunas Processo e Documento.');
+  }
+  const documentos: DocumentoDoBloco[] = [];
+  for (const tr of linhasTabela) {
+    const celulas = [...tr.children].filter((c) => c.tagName === 'TD');
+    if (!celulas.length) continue;
+    const celula = (k: keyof typeof COLUNAS_DOCUMENTOS) => (indice[k] === undefined ? undefined : celulas[indice[k]]);
+    const numero = texto(celula('documento'));
+    const cProcesso = celula('processo');
+    const ancora = cProcesso?.querySelector('a[href*="acao=procedimento_trabalhar"]');
+    const link = linkMesmaOrigem(ancora?.getAttribute('href'), urlTela);
+    const params = link ? new URL(link).searchParams : undefined;
+    const idProcesso = params?.get('id_procedimento') ?? '';
+    const idDocumento = params?.get('id_documento') || (tr.querySelector('input[type="checkbox"]')?.getAttribute('value') ?? '').split('-')[0] || '';
+    if (!numero || !idProcesso) continue;
+    const cAssinaturas = celula('assinaturas');
+    const itens = [...(cAssinaturas?.querySelectorAll('.divRotuloItemCelula') ?? [])].map(texto).filter(Boolean);
+    documentos.push({
+      seq: texto(celula('seq')),
+      idDocumento,
+      numero,
+      tipo: texto(celula('tipo')),
+      processo: { id: idProcesso, protocolo: texto(cProcesso), ...(link ? { link } : {}) },
+      assinaturas: itens.length || !cAssinaturas ? itens : texto(cAssinaturas) ? [texto(cAssinaturas)] : [],
+      anotacoes: linhasDe(celula('anotacoes')),
+    });
+  }
+  const { ultimaPagina } = paginacaoDe(doc);
+  return { documentos, total: totalDaLegenda(tabela, documentos.length), ...(ultimaPagina > 0 ? { incompleto: true } : {}) };
+}
+
+/** Texto da célula em linhas, como o `<br>` do SEI as separa (linhas vazias saem). */
+function linhasDe(el: Element | undefined): string[] {
+  if (!el) return [];
+  const partes: string[] = [''];
+  for (const n of el.childNodes) {
+    if (n.nodeName === 'BR') partes.push('');
+    else partes[partes.length - 1] += n.textContent ?? '';
+  }
+  return partes.map((p) => p.replace(/\s+/g, ' ').trim()).filter(Boolean);
 }

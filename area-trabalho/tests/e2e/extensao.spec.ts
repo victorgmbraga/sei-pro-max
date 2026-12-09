@@ -184,10 +184,29 @@ test('Blocos de assinatura: lista todas as páginas da tela do SEI, filtra, e o 
   await ws.locator('#sm-blocos-busca').fill('815551');
   await expect(linhas).toHaveCount(1);
 
+  // A seta lê os documentos do bloco (um GET do link do número, só agora) e os mostra na linha.
+  const docsLidos: string[] = [];
+  p.on('request', (q) => {
+    if (q.url().includes('acao=rel_bloco_protocolo_listar') && !q.isNavigationRequest()) docsLidos.push(`${q.method()} ${q.url()}`);
+  });
+  expect(docsLidos).toEqual([]);
+  await linhas.first().getByRole('button', { name: 'Documentos do bloco 815551' }).click();
+  const docs = ws.getByRole('table', { name: 'Documentos do bloco 815551' });
+  await expect(docs.getByRole('row')).toHaveCount(6); // cabeçalho + 5 documentos (captura real)
+  await expect(docs.getByRole('row').nth(1)).toContainText('49081154');
+  await expect(docs.getByRole('row').nth(1)).toContainText('Assinaturas 04');
+  expect(docsLidos).toHaveLength(1);
+  expect(docsLidos[0]).toMatch(/^GET .*id_bloco=815551&.*infra_hash=0{64}/);
+  // O processo do documento abre no painel (sem sair da área de trabalho).
+  await docs.getByRole('row').nth(1).getByRole('button', { name: '00000.000001/0000-00' }).click();
+  await expect(ws.getByRole('complementary', { name: 'Processo 00000.000001/0000-00' })).toBeVisible();
+  await expect(ws).toBeVisible();
+  expect((await registro()).escritas).toEqual([]);
+
   // O número abre a relação de documentos do bloco no SEI, pelo link que a tela do SEI entregou.
   const [ida] = await Promise.all([
     p.waitForRequest((q) => q.isNavigationRequest() && q.url().includes('acao=rel_bloco_protocolo_listar')),
-    linhas.first().getByRole('button', { name: '815551' }).click(),
+    ws.locator('.sm-blocos tbody tr').first().getByRole('button', { name: '815551', exact: true }).click(),
   ]);
   const u = new URL(ida.url());
   expect(u.searchParams.get('id_bloco')).toBe('815551');

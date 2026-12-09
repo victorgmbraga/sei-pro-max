@@ -353,10 +353,17 @@
 .sm-blocos td.descricao { min-width: 220px; overflow-wrap: anywhere; }
 .sm-blocos .unidades { display: inline-flex; flex-wrap: wrap; gap: var(--sm-e-2) var(--sm-e-3); }
 .sm-blocos .fraco { color: var(--sm-texto-fraco); }
+.sm-blocos td.expandir { width: 1%; padding-right: 0; }
+.sm-blocos tr.aberto > * { border-bottom-color: transparent; }
+.sm-blocos tr.documentos > td { padding: 0 var(--sm-e-4) var(--sm-e-5) calc(var(--sm-e-4) + 28px); background: var(--sm-superficie-2); }
+.sm-bloco-documentos { padding-top: var(--sm-e-4); }
+.sm-bloco-documentos .topo { display: flex; align-items: center; justify-content: space-between; gap: var(--sm-e-4); margin-bottom: var(--sm-e-3); color: var(--sm-texto-suave); font-size: var(--sm-texto-sm); }
+.sm-bloco-documentos .sm-tabela-simples { background: var(--sm-superficie); border: 1px solid var(--sm-borda); border-radius: var(--sm-raio-md); }
+.sm-lista-curta { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; }
 .sm-sigla { text-decoration: none; cursor: help; }
 .sm-sigla:not([title]) { cursor: auto; }
-.sm-link { border: 0; padding: 0; background: transparent; color: var(--sm-acento); cursor: pointer; text-align: left; }
-.sm-link:hover { text-decoration: underline; }
+.sm-raiz .sm-link { border: 0; padding: 0; background: transparent; color: var(--sm-acento); cursor: pointer; text-align: left; }
+.sm-raiz .sm-link:hover { text-decoration: underline; }
 
 /* Menu suspenso */
 .sm-menu-ancora { position: relative; display: inline-flex; }

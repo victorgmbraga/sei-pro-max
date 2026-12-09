@@ -28,11 +28,13 @@ Mudanças deste fork. O histórico do SEI Pro original está nas releases do ups
 - **Blocos de assinatura dentro do SEI Pro Max** (antes só abria a tela do SEI): a visão lista todas as páginas da
   tela de Blocos de Assinatura do SEI (só ao abrir a visão, do mesmo jeito que o acompanhamento especial), com
   número, estado, descrição, unidade geradora, unidades a quem foi disponibilizado e grupo, filtro por estado e por
-  texto e o total na navegação. Só leitura: o número abre o bloco no SEI, onde ficam assinar, disponibilizar e
-  concluir. Lido de três telas reais anonimizadas do SEI 5.0.4 (páginas 1, 2 e 7 de 7). A paginação das listas do SEI
+  texto e o total na navegação. A seta de cada bloco mostra os documentos dele (número, tipo, processo, quem já
+  assinou, anotações), lidos só ao abrir o bloco; o processo abre no painel, já no documento. Só leitura: o número e
+  "Assinar no SEI" abrem o bloco no SEI, onde ficam assinar, disponibilizar e concluir. A tela do bloco foi lida de
+  uma captura real anonimizada do SEI 5.0.4. Lido de três telas reais anonimizadas do SEI 5.0.4 (páginas 1, 2 e 7 de 7). A paginação das listas do SEI
   (`adaptadores/sei/paginas.ts`) passou a ser comum ao acompanhamento e aos blocos.
 - Script de captura (`anonimizar-tela.js`): mantém os rótulos do menu do SEI (antes "Blocos" e "Grupos" viravam
-  "Texto NN").
+  "Texto NN") e a dica fixa "Assinatura" do ícone de cada assinatura.
 - Cabeçalho da tabela: títulos de coluna estreita cortam em vez de sobrepor o da coluna ao lado.
 - Corrigido (build.15): a marca de seleção da lista compacta usava a mesma classe do logo do cabeçalho, que ficou
   espremido numa caixa de 14 px, sem o nome "SEI Pro Max". O e2e da demonstração passou a conferir o logo.

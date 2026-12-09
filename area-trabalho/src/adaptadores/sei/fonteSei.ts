@@ -38,7 +38,7 @@ import { fetchSoDaOrigem, linkMesmaOrigem } from '../../seguranca/urls';
 import type { ContextoSessao, DestinoNativo, FonteDados, ResultadoLista, SondasPagina } from '../fonte';
 import { lerFavoritos, lerHistorico } from './externos';
 import { lerAcompanhamentos, lerTodasAsPaginas } from './acompanhamento';
-import { lerBlocosAssinatura, lerTodosOsBlocos } from './blocos';
+import { lerBlocosAssinatura, lerDocumentosDoBloco, lerTodosOsBlocos } from './blocos';
 import { criarFavoritador } from './favoritar'; // Fase 2 · B
 import { andamentoDe, conteudoDe, dadosDe, detalheDe } from './mapear';
 import { criarCacheLimitado, criarLimitador } from './cache';
@@ -404,6 +404,16 @@ export function criarFonteSei(dep: DependenciasFonteSei): FonteDados {
         ...(aoParcial ? { aoParcial } : {}),
         ...(sinal ? { sinal } : {}),
       });
+    },
+
+    // Documentos do bloco: o link do número que a lista do SEI entregou (validado de novo aqui), um GET.
+    async documentosDoBloco(bloco, sinal) {
+      const link = linkMesmaOrigem(bloco.link, dep.url);
+      if (!link || new URL(link).searchParams.get('acao') !== 'rel_bloco_protocolo_listar') {
+        throw new ErroSei('SEI_ACAO_INDISPONIVEL', 'A lista do SEI não trouxe o link deste bloco.');
+      }
+      const tela = await limitar(() => sei.http.obter(link, { sinal }));
+      return lerDocumentosDoBloco(tela.doc, tela.url);
     },
 
     async externos(qual: Exclude<OrigemExterna, 'monitorados'>): Promise<ItemExterno[]> {

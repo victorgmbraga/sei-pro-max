@@ -209,6 +209,38 @@ describe('workspace', () => {
     expect(ws.store.get().aviso).toMatchObject({ tom: 'erro', texto: expect.stringContaining('Blocos de Assinatura') });
   });
 
+  it('documentos do bloco: lidos ao abrir o bloco (uma vez), relidos depois de reler a lista; abrir um documento abre o processo nele', async () => {
+    const { ws, fonte, saidas } = montar();
+    await ws.iniciar();
+    ws.definirVisao('blocos');
+    await ate(() => ws.store.get().blocos?.estado === 'pronto');
+    const bloco = ws.store.get().blocos!.dados![0]!;
+    let leituras = 0;
+    const original = fonte.documentosDoBloco.bind(fonte);
+    fonte.documentosDoBloco = (b, s) => ((leituras += 1), original(b, s));
+    ws.carregarDocumentosDoBloco(bloco.id);
+    ws.carregarDocumentosDoBloco(bloco.id);
+    await ate(() => ws.store.get().documentosBloco[bloco.id]?.estado === 'pronto');
+    expect(leituras).toBe(1);
+    const d = ws.store.get().documentosBloco[bloco.id]!.dados!.documentos[0]!;
+    ws.abrirDocumentoDoBloco(d);
+    expect(ws.store.get().abas).toContain(d.processo.id);
+    expect(ws.store.get().documento[d.processo.id]).toBe(d.idDocumento);
+    expect(saidas).toEqual([]);
+    ws.carregarBlocos(true);
+    expect(ws.store.get().documentosBloco).toEqual({});
+    ws.carregarDocumentosDoBloco('nao-existe'); // bloco que não está na lista: nada
+    expect(ws.store.get().documentosBloco).toEqual({});
+  });
+
+  it('documento de processo fora da caixa: entra como processo de fora, com o link do SEI', async () => {
+    const { ws } = montar();
+    await ws.iniciar();
+    ws.abrirDocumentoDoBloco({ seq: '1', idDocumento: '77', numero: '1000001', tipo: 'Ofício', processo: { id: 'fora9', protocolo: '00000.000009/0000-00', link: 'https://sei.exemplo.gov.br/sei/controlador.php?acao=procedimento_trabalhar&id_procedimento=fora9' }, assinaturas: [], anotacoes: [] });
+    expect(ws.store.get().foraDaCaixa.has('fora9')).toBe(true);
+    expect(ws.store.get().porId.get('fora9')).toMatchObject({ protocolo: '00000.000009/0000-00', link: expect.stringContaining('fora9') });
+  });
+
   it('blocos: páginas chegando (lendo); sair no meio cancela e descarta; falha fica com o código', async () => {
     const { ws, fonte } = montar();
     const bloco = (n: number) => ({ id: String(n), numero: String(n), estado: 'Gerado', descricao: '', geradora: { sigla: 'DEMO', nome: '' }, disponibilizado: [], grupo: '', atribuido: '' });

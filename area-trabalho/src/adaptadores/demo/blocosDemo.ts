@@ -1,5 +1,6 @@
 /** Blocos de assinatura FICTÍCIOS da demonstração (sem rede, sempre os mesmos). */
-import type { BlocoAssinatura } from '../../dominio/blocos';
+import type { BlocoAssinatura, DocumentosDoBloco } from '../../dominio/blocos';
+import type { Processo } from '../../dominio/processos';
 import { UNIDADE_DEMO, UNIDADES_ENVIO } from './gerador';
 
 const DESCRICOES = [
@@ -33,4 +34,27 @@ export function blocosDemo(): BlocoAssinatura[] {
       atribuido: '',
     };
   });
+}
+
+const TIPOS = ['Ofício', 'Despacho', 'Portaria', 'Nota Técnica', 'Memorando'];
+const ASSINANTES = ['Ana Lima (fictícia)', 'Bruno Costa (fictício)', 'Carla Dias (fictícia)'];
+
+/** Documentos FICTÍCIOS do bloco: de um a quatro, em processos não sigilosos da caixa da demonstração. */
+export function documentosDemo(bloco: BlocoAssinatura, processos: readonly Processo[]): DocumentosDoBloco {
+  const n = Number(bloco.numero);
+  const abertos = processos.filter((p) => !p.sigiloso);
+  const quantos = 1 + (n % 4);
+  const documentos = Array.from({ length: quantos }, (_, i) => {
+    const p = abertos[(n + i * 13) % abertos.length]!;
+    return {
+      seq: String(i + 1),
+      idDocumento: `${n}${i}`,
+      numero: String(1_000_000 + n * 10 + i),
+      tipo: TIPOS[(n + i) % TIPOS.length]!,
+      processo: { id: p.id, protocolo: p.protocolo },
+      assinaturas: bloco.estado === 'Gerado' ? [] : ASSINANTES.slice(0, 1 + ((n + i) % 3)),
+      anotacoes: i === 0 && bloco.descricao ? [`Conferir antes de assinar (${bloco.descricao.toLowerCase()})`] : [],
+    };
+  });
+  return { documentos, total: documentos.length };
 }

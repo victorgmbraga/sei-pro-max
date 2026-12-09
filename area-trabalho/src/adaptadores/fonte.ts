@@ -10,7 +10,7 @@
  * original.
  */
 import type { AcaoProcesso, ListaOpcoesAcao, OpcaoAcao, ResultadoAcao } from '../dominio/acoes';
-import type { ListaBlocos } from '../dominio/blocos';
+import type { BlocoAssinatura, DocumentosDoBloco, ListaBlocos } from '../dominio/blocos';
 import type { AndamentoProcesso, ConteudoDocumento, DadosProcesso, DetalheProcesso, DocumentoProcesso } from '../dominio/detalhe';
 import type { ItemExterno, ListaExterna, OrigemExterna } from '../dominio/externos';
 import type { Processo } from '../dominio/processos';
@@ -110,6 +110,11 @@ export interface FonteDados {
    * rejeita com `SEI_ACAO_INDISPONIVEL`.
    */
   blocosAssinatura(sinal?: AbortSignal, aoParcial?: (l: ListaBlocos) => void): Promise<ListaBlocos>;
+  /**
+   * Documentos de um bloco de assinatura, só leitura. No SEI real: um GET do link do número do bloco que a lista
+   * entregou (o mesmo do clique na tela do SEI); só por ação explícita do usuário. Sem o link: `SEI_ACAO_INDISPONIVEL`.
+   */
+  documentosDoBloco(bloco: BlocoAssinatura, sinal?: AbortSignal): Promise<DocumentosDoBloco>;
   // Fase 2 · B
   /**
    * Favorita (`favoritar: true`) ou desfavorita o processo no módulo Favoritos do SEI Pro, com o código do próprio

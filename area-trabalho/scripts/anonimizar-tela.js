@@ -158,8 +158,9 @@
     }
   };
   const SEGURO = /^[\s\d\p{P}\p{S}]*$/u;
-  // Valores que o próprio SEI escreve nas células (estado do bloco, sim/não): ficam, para a tela continuar útil.
-  const VALOR_DO_SEI = /^(gerado|disponibilizado|recebido|retornado|conclu[ií]do|sim|n[aã]o)$/i;
+  // Valores que o próprio SEI escreve nas células (estado do bloco, sim/não, a dica do ícone de cada assinatura):
+  // ficam, para a tela continuar útil.
+  const VALOR_DO_SEI = /^(gerado|disponibilizado|recebido|retornado|conclu[ií]do|sim|n[aã]o|assinatura)$/i;
   const PESSOAL = '[id*="usuario" i], [class*="usuario" i], [id*="unidade" i], [class*="unidade" i], [id*="orgao" i], [class*="orgao" i]';
   const ZONA_SEGURA = 'th, caption, legend, label, .infraButton, [id*="BarraLocalizacao" i], [id*="Paginacao" i], [id*="BarraComandos" i], [id*="menu" i] a[href*="acao="], a.infraAnchorMenu, a[id^="linkMenu"]';
   const mantidos = new Set();
@@ -215,6 +216,7 @@
       for (const nome of ATRIBUTOS) {
         const v = el.getAttribute(nome);
         if (v == null || SEGURO.test(v)) continue;
+        if (VALOR_DO_SEI.test(v.trim())) { mantidos.add(`[${nome}] ${v.trim()}`); continue; }
         const pessoal = el.closest(PESSOAL);
         const td = el.closest('td');
         const link = el.closest('a');

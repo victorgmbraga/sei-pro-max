@@ -6,8 +6,8 @@ import { ErroSei } from '../../../../sei-nucleo/src/sessao/erros';
 import type { ItemExterno, ListaExterna, OrigemExterna } from '../../dominio/externos';
 import { processoExterno } from '../../dominio/externos';
 import type { Processo } from '../../dominio/processos';
-import type { ListaBlocos } from '../../dominio/blocos';
-import { blocosDemo } from './blocosDemo';
+import type { DocumentosDoBloco, ListaBlocos } from '../../dominio/blocos';
+import { blocosDemo, documentosDemo } from './blocosDemo';
 import type { FonteDados } from '../fonte';
 import { extrairTrecho, temTrecho } from '../../dominio/trecho'; // Fase 2 · C
 import { OPCOES_DEMO, planejarAcaoDemo } from './acoesDemo';
@@ -173,6 +173,11 @@ export function criarFonteDemo(o: OpcoesDemo = {}): FonteDados & { base: BaseDem
       await esperar(150 * lat, sinal);
       const blocos = blocosDemo();
       return { blocos, total: blocos.length, lidos: blocos.length };
+    },
+
+    async documentosDoBloco(bloco, sinal): Promise<DocumentosDoBloco> {
+      await esperar(120 * lat, sinal);
+      return documentosDemo(bloco, base.processos);
     },
 
     async externos(qual: Exclude<OrigemExterna, 'monitorados'>): Promise<ItemExterno[]> {

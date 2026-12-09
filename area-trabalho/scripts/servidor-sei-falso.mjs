@@ -87,6 +87,8 @@ const ROTAS = {
   acompanhamento_listar: 'sei5/acompanhamento_listar.html',
   // Blocos de Assinatura: idem (311 blocos). As páginas: `paginaDosBlocos`.
   bloco_assinatura_listar: 'sei5/bloco_assinatura_listar.html',
+  // Documentos de um bloco de assinatura (captura real do SEI 5.0.4, bloco 910688): a mesma tela para qualquer bloco.
+  rel_bloco_protocolo_listar: 'sei5/rel_bloco_assinatura_protocolo_listar.html',
 };
 
 /** POST nestas ações é gravação: registrado e respondido com redirecionamento, sem fixture. */

@@ -281,6 +281,35 @@ test('blocos de assinatura: o estado (Gerado, Disponibilizado, Retornado) fica; 
     expect(arquivo, mantido).toContain(mantido);
 });
 
+// ---- Documentos de um bloco de assinatura: quem assinou sai; a dica fixa do ícone ("Assinatura") fica. ----
+
+const DOCUMENTOS_BLOCO = `<!DOCTYPE html>
+<html lang="pt-br"><head><meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1"><title>SEI - Documentos do Bloco de Assinatura 88101</title></head>
+<body>
+<div id="divInfraBarraLocalizacao">Documentos do Bloco de Assinatura 88101</div>
+<form id="frmRelBlocoProtocoloLista" method="post" action="controlador.php?acao=rel_bloco_protocolo_listar&id_bloco=88101&infra_hash=${H('f1')}">
+<table id="tblProtocolosBlocos" class="infraTable">
+<caption class="infraCaption">Lista de Processos/Documentos (1 registro):</caption>
+<tr><th></th><th>Seq.</th><th>Processo</th><th>Documento</th><th>Tipo</th><th>Assinaturas</th><th>Anotações</th><th>Ações</th></tr>
+<tr><td><input type="checkbox" value="5001-88101"></td><td data-label="Seq.">1</td><td data-label="Processo"><a href="controlador.php?acao=procedimento_trabalhar&id_procedimento=777&id_documento=5001&infra_hash=${H('f2')}" title="Aquisição de notebooks">12345.000777/2026-01</a></td>
+<td data-label="Documento"><a href="#" title="Despacho">0104321</a></td><td data-label="Tipo">Despacho</td>
+<td data-label="Assinaturas"><div class="divItemCelula"><div class="divIconeItemCelula"><img src="svg/tabela_item_celula.svg" title="Assinatura"></div><div class="divRotuloItemCelula">Joana D'Ávila Lima</div></div></td>
+<td data-label="Anotações">Ver com o Marcos</td><td><a href="#" onclick="acaoAssinar('5001-88101');"><img src="svg/documento_assinar.svg" title="Assinar Documento"></a></td></tr>
+</table>
+<input type="hidden" id="hdnInfraPrefixoCookie" name="hdnInfraPrefixoCookie" value="SEAD_SEI_joana_lima">
+</form></body></html>`;
+
+test('documentos do bloco: assinante, processo e anotação saem; a dica "Assinatura" e o título da tela ficam', async ({ page }) => {
+  const url = `https://sei.orgao-teste.gov.br/sei/controlador.php?acao=rel_bloco_protocolo_listar&id_bloco=88101&infra_hash=${H('9d')}`;
+  const { arquivo, retorno, nome } = await capturar(page, url, DOCUMENTOS_BLOCO);
+  expect(nome).toBe('rel_bloco_protocolo_listar.html');
+  expect(retorno).toMatchObject({ sobras: [] });
+  for (const original of ['Joana', 'Marcos', 'notebooks', '12345.000777/2026-01', 'orgao-teste'])
+    expect(arquivo, original).not.toContain(original);
+  for (const mantido of ['title="Assinatura"', 'Documentos do Bloco de Assinatura 88101', '<th>Assinaturas</th>', 'title="Assinar Documento"', 'id_documento=5001'])
+    expect(arquivo, mantido).toContain(mantido);
+});
+
 test('modo de páginas numa tela sem páginas: salva só a tela, sem POST', async ({ page }) => {
   const posts: string[] = [];
   await page.route('https://sei.orgao-teste.gov.br/**', (r) => {

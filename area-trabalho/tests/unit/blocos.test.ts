@@ -4,7 +4,7 @@
  */
 import type { AddressInfo } from 'node:net';
 import { describe, expect, it, vi } from 'vitest';
-import { lerBlocosAssinatura, lerTodosOsBlocos } from '../../src/adaptadores/sei/blocos';
+import { lerBlocosAssinatura, lerDocumentosDoBloco, lerTodosOsBlocos } from '../../src/adaptadores/sei/blocos';
 import { criarFonteSei } from '../../src/adaptadores/sei/fonteSei';
 import { filtrarBlocos, type BlocoAssinatura } from '../../src/dominio/blocos';
 import { documentoDeHtml, paginaDaFixture } from './apoio';
@@ -169,8 +169,74 @@ describe('fonte do SEI real contra o SEI falso (HTTP de verdade)', () => {
     }
   });
 
+  it('documentos do bloco: um GET do link que a lista entregou, sem escrita', async () => {
+    const { servidor, raiz } = await subir();
+    try {
+      const caixa = paginaDaFixture('sei-nucleo/tests/fixtures/sei41/caixa.html');
+      const fonte = criarFonteSei({ doc: caixa.doc, url: `${raiz}/sei/controlador.php?acao=procedimento_controlar` });
+      const lista = await fonte.blocosAssinatura();
+      const bloco = lista.blocos[0]!;
+      const r = await fonte.documentosDoBloco(bloco);
+      expect(r.documentos).toHaveLength(5);
+      expect(r.documentos[0]!.processo.link).toMatch(new RegExp(`^${raiz}/sei/controlador\\.php\\?acao=procedimento_trabalhar&`));
+      expect((await registro(raiz)).escritas).toEqual([]);
+      // Link que não é o do bloco (ou de outra origem): recusa sem requisição.
+      await expect(fonte.documentosDoBloco({ ...bloco, link: `${raiz}/sei/controlador.php?acao=bloco_excluir&id_bloco=1` })).rejects.toMatchObject({ codigo: 'SEI_ACAO_INDISPONIVEL' });
+      await expect(fonte.documentosDoBloco({ ...bloco, link: 'https://outro.exemplo/sei/controlador.php?acao=rel_bloco_protocolo_listar' })).rejects.toMatchObject({ codigo: 'SEI_ACAO_INDISPONIVEL' });
+      const { link: _, ...semLink } = bloco;
+      await expect(fonte.documentosDoBloco(semLink)).rejects.toMatchObject({ codigo: 'SEI_ACAO_INDISPONIVEL' });
+    } finally {
+      servidor.close();
+    }
+  });
+
   it('sem o link no menu: rejeita sem requisição', async () => {
     const vazia = { doc: documentoDeHtml('<div id="infraMenu"></div>'), url: 'https://sei.exemplo.gov.br/sei/controlador.php?acao=procedimento_controlar' };
     await expect(criarFonteSei(vazia).blocosAssinatura()).rejects.toMatchObject({ codigo: 'SEI_ACAO_INDISPONIVEL' });
+  });
+});
+
+describe('lerDocumentosDoBloco (SEI 5.0.4 real)', () => {
+  const telaBloco = () => paginaDaFixture('sei-nucleo/tests/fixtures/sei5/rel_bloco_assinatura_protocolo_listar.html');
+
+  it('lê os 5 documentos: sequência, número, tipo, processo com o link do SEI, assinaturas e anotações', () => {
+    const p = telaBloco();
+    const r = lerDocumentosDoBloco(p.doc, p.url);
+    expect(r.total).toBe(5);
+    expect(r.incompleto).toBeUndefined();
+    expect(r.documentos.map((d) => [d.seq, d.numero, d.idDocumento, d.tipo, d.assinaturas.length])).toEqual([
+      ['1', '49081154', '54413216', 'Tipo 01', 4],
+      ['2', '49081194', '54413259', 'Tipo 02', 2],
+      ['3', '49081253', '54413320', 'Tipo 03', 2],
+      ['4', '49113727', expect.any(String), 'Tipo 03', 2],
+      ['5', '49216540', expect.any(String), 'Tipo 04', 5],
+    ]);
+    const [d] = r.documentos;
+    expect(d!.assinaturas).toEqual(['Assinaturas 01', 'Assinaturas 02', 'Assinaturas 03', 'Assinaturas 04']);
+    expect(d!.anotacoes).toEqual(['Anotações 01', 'Anotações 02', 'Anotações 03']);
+    expect(d!.processo).toMatchObject({ id: '3290531', protocolo: '00000.000001/0000-00' });
+    expect(d!.processo.link).toMatch(/^https:\/\/sei\.exemplo\.gov\.br\/sei\/controlador\.php\?acao=procedimento_trabalhar&.*id_documento=54413216/);
+  });
+
+  it('bloco interno (sem a coluna Documento) e outra tela: erro de versão', () => {
+    const interno = paginaDaFixture('sei-nucleo/tests/fixtures/sei5/rel_bloco_protocolo_listar.html');
+    expect(() => lerDocumentosDoBloco(interno.doc, interno.url)).toThrow(/Processo e Documento/);
+    expect(() => lerDocumentosDoBloco(documentoDeHtml('<p>outra</p>'), 'https://sei.exemplo.gov.br/sei/')).toThrow(/formato esperado/);
+  });
+
+  it('bloco vazio: o formulário sem a tabela', () => {
+    expect(lerDocumentosDoBloco(documentoDeHtml('<form id="frmRelBlocoProtocoloLista"></form>'), 'https://sei.exemplo.gov.br/sei/')).toEqual({ documentos: [], total: 0 });
+  });
+
+  it('processo com link de outra origem: o documento fica de fora (sem como abrir)', () => {
+    const p = telaBloco();
+    const doc = documentoDeHtml(p.html.replace('href="controlador.php?acao=procedimento_trabalhar', 'href="https://outro.exemplo/controlador.php?acao=procedimento_trabalhar'));
+    expect(lerDocumentosDoBloco(doc, p.url).documentos).toHaveLength(4);
+  });
+
+  it('tela com páginas: diz que ficou incompleta (só a primeira é lida)', () => {
+    const p = telaBloco();
+    const doc = documentoDeHtml(p.html.replace('</form>', '<select id="selInfraPaginacaoSuperior"><option value="0">1</option><option value="1">2</option></select></form>'));
+    expect(lerDocumentosDoBloco(doc, p.url).incompleto).toBe(true);
   });
 });

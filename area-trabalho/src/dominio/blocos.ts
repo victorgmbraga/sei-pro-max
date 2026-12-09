@@ -50,3 +50,26 @@ export function filtrarBlocos(blocos: readonly BlocoAssinatura[], busca: string,
   });
 }
 
+
+/** Um documento de um bloco de assinatura, como a tela do bloco (`rel_bloco_protocolo_listar`) o mostra. */
+export interface DocumentoDoBloco {
+  /** Posição no bloco (coluna "Seq."). */
+  seq: string;
+  /** Id interno do documento (do link do processo). */
+  idDocumento: string;
+  /** Número SEI do documento. */
+  numero: string;
+  tipo: string;
+  processo: { id: string; protocolo: string; link?: string };
+  /** Quem já assinou, como o SEI escreve (um item por assinatura). */
+  assinaturas: string[];
+  anotacoes: string[];
+}
+
+export interface DocumentosDoBloco {
+  documentos: DocumentoDoBloco[];
+  /** O SEI informa (legenda da tabela). */
+  total: number;
+  /** A tela do bloco tinha mais de uma página: só a primeira foi lida. */
+  incompleto?: boolean;
+}

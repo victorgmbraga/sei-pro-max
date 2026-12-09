@@ -156,6 +156,12 @@ for (const tema of ['claro', 'escuro'] as const) {
     await roteiro.locator('fieldset[data-passo="1"]').getByRole('radio', { name: 'Certo' }).check();
     await a('roteiro de teste');
 
+    // Blocos de assinatura com os documentos de um bloco abertos.
+    await chamar(p, 'definirVisao', 'blocos');
+    await ws.locator('.sm-blocos tbody tr').first().getByRole('button', { name: /^Documentos do bloco/ }).click();
+    await expect(ws.getByRole('table', { name: /^Documentos do bloco/ })).toBeVisible();
+    await a('blocos: documentos do bloco');
+
     // Uma tela do SEI pelo link do menu: na demonstração, sem o link, sai o aviso de erro.
     await chamar(p, 'abrirTelaDoSei', 'blocosAssinatura', 'Blocos de Assinatura');
     await expect(ws.locator('.sm-aviso.erro')).toContainText('Blocos de Assinatura');

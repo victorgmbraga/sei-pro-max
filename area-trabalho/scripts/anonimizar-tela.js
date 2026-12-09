@@ -9,11 +9,13 @@
 // formulário da própria tela só com o número da página trocado (o mesmo POST do clique em "próxima
 // página"; só leitura), e salva <acao>_p1.html e <acao>_pN.html. Um mesmo dado vira o mesmo fictício
 // em todos os arquivos. Confere se cada resposta é mesmo a página pedida; se não for, não salva nada.
+// O SEI lembra a última página vista: a tela relida pode ser outra (o arquivo leva o número dela), e no
+// fim um último POST devolve o SEI a essa página.
 //
 // Troca: hashes de sessão (64 hexadecimais), números de processo (o mesmo número vira sempre o mesmo
 // fictício), e-mails, o endereço do SEI, o login (prefixo do cookie), nomes, unidade, grupos,
-// observações, dicas e campos preenchidos. Mantém rótulos do SEI (cabeçalhos, botões, menu), datas e
-// ids internos. No fim confere se algum texto original sobrou e lista no console o que ficou como
+// observações, dicas e campos preenchidos. Mantém rótulos do SEI (cabeçalhos, botões, menu), valores que
+// o SEI escreve nas células (estado do bloco: Gerado, Disponibilizado...; Sim/Não), datas e ids internos. No fim confere se algum texto original sobrou e lista no console o que ficou como
 // estava, para a pessoa conferir ANTES de enviar o arquivo. Provas: tests/e2e/anonimizar-tela.spec.ts.
 (async () => {
   // Páginas da lista: [0] = só a tela aberta. [0, 1, 'ultima'] = também a 2ª e a última (ver acima).
@@ -35,18 +37,20 @@
   const capturas = [{ pagina: 0, url: location.href, bruto }];
 
   // Demais páginas: o formulário da tela relida, com os campos que o navegador mandaria (como no
-  // sei-nucleo, formulario.ts), só com a página trocada; corpo em ISO-8859-1, como o SEI espera.
-  const outras = PAGINAS.filter((p) => p !== 0);
-  if (outras.length) {
-    const doc0 = new DOMParser().parseFromString(bruto, 'text/html');
-    const form = [...doc0.querySelectorAll('form')].find((f) => f.querySelector('[name="hdnInfraPaginaAtual"]'));
-    const action = form && new URL(form.getAttribute('action') || '', resp.url);
-    if (!form || action.origin !== location.origin) {
-      console.error('Esta tela não tem lista com páginas. Nada foi salvo.');
-      return;
-    }
-    const ultima = Math.max(0, ...[...bruto.matchAll(/infraAcaoPaginar\(\s*['"]=['"]\s*,\s*(\d+)/g)].map((m) => Number(m[1])));
-    const pedidas = [...new Set(outras.map((p) => (p === 'ultima' ? ultima : p)))].filter((p) => p > 0 && p <= ultima);
+  // sei-nucleo, formulario.ts), só com a página trocada; corpo em ISO-8859-1, como o SEI espera. O SEI
+  // lembra a última página vista: a relida pode não ser a 1ª, e no fim o SEI volta a ela.
+  const atualDe = (html) => new DOMParser().parseFromString(html, 'text/html').querySelector('[name="hdnInfraPaginaAtual"]')?.getAttribute('value');
+  const doc0 = new DOMParser().parseFromString(bruto, 'text/html');
+  const form = [...doc0.querySelectorAll('form')].find((f) => f.querySelector('[name="hdnInfraPaginaAtual"]'));
+  const action = form && new URL(form.getAttribute('action') || '', resp.url);
+  const paginada = !!form && action.origin === location.origin;
+  const inicial = paginada ? Number(atualDe(bruto)) || 0 : 0;
+  capturas[0].pagina = inicial;
+  const modoPaginas = PAGINAS.some((p) => p !== 0);
+  if (modoPaginas && !paginada) console.log('Esta tela não tem lista com páginas: só ela é salva.');
+  if (modoPaginas && paginada) {
+    const ultima = Math.max(inicial, ...[...bruto.matchAll(/infraAcaoPaginar\(\s*['"]=['"]\s*,\s*(\d+)/g)].map((m) => Number(m[1])));
+    const pedidas = [...new Set(PAGINAS.map((p) => (p === 'ultima' ? ultima : p)))].filter((p) => p >= 0 && p <= ultima && p !== inicial);
     const campos = [];
     for (const el of form.querySelectorAll('input, select, textarea')) {
       const nome = el.getAttribute('name');
@@ -65,18 +69,27 @@
       }
     }
     const latin1 = (v) => [...v].map((c) => (c === ' ' ? '+' : /[A-Za-z0-9\-_.*]/.test(c) ? c : c.charCodeAt(0) > 0xff ? '' : '%' + c.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0'))).join('');
-    for (const p of pedidas) {
+    const postar = async (p) => {
       const corpo = campos
         .map(([n, v]) => [n, n === 'hdnInfraPaginaAtual' ? String(p) : n === 'hdnInfraItemId' || n === 'hdnInfraItensSelecionados' ? '' : v])
         .map(([n, v]) => `${latin1(n)}=${latin1(v)}`).join('&');
       const r = await fetch(action.href, { method: 'POST', credentials: 'same-origin', cache: 'no-store', body: corpo, headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=ISO-8859-1' } });
-      const b = r.ok ? await decodificar(r) : '';
-      const atual = new DOMParser().parseFromString(b, 'text/html').querySelector('[name="hdnInfraPaginaAtual"]')?.getAttribute('value');
+      return r.ok ? decodificar(r) : '';
+    };
+    let erro = '';
+    for (const p of pedidas) {
+      const b = await postar(p);
+      const atual = atualDe(b);
       if (atual !== String(p)) {
-        console.error(`A página ${p + 1} não veio (o SEI devolveu ${atual == null ? 'outra tela' : 'a página ' + (Number(atual) + 1)}). Nada foi salvo.`);
-        return;
+        erro = `A página ${p + 1} não veio (o SEI devolveu ${atual == null ? 'outra tela' : 'a página ' + (Number(atual) + 1)}). Nada foi salvo.`;
+        break;
       }
       capturas.push({ pagina: p, url: action.href, bruto: b, post: true });
+    }
+    if (pedidas.length) await postar(inicial).catch(() => '');
+    if (erro) {
+      console.error(erro);
+      return;
     }
   }
 
@@ -145,6 +158,8 @@
     }
   };
   const SEGURO = /^[\s\d\p{P}\p{S}]*$/u;
+  // Valores que o próprio SEI escreve nas células (estado do bloco, sim/não): ficam, para a tela continuar útil.
+  const VALOR_DO_SEI = /^(gerado|disponibilizado|recebido|retornado|conclu[ií]do|sim|n[aã]o)$/i;
   const PESSOAL = '[id*="usuario" i], [class*="usuario" i], [id*="unidade" i], [class*="unidade" i], [id*="orgao" i], [class*="orgao" i]';
   const ZONA_SEGURA = 'th, caption, legend, label, .infraButton, [id*="BarraLocalizacao" i], [id*="Paginacao" i], [id*="BarraComandos" i], [id*="menu" i] a[href*="acao="]';
   const mantidos = new Set();
@@ -174,6 +189,7 @@
       const t = n.nodeValue;
       const el = n.parentElement;
       if (SEGURO.test(t) || el.closest('script, style, option')) continue;
+      if (VALOR_DO_SEI.test(t.trim())) { mantidos.add(t.trim()); continue; }
       const pessoal = el.closest(PESSOAL);
       const td = el.closest('td');
       if (!pessoal && !td && el.closest(ZONA_SEGURA)) { mantidos.add(t.trim()); continue; }
@@ -250,7 +266,7 @@
     for (const m of doc.querySelectorAll('meta[http-equiv="Content-Type" i]')) m.setAttribute('content', 'text/html; charset=utf-8');
     for (const m of doc.querySelectorAll('meta[charset]')) m.setAttribute('charset', 'utf-8');
     const doctype = /^\s*(<!DOCTYPE[^>]*>)/i.exec(b)?.[1] || '<!DOCTYPE html>';
-    const nota = post ? `<!-- post: hdnInfraPaginaAtual=${pagina} (os demais campos: os do formulário da página 0) -->\n` : '';
+    const nota = post ? `<!-- post: hdnInfraPaginaAtual=${pagina} (os demais campos: os do formulário da página relida, a ${inicial}) -->\n` : '';
     const final = limparTexto(`<!-- url: ${url} -->\n${nota}${doctype}\n${aplicar(doc.documentElement.outerHTML)}\n`);
     return { nome: pagina ? `${acao}_p${pagina}.html` : `${acao}.html`, linhas: doc.querySelectorAll('table tr:has(td)').length, final };
   });

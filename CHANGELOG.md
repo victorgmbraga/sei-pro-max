@@ -37,7 +37,8 @@ Mudanças deste fork. O histórico do SEI Pro original está nas releases do ups
   unidade, grupos, observações, dicas, campos), salva `<acao>.html` e lista o que ficou para conferir antes de enviar.
   Em listas com páginas, `PAGINAS = [0, 1, 'ultima']` lê também a 2ª e a última pelo mesmo POST do clique em "próxima
   página" (só leitura; o mesmo dado vira o mesmo fictício em todos os arquivos; se o SEI devolver outra página, nada é
-  salvo). Testado no Chromium com telas fictícias e com as telas do SEI 4.1 e 5.0.4 (`tests/e2e/anonimizar-tela.spec.ts`). Primeira
+  salvo; no fim, o SEI volta à página em que estava, e o arquivo da tela relida leva o número da página que o SEI
+  devolveu). Mantém os valores que o SEI escreve nas células, como o estado do bloco. Testado no Chromium com telas fictícias e com as telas do SEI 4.1 e 5.0.4 (`tests/e2e/anonimizar-tela.spec.ts`). Primeira
   captura feita com ele: `sei-nucleo/tests/fixtures/sei5/acompanhamento_listar.html`.
 - **Ícone próprio** (duas setas para cima, no índigo do SEI Pro Max) no pacote instalável, na barra do navegador e na
   página de extensões, e no logo do cabeçalho, que deixa de ser um "S". Versões de 16 e 32 px desenhadas para ficarem

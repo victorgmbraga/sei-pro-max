@@ -165,8 +165,9 @@
 .sm-lista:focus-visible { box-shadow: inset 0 0 0 2px var(--sm-foco); }
 .sm-tabela { min-width: 100%; position: relative; }
 .sm-tabela .cab { position: sticky; top: 0; z-index: 3; display: grid; align-items: center; height: 32px; background: var(--sm-superficie-2); border-bottom: 1px solid var(--sm-borda); font-size: var(--sm-texto-xs); font-weight: var(--sm-peso-forte); color: var(--sm-texto-suave); text-transform: uppercase; letter-spacing: 0.04em; }
-.sm-tabela .cab > * { padding: 0 var(--sm-e-4); display: flex; align-items: center; gap: 4px; min-width: 0; }
-.sm-tabela .cab button { border: 0; background: transparent; color: inherit; font: inherit; text-transform: inherit; letter-spacing: inherit; cursor: pointer; padding: 0; display: inline-flex; align-items: center; gap: 4px; }
+/* Título que não cabe na coluna é cortado, em vez de invadir a vizinha. */
+.sm-tabela .cab > * { padding: 0 var(--sm-e-4); display: flex; align-items: center; gap: 4px; min-width: 0; overflow: hidden; white-space: nowrap; }
+.sm-tabela .cab button { border: 0; background: transparent; color: inherit; font: inherit; text-transform: inherit; letter-spacing: inherit; cursor: pointer; padding: 0; display: inline-flex; align-items: center; gap: 4px; max-width: 100%; overflow: hidden; }
 .sm-tabela .cab button:hover { color: var(--sm-texto); }
 .sm-linha { position: absolute; left: 0; right: 0; display: grid; align-items: center; height: var(--sm-linha); border-bottom: 1px solid var(--sm-borda); background: var(--sm-superficie); cursor: pointer; font-size: var(--sm-texto-md); }
 .sm-linha > * { padding: 0 var(--sm-e-4); min-width: 0; display: flex; align-items: center; gap: var(--sm-e-3); overflow: hidden; }

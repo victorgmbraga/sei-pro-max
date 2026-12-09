@@ -16,7 +16,7 @@ import type { FonteDados, ContextoSessao, DestinoNativo } from '../adaptadores/f
 import { candidatasDoErro, type CandidatasUnidade } from '../dominio/candidatas'; // Entrega 3 · C
 import { efeitoNaLinha, nadaGravado, type AcaoProcesso, type ListaOpcoesAcao, type OpcaoAcao, type ResultadoAcao } from '../dominio/acoes';
 import type { AndamentoProcesso, DadosProcesso, DetalheProcesso } from '../dominio/detalhe';
-import { combinarComCaixa, type ItemExterno, type OrigemExterna } from '../dominio/externos';
+import { combinarComCaixa, type ItemExterno, type ListaExterna, type OrigemExterna } from '../dominio/externos';
 import { alternarOrdem, type AgruparPor, type CampoOrdem, type CriterioOrdem, type Ctx, type Processo } from '../dominio/processos';
 import { alternarTermo, type LinhaLista } from '../dominio/consulta';
 import { definicaoDe, type IdVisao } from '../dominio/visoes';
@@ -45,6 +45,9 @@ export interface Remoto<T> {
   codigo?: string;
   quando?: number;
 }
+
+/** Lista externa carregada e quanto a origem diz ter (`lidos` < `total`: só a primeira página do SEI). */
+export type RemotoExterno = Remoto<ItemExterno[]> & { total?: number; lidos?: number };
 
 export interface EstadoCarga {
   estado: 'ocioso' | 'carregando' | 'pronto' | 'erro';
@@ -120,7 +123,7 @@ export interface EstadoWorkspace {
   documento: Readonly<Record<string, string | null>>;
   /** Tela cheia do processo: o painel ocupa a área da lista e da navegação. */
   leitorMaximizado: boolean;
-  externos: Readonly<Partial<Record<OrigemExterna, Remoto<ItemExterno[]>>>>;
+  externos: Readonly<Partial<Record<OrigemExterna, RemotoExterno>>>;
   localizando: Remoto<null> | null;
   /** A ação no processo em curso (uma por vez nesta aba). */
   acao: EstadoAcao | null;
@@ -204,6 +207,8 @@ export interface Workspace {
   /** Lista de apoio dos formulários de ação, lida de um processo aberto na unidade. */
   carregarOpcoesAcao(lista: ListaOpcoesAcao, idProcesso: string, forcar?: boolean): void;
   carregarExternos(qual: OrigemExterna, forcar?: boolean): void;
+  /** Sai para uma tela do SEI pelo link do menu do próprio SEI; sem o link, avisa (`nome` é o do menu). */
+  abrirTelaDoSei(destino: DestinoNativo, nome: string): void;
   mudarPrefs(p: Partial<Preferencias>): void;
   alternarColuna(c: ColunaTabela): void;
   salvarFiltro(nome: string): void;
@@ -242,7 +247,6 @@ const processosDasLinhas = (linhas: readonly LinhaLista[]): string[] =>
 /** Visões que levam a uma tela do SEI: o link sai do menu do próprio SEI; `nome` é o do menu, para o aviso. */
 export const VISOES_NATIVAS: Partial<Record<IdVisao, { destino: DestinoNativo; nome: string }>> = {
   blocos: { destino: 'blocosAssinatura', nome: 'Blocos de Assinatura' },
-  monitorados: { destino: 'acompanhamento', nome: 'Acompanhamento Especial' },
 };
 
 export function criarWorkspace(fonte: FonteDados, armazem: ArmazemPreferencias, o: OpcoesWorkspace): Workspace {
@@ -604,9 +608,8 @@ export function criarWorkspace(fonte: FonteDados, armazem: ArmazemPreferencias, 
       const def = definicaoDe(id);
       if (def.tipo === 'nativo') {
         const nativa = VISOES_NATIVAS[id];
-        const link = nativa && fonte.linkNativo(nativa.destino);
-        if (link) ws.sairParaOriginal(link);
-        else avisar(`Esta tela do SEI não oferece o link de ${nativa?.nome ?? def.rotulo} no menu.`, 'erro');
+        if (nativa) ws.abrirTelaDoSei(nativa.destino, nativa.nome);
+        else avisar(`Esta tela do SEI não oferece o link de ${def.rotulo} no menu.`, 'erro');
         return;
       }
       if (def.tipo === 'externa') ws.carregarExternos(id as OrigemExterna);
@@ -835,6 +838,14 @@ export function criarWorkspace(fonte: FonteDados, armazem: ArmazemPreferencias, 
         if (store.get().acao === gravando) store.set({ acao: { ...gravando, fase: 'feito', resultado } });
         avisar(resultado.resumo, 'ok');
         if (resultado.aplicado) refletirNaLista(a.id, a.acao);
+        // A lista do acompanhamento especial mudou no SEI: relê agora se está à vista, senão na próxima vez.
+        if (resultado.aplicado && a.acao.tipo === 'acompanhamento') {
+          if (store.get().visao === 'monitorados') ws.carregarExternos('monitorados', true);
+          else {
+            const { monitorados: _, ...outros } = store.get().externos;
+            store.set({ externos: outros });
+          }
+        }
       } catch (e) {
         const f = falhou('acao-gravacao', e);
         contarAcao(a.acao.tipo, 'gravacao', f.codigo);
@@ -883,10 +894,12 @@ export function criarWorkspace(fonte: FonteDados, armazem: ArmazemPreferencias, 
       const atual = store.get().externos[qual];
       if (!forcar && atual && atual.estado !== 'erro') return;
       store.set({ externos: { ...store.get().externos, [qual]: { estado: 'carregando' } } });
-      fonte
-        .externos(qual)
-        .then((itens) => {
-          store.set({ externos: { ...store.get().externos, [qual]: { estado: 'pronto', dados: itens, quando: agora() } } });
+      // Acompanhamento especial: a tela do SEI (primeira página). Favoritos e Histórico: os módulos do SEI Pro.
+      const pedido: Promise<ListaExterna> =
+        qual === 'monitorados' ? fonte.acompanhamentos() : fonte.externos(qual).then((itens) => ({ itens, total: itens.length, lidos: itens.length }));
+      pedido
+        .then(({ itens, total, lidos }) => {
+          store.set({ externos: { ...store.get().externos, [qual]: { estado: 'pronto', dados: itens, quando: agora(), total, lidos } } });
           const { processos, foraDaCaixa } = combinarComCaixa(itens, store.get().processos);
           juntarPorId(processos.filter((p) => foraDaCaixa.has(p.id)), foraDaCaixa);
         })
@@ -955,6 +968,12 @@ export function criarWorkspace(fonte: FonteDados, armazem: ArmazemPreferencias, 
 
     sairParaOriginal(link) {
       o.sairParaOriginal(link);
+    },
+
+    abrirTelaDoSei(destino, nome) {
+      const link = fonte.linkNativo(destino);
+      if (link) ws.sairParaOriginal(link);
+      else avisar(`Esta tela do SEI não oferece o link de ${nome} no menu.`, 'erro');
     },
 
     trocarUnidade() {

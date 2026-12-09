@@ -9,13 +9,14 @@ import type { JSX } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { LinhaLista } from '../../dominio/consulta';
 import { diasNaCaixa, diasParado, rotuloIdade, type CampoOrdem, type Processo } from '../../dominio/processos';
-import { COLUNAS_TABELA, type ColunaTabela } from '../../persistencia/preferencias';
+import { dicaDoAcompanhamento, observacaoDoAcompanhamento } from '../../dominio/externos';
+import { COLUNAS_TABELA } from '../../persistencia/preferencias';
 import { useStore } from '../../estado/store';
 import { Marcador, Selo } from '../componentes/basicos';
 import { useDerivados, useWorkspace } from '../contexto';
 import { prazoDe, responsavelDe } from '../formato';
 import { I } from '../icones';
-import { colunasQueCabem, LARGURAS } from '../colunas';
+import { colunasQueCabem, LARGURAS, type ColunaLista } from '../colunas';
 import { useVirtual } from '../virtual';
 import { EstrelaFavorito, IndicadorNota } from './Locais'; // Fase 2 · B
 import { DICA_CAIXA, MarcaNovo } from './Novidades'; // Fase 2 · C
@@ -34,7 +35,7 @@ function useLargura(ref: { current: HTMLElement | null }): number {
   return largura;
 }
 
-const ORDEM_DA_COLUNA: Partial<Record<ColunaTabela | 'processo', CampoOrdem>> = {
+const ORDEM_DA_COLUNA: Partial<Record<ColunaLista | 'processo', CampoOrdem>> = {
   processo: 'protocolo',
   tipo: 'tipo',
   responsavel: 'responsavel',
@@ -68,7 +69,7 @@ function Sinais({ p, fora }: { p: Processo; fora: boolean }) {
         </span>
       )}
       {p.acompanhamentoEspecial && (
-        <span title={`Acompanhamento especial${p.acompanhamentoGrupo ? `: ${p.acompanhamentoGrupo}` : ''}`} style={{ color: 'var(--sm-texto-fraco)', display: 'inline-flex' }}>
+        <span title={dicaDoAcompanhamento(p)} style={{ color: 'var(--sm-texto-fraco)', display: 'inline-flex' }}>
           <I n="olho" t={14} rotulo="Acompanhamento especial" />
         </span>
       )}
@@ -77,10 +78,21 @@ function Sinais({ p, fora }: { p: Processo; fora: boolean }) {
   );
 }
 
-function Celula({ coluna, p, ctx, nota }: { coluna: ColunaTabela; p: Processo; ctx: ReturnType<typeof useDerivados>['ctx']; nota?: boolean }) {
+function Celula({ coluna, p, ctx, nota }: { coluna: ColunaLista; p: Processo; ctx: ReturnType<typeof useDerivados>['ctx']; nota?: boolean }) {
   const ws = useWorkspace();
   const fora = useStore(ws.store, (e) => e.foraDaCaixa.has(p.id));
   switch (coluna) {
+    case 'acompanhamento': {
+      const obs = observacaoDoAcompanhamento(p);
+      return (
+        <div role="gridcell" title={dicaDoAcompanhamento(p)}>
+          <span class="sm-trunca">
+            {p.acompanhamentoGrupo || <span class="sm-fraco">Sem grupo</span>}
+            {obs && <span class="sm-suave"> · {obs}</span>}
+          </span>
+        </div>
+      );
+    }
     case 'tipo':
       return (
         <div role="gridcell" title={p.tipo}>
@@ -160,7 +172,7 @@ interface PropsLinha {
   p: Processo;
   topo: number;
   indice: number;
-  colunas: ColunaTabela[];
+  colunas: ColunaLista[];
   grade: string;
   selecionada: boolean;
   focada: boolean;
@@ -277,6 +289,7 @@ export function Lista() {
   const s = useStore(ws.store, (e) => ({
     modo: e.prefs.modoLista,
     colunas: e.prefs.colunas,
+    visao: e.visao,
     densidade: e.prefs.densidade,
     ordem: e.ordem,
     selecao: e.selecao,
@@ -290,7 +303,8 @@ export function Lista() {
   const cab = tabela ? 32 : 0;
   const janela = useVirtual(ref, linhas.length, altura, cab);
   const largura = useLargura(ref);
-  const escolhidas = COLUNAS_TABELA.map((c) => c.id).filter((c) => s.colunas.includes(c));
+  // O Acompanhamento especial mostra antes de tudo o grupo e a observação (coluna só desta visão).
+  const escolhidas: ColunaLista[] = [...(s.visao === 'monitorados' ? (['acompanhamento'] as const) : []), ...COLUNAS_TABELA.map((c) => c.id).filter((c) => s.colunas.includes(c))];
   const colunas = colunasQueCabem(escolhidas, largura);
   const grade = `36px minmax(240px, 0.9fr) ${colunas.map((c) => LARGURAS[c]).join(' ')}`;
   const indiceFoco = s.foco ? linhas.findIndex((l) => l.tipo === 'processo' && l.processo.id === s.foco) : -1;
@@ -352,12 +366,12 @@ export function Lista() {
     desenhadas.push(tabela ? <LinhaTabela key={l.processo.id} {...props} /> : <ItemCompacto key={l.processo.id} {...props} />);
   }
 
-  const ariaSort = (c: ColunaTabela | 'processo'): 'ascending' | 'descending' | 'none' => {
+  const ariaSort = (c: ColunaLista | 'processo'): 'ascending' | 'descending' | 'none' => {
     const campo = ORDEM_DA_COLUNA[c];
     const crit = s.ordem.find((o) => o.campo === campo);
     return crit ? (crit.decrescente ? 'descending' : 'ascending') : 'none';
   };
-  const cabecalho = (c: ColunaTabela | 'processo', rotulo: string) => {
+  const cabecalho = (c: ColunaLista | 'processo', rotulo: string) => {
     const campo = ORDEM_DA_COLUNA[c];
     const sort = ariaSort(c);
     return (
@@ -396,7 +410,7 @@ export function Lista() {
               <input type="checkbox" checked={todosMarcados} aria-label="Selecionar todos os processos filtrados" onClick={() => ws.selecionarTodos(idsVisiveis)} />
             </div>
             {cabecalho('processo', 'Processo')}
-            {colunas.map((c) => cabecalho(c, COLUNAS_TABELA.find((x) => x.id === c)!.rotulo))}
+            {colunas.map((c) => cabecalho(c, c === 'acompanhamento' ? 'Acompanhamento' : COLUNAS_TABELA.find((x) => x.id === c)!.rotulo))}
           </div>
         )}
         {desenhadas}

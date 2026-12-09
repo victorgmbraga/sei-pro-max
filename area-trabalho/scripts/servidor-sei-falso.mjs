@@ -67,6 +67,9 @@ const ROTAS = {
   procedimento_enviar: 'sei41/p_procedimento_enviar.html',
   // Entrega 3 · B: "Incluir Documento" (tela real "Escolher Tipo do Documento").
   documento_escolher_tipo: 'sei41/p_documento_escolher_tipo.html',
+  // Acompanhamento Especial: só há captura do SEI 5.0.4 (primeira página, 678 registros); serve também em /sei/,
+  // porque o menu do Controle do SEI 4.1 (`caixa.html`) é o que tem o link.
+  acompanhamento_listar: 'sei5/acompanhamento_listar.html',
 };
 
 /** POST nestas ações é gravação: registrado e respondido com redirecionamento, sem fixture. */

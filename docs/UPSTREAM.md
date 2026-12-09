@@ -24,6 +24,7 @@ São poucos pontos, todos aditivos. Num conflito, basta reaplicá-los:
 | `dist/js/init_area_trabalho.js`, `dist/js/area-trabalho/*`, `dist/html/area-trabalho-demo.html` | Gerados pelo `area-trabalho`. | `npm run build` em `area-trabalho/`. |
 | `dist/manifest.json` | Campo `"key"` (chave pública, logo após `manifest_version`): ID fixo `gamaejbebmlndaipifbmgedlmceoalki` para a extensão carregada sem compactação. A chave privada não está no repositório. | Reinserir a linha (`git show HEAD~:dist/manifest.json \| grep '"key"'`). |
 | `README.md`, `CREDITOS.md` | Uma seção cada. | Reinserir a seção. |
+| `sei-nucleo/tests/fixtures/sei5/acompanhamento_listar.html`, `sei-nucleo/tests/fixtures/LEIAME.md` | Tela real anonimizada nova (a primeira que o fork acrescenta às fixtures do upstream) e uma seção no LEIAME descrevendo a origem e a anonimização. Usadas só pelos testes do `area-trabalho`. | Arquivo novo; no LEIAME, manter as duas versões da tabela do SEI 5 (a do upstream e a linha do fork). |
 | `.github/workflows/sei-pro-max.yml` | Arquivo novo: CI e release do pacote a cada push no `main`. O upstream só tem `pages.yml`, que roda no `master` e por isso não dispara aqui. | — |
 | `AGENTS.md`, `CHANGELOG.md`, `docs/{ARCHITECTURE,ROADMAP,SECURITY,COMPATIBILITY,DESIGN_SYSTEM,UPSTREAM}.md` | Arquivos novos (sem equivalente no upstream). | — |
 

@@ -35,14 +35,16 @@ export function Navegacao() {
   // Fase 2 · C: selo de novos em Recebidos e Gerados (escondido com a navegação recolhida).
   const novos = useNovos();
   const novosDa = (id: string) => (s.recolhida ? 0 : id === 'recebidos' ? novos.recebidos : id === 'gerados' ? novos.gerados : 0);
-  const contagemExterna = (id: string) => (id === 'favoritos' || id === 'historico' ? s.externos[id]?.dados?.length : undefined);
+  // Acompanhamento: o total que o SEI informa (todas as páginas), não só o que foi lido.
+  const contagemExterna = (id: string) =>
+    id === 'favoritos' || id === 'historico' ? s.externos[id]?.dados?.length : id === 'monitorados' ? s.externos.monitorados?.total : undefined;
   return (
     <nav class={`sm-nav${s.recolhida ? ' recolhida' : ''}`} style={{ width: s.largura }} aria-label="Navegação do SEI Pro Max">
       <div class="rolagem">
         <h2>Trabalho</h2>
         <ul>
           {VISOES.filter((v) => v.secao === 'trabalho').map((v) => (
-            <Item key={v.id} v={v} atual={s.visao === v.id} n={contagemDaVisao(v.id, contagens)} aoEscolher={() => ws.definirVisao(v.id)} novos={novosDa(v.id)} />
+            <Item key={v.id} v={v} atual={s.visao === v.id} n={contagemDaVisao(v.id, contagens) ?? contagemExterna(v.id)} aoEscolher={() => ws.definirVisao(v.id)} novos={novosDa(v.id)} />
           ))}
         </ul>
         <h2>Ferramentas</h2>

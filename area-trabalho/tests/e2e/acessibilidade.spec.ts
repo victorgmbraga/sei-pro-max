@@ -138,6 +138,7 @@ for (const tema of ['claro', 'escuro'] as const) {
     for (const [visao, titulo] of [
       ['painel', 'Visão geral'],
       ['prazos', 'Prazos'],
+      ['monitorados', 'Acompanhamento especial'],
       ['favoritos', 'Favoritos'],
       ['historico', 'Histórico'],
       ['pesquisa', 'Pesquisa'],

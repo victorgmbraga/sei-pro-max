@@ -11,7 +11,7 @@
  */
 import type { AcaoProcesso, ListaOpcoesAcao, OpcaoAcao, ResultadoAcao } from '../dominio/acoes';
 import type { AndamentoProcesso, ConteudoDocumento, DadosProcesso, DetalheProcesso, DocumentoProcesso } from '../dominio/detalhe';
-import type { ItemExterno, OrigemExterna } from '../dominio/externos';
+import type { ItemExterno, ListaExterna, OrigemExterna } from '../dominio/externos';
 import type { Processo } from '../dominio/processos';
 import type { PdfGerado } from '../dominio/pdf'; // Entrega 3 · A
 
@@ -93,7 +93,13 @@ export interface FonteDados {
   /** Link do menu do SEI para um destino nativo, quando a tela o oferece. */
   linkNativo(destino: DestinoNativo): string | undefined;
   /** Favoritos ou Histórico do SEI Pro (vazio quando o módulo não tem dados). */
-  externos(qual: OrigemExterna): Promise<ItemExterno[]>;
+  externos(qual: Exclude<OrigemExterna, 'monitorados'>): Promise<ItemExterno[]>;
+  /**
+   * Processos no acompanhamento especial da unidade. No SEI real: um GET no link "Acompanhamento Especial" do menu (a
+   * mesma tela que o usuário abriria) e a leitura da PRIMEIRA página dela; `total` diz quantos acompanhamentos o SEI
+   * informa em todas as páginas. Só em memória. Sem o link no menu: rejeita com `SEI_ACAO_INDISPONIVEL`.
+   */
+  acompanhamentos(sinal?: AbortSignal): Promise<ListaExterna>;
   // Fase 2 · B
   /**
    * Favorita (`favoritar: true`) ou desfavorita o processo no módulo Favoritos do SEI Pro, com o código do próprio

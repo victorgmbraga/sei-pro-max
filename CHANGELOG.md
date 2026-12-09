@@ -19,14 +19,22 @@ Mudanças deste fork. O histórico do SEI Pro original está nas releases do ups
 - Copiar sem área de transferência (página sem HTTPS) mostra o aviso de falha em vez de lançar exceção.
 - Corrigido: **"Acompanhamento especial" não mostrava nenhum processo no SEI real**. A visão filtrava a caixa por um
   campo que só a demonstração preenchia (a linha do Controle não diz se o processo está em acompanhamento). Agora
-  ela abre a tela de Acompanhamento Especial do SEI pelo link do menu, como "Blocos de assinatura", sem contador.
-  Listar dentro do SEI Pro Max espera uma captura anonimizada dessa tela do SEI 5.
+  ela lista a **primeira página da tela de Acompanhamento Especial do SEI** (um GET do link do menu, só ao abrir a
+  visão), com uma coluna "Acompanhamento" (grupo e observação, também no painel e na dica do ícone) e o total que o
+  SEI informa na navegação. Com mais de uma página, um aviso diz quantos foram lidos e "Ver todos no SEI" abre a tela
+  nativa. Lido da tela real anonimizada do SEI 5.0.4; ler as demais páginas espera a captura do POST de paginação.
+- Cabeçalho da tabela: títulos de coluna estreita cortam em vez de sobrepor o da coluna ao lado.
 - Corrigido (build.15): a marca de seleção da lista compacta usava a mesma classe do logo do cabeçalho, que ficou
   espremido numa caixa de 14 px, sem o nome "SEI Pro Max". O e2e da demonstração passou a conferir o logo.
 - Textos revisados: aspas tipográficas, mensagens iguais para o mesmo erro (incluir documento no SEI e na
   demonstração), aviso de Privacidade em Configurações atualizado com o que é guardado e com as ações de escrita.
 
 ### Adicionado
+- **Script de captura anonimizada** (`area-trabalho/scripts/anonimizar-tela.js`), para colar no console do SEI:
+  relê a tela aberta, troca os dados por fictícios (hashes, números de processo, e-mails, endereço, login, nomes,
+  unidade, grupos, observações, dicas, campos), salva `<acao>.html` e lista o que ficou para conferir antes de enviar.
+  Testado no Chromium com uma tela fictícia e com a tela do SEI 4.1 (`tests/e2e/anonimizar-tela.spec.ts`). Primeira
+  captura feita com ele: `sei-nucleo/tests/fixtures/sei5/acompanhamento_listar.html`.
 - **Ícone próprio** (duas setas para cima, no índigo do SEI Pro Max) no pacote instalável, na barra do navegador e na
   página de extensões, e no logo do cabeçalho, que deixa de ser um "S". Versões de 16 e 32 px desenhadas para ficarem
   nítidas. O `dist/` mantém o ícone do SEI Pro Lab.
@@ -36,7 +44,7 @@ Mudanças deste fork. O histórico do SEI Pro original está nas releases do ups
     preferências deste navegador ("Restaurar padrões" não as apaga; "Limpar marcações" sim) e o diagnóstico leva só o
     número de cada passo e a marcação.
   - Diagnóstico diz se o usuário e a unidade foram identificados na tela (só "sim"/"não").
-  - **Auditoria de acessibilidade automática** (axe-core, WCAG 2.2 AA e boas práticas) em 26 telas, nos temas claro e
+  - **Auditoria de acessibilidade automática** (axe-core, WCAG 2.2 AA e boas práticas) em 27 telas, nos temas claro e
     escuro, a cada push (`tests/e2e/acessibilidade.spec.ts`). Correções: contraste do aviso de erro (2,28:1 → 4,5:1 ou
     mais), região rolável das tramitações alcançável pelo teclado, caixa de seleção da lista compacta que ficava
     dentro de uma opção do `listbox`, cabeçalhos de diálogo e de coluna do quadro que viravam marcos da página, `h1` em

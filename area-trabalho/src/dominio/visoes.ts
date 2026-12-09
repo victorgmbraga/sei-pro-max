@@ -37,7 +37,7 @@ export interface DefinicaoVisao {
   id: IdVisao;
   rotulo: string;
   icone: NomeIcone;
-  /** `lista`: recorte da caixa; `externa`: lista que vem de outro módulo do SEI Pro (favoritos, histórico). */
+  /** `lista`: recorte da caixa; `externa`: lista de outra origem (favoritos e histórico do SEI Pro, acompanhamento do SEI). */
   tipo: 'painel' | 'lista' | 'externa' | 'nativo' | 'pesquisa' | 'configuracoes';
   dica: string;
   secao: 'trabalho' | 'ferramentas';
@@ -50,9 +50,9 @@ export const VISOES: DefinicaoVisao[] = [
   { id: 'meus', rotulo: 'Atribuídos a mim', icone: 'usuario', tipo: 'lista', dica: 'Processos atribuídos ao seu usuário', secao: 'trabalho' },
   { id: 'pendencias', rotulo: 'Pendências', icone: 'alerta', tipo: 'lista', dica: 'Não visualizados, documentos novos, prazos vencendo, retornos atrasados e anotações prioritárias', secao: 'trabalho' },
   { id: 'prazos', rotulo: 'Prazos', icone: 'relogio', tipo: 'lista', dica: 'Processos com prazo ou retorno programado, do mais urgente ao mais distante', secao: 'trabalho' },
-  // Nativa: o SEI só lista o acompanhamento especial na tela própria (`acompanhamento_listar`), e a linha da caixa não
-  // diz se o processo está nele. Ler essa tela pede uma captura real (ver docs/COMPATIBILITY.md).
-  { id: 'monitorados', rotulo: 'Acompanhamento especial', icone: 'olho', tipo: 'nativo', dica: 'Abre o acompanhamento especial na interface original do SEI', secao: 'trabalho' },
+  // Externa: a linha da caixa não diz se o processo está no acompanhamento; a lista vem da tela própria do SEI
+  // (`acompanhamento_listar`), lida pelo link do menu. Só a primeira página (ver docs/COMPATIBILITY.md).
+  { id: 'monitorados', rotulo: 'Acompanhamento especial', icone: 'olho', tipo: 'externa', dica: 'Processos no acompanhamento especial da unidade, da tela do SEI', secao: 'trabalho' },
   { id: 'favoritos', rotulo: 'Favoritos', icone: 'estrela', tipo: 'externa', dica: 'Favoritos do SEI Pro', secao: 'ferramentas' },
   { id: 'historico', rotulo: 'Histórico', icone: 'historico', tipo: 'externa', dica: 'Processos visitados, do Histórico do SEI Pro (somente leitura)', secao: 'ferramentas' },
   { id: 'blocos', rotulo: 'Blocos de assinatura', icone: 'caneta', tipo: 'nativo', dica: 'Abre os blocos de assinatura na interface original do SEI', secao: 'ferramentas' },

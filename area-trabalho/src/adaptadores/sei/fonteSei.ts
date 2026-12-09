@@ -36,6 +36,7 @@ import type { LeituraTabela, Processo } from '../../dominio/processos';
 import { fetchSoDaOrigem, linkMesmaOrigem } from '../../seguranca/urls';
 import type { ContextoSessao, DestinoNativo, FonteDados, ResultadoLista, SondasPagina } from '../fonte';
 import { lerFavoritos, lerHistorico } from './externos';
+import { itensDoAcompanhamento, lerAcompanhamentos } from './acompanhamento';
 import { criarFavoritador } from './favoritar'; // Fase 2 · B
 import { andamentoDe, conteudoDe, dadosDe, detalheDe } from './mapear';
 import { criarCacheLimitado, criarLimitador } from './cache';
@@ -356,7 +357,15 @@ export function criarFonteSei(dep: DependenciasFonteSei): FonteDados {
 
     sondas: () => sondarPagina(dep.doc, linkNativo),
 
-    async externos(qual: OrigemExterna): Promise<ItemExterno[]> {
+    // Acompanhamento Especial: o link do menu do SEI (o mesmo do clique do usuário), um GET, a primeira página.
+    async acompanhamentos(sinal) {
+      const link = linkNativo('acompanhamento');
+      if (!link) throw new ErroSei('SEI_ACAO_INDISPONIVEL', 'Esta tela do SEI não oferece o link do Acompanhamento Especial no menu.');
+      const pagina = await limitar(() => sei.http.obter(link, { sinal }));
+      return itensDoAcompanhamento(lerAcompanhamentos(pagina.doc, pagina.url));
+    },
+
+    async externos(qual: Exclude<OrigemExterna, 'monitorados'>): Promise<ItemExterno[]> {
       if (!dep.armazenamento) return [];
       const c = { host: contexto.host, login: contexto.usuario.login, unidade: { id: contexto.unidade.id, sigla: contexto.unidade.sigla } };
       return qual === 'favoritos' ? lerFavoritos(dep.armazenamento, c) : lerHistorico(dep.armazenamento, c);

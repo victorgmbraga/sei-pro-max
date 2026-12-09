@@ -3,7 +3,7 @@
  * esqueletos, carga progressiva e cancelamento. Implementa o mesmo contrato do SEI real.
  */
 import { ErroSei } from '../../../../sei-nucleo/src/sessao/erros';
-import type { ItemExterno, OrigemExterna } from '../../dominio/externos';
+import type { ItemExterno, ListaExterna, OrigemExterna } from '../../dominio/externos';
 import { processoExterno } from '../../dominio/externos';
 import type { Processo } from '../../dominio/processos';
 import type { FonteDados } from '../fonte';
@@ -152,7 +152,21 @@ export function criarFonteDemo(o: OpcoesDemo = {}): FonteDados & { base: BaseDem
     linkNativo: () => undefined,
     sondas: () => ({ estruturas: {}, contagens: {}, linksMenu: { controle: false, pesquisa: false, blocosAssinatura: false, acompanhamento: false } }),
 
-    async externos(qual: OrigemExterna): Promise<ItemExterno[]> {
+    // Acompanhamento especial da demonstração: os processos da caixa marcados nele (e o que as ações mudaram).
+    async acompanhamentos(sinal): Promise<ListaExterna> {
+      await esperar(150 * lat, sinal);
+      const itens: ItemExterno[] = [...porId.values()]
+        .filter((p) => p.acompanhamentoEspecial)
+        .map((p) => ({
+          id: p.id,
+          protocolo: p.protocolo,
+          tipo: p.tipo,
+          acompanhamento: { grupos: p.acompanhamentoGrupo ? [p.acompanhamentoGrupo] : [], observacoes: observacoes.has(p.id) ? [observacoes.get(p.id)!] : [] },
+        }));
+      return { itens, total: itens.length, lidos: itens.length };
+    },
+
+    async externos(qual: Exclude<OrigemExterna, 'monitorados'>): Promise<ItemExterno[]> {
       await esperar(150 * lat);
       // Fase 2 · B: os favoritos da demonstração vivem em memória e mudam pela estrela.
       if (qual === 'favoritos') return [...favoritosDemo().values()].sort((a, b) => (b.quando ?? 0) - (a.quando ?? 0));

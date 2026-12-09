@@ -6,6 +6,7 @@ import { consultar } from '../../src/dominio/consulta';
 import { criarWorkspace, MAX_ABAS, VISOES_NATIVAS } from '../../src/estado/workspace';
 import { VISOES } from '../../src/dominio/visoes';
 import { chavePreferencias, criarArmazemPreferencias } from '../../src/persistencia/preferencias';
+import { ErroSei } from '../../../sei-nucleo/src/sessao/erros';
 
 const HOJE = new Date(2026, 11, 7);
 const espera = () => new Promise((r) => setTimeout(r, 0));
@@ -192,19 +193,79 @@ describe('workspace', () => {
     expect(ws.store.get().aviso?.tom).toBe('erro');
   });
 
-  it('acompanhamento especial leva à tela do SEI pelo link do menu; sem o link, avisa com o nome do menu', async () => {
+  it('acompanhamento especial é uma lista lida da fonte, sem sair para o SEI', async () => {
     const { ws, fonte, saidas } = montar();
     await ws.iniciar();
     ws.definirVisao('monitorados');
+    expect(ws.store.get().visao).toBe('monitorados');
+    await ate(() => ws.store.get().externos.monitorados?.estado === 'pronto');
+    const r = ws.store.get().externos.monitorados!;
+    const marcados = fonte.base.processos.filter((p) => p.acompanhamentoEspecial);
+    expect(marcados.length).toBeGreaterThan(0);
+    expect(r).toMatchObject({ total: marcados.length, lidos: marcados.length });
+    expect(r.dados!.map((i) => i.id)).toEqual(marcados.map((p) => p.id));
+    expect(saidas).toEqual([]);
+  });
+
+  it('lista parcial do SEI: guarda total e lidos; "ver todos" segue o link do menu ou avisa sem ele', async () => {
+    const { ws, fonte, saidas } = montar();
+    fonte.acompanhamentos = async () => ({ itens: [{ id: 'fora1', protocolo: '00000.000001/0000-00', acompanhamento: { grupos: ['Grupo 01'], observacoes: [] } }], total: 678, lidos: 50 });
+    await ws.iniciar();
+    ws.definirVisao('monitorados');
+    await ate(() => ws.store.get().externos.monitorados?.estado === 'pronto');
+    expect(ws.store.get().externos.monitorados).toMatchObject({ total: 678, lidos: 50 });
+    expect(ws.store.get().foraDaCaixa.has('fora1')).toBe(true);
+    expect(ws.store.get().porId.get('fora1')).toMatchObject({ acompanhamentoEspecial: true, acompanhamentoGrupo: 'Grupo 01' });
+    ws.abrirTelaDoSei('acompanhamento', 'Acompanhamento Especial');
     expect(saidas).toEqual([]);
     expect(ws.store.get().aviso).toMatchObject({ tom: 'erro', texto: expect.stringContaining('Acompanhamento Especial') });
-    const pedidos: string[] = [];
-    fonte.linkNativo = (d) => (pedidos.push(d), d === 'acompanhamento' ? 'https://sei.exemplo.gov.br/sei/controlador.php?acao=acompanhamento_listar' : undefined);
-    const antes = ws.store.get().visao;
-    ws.definirVisao('monitorados');
-    expect(pedidos).toEqual(['acompanhamento']);
+    fonte.linkNativo = (d) => (d === 'acompanhamento' ? 'https://sei.exemplo.gov.br/sei/controlador.php?acao=acompanhamento_listar' : undefined);
+    ws.abrirTelaDoSei('acompanhamento', 'Acompanhamento Especial');
     expect(saidas).toEqual(['https://sei.exemplo.gov.br/sei/controlador.php?acao=acompanhamento_listar']);
-    expect(ws.store.get().visao).toBe(antes); // não vira uma lista vazia
+  });
+
+  it('falha ao ler o acompanhamento fica na lista, com o código; tentar de novo relê', async () => {
+    const { ws, fonte } = montar();
+    let vezes = 0;
+    const original = fonte.acompanhamentos.bind(fonte);
+    fonte.acompanhamentos = async (sinal) => {
+      vezes += 1;
+      if (vezes === 1) throw new ErroSei('SEI_ACAO_INDISPONIVEL', 'Esta tela do SEI não oferece o link do Acompanhamento Especial no menu.');
+      return original(sinal);
+    };
+    await ws.iniciar();
+    ws.definirVisao('monitorados');
+    await ate(() => ws.store.get().externos.monitorados?.estado === 'erro');
+    expect(ws.store.get().externos.monitorados?.codigo).toBe('SEI_ACAO_INDISPONIVEL');
+    ws.carregarExternos('monitorados', true);
+    await ate(() => ws.store.get().externos.monitorados?.estado === 'pronto');
+    expect(vezes).toBe(2);
+  });
+
+  it('gravar um acompanhamento relê a lista (à vista) ou a descarta (fora da vista)', async () => {
+    const { ws, fonte } = montar();
+    let leituras = 0;
+    const original = fonte.acompanhamentos.bind(fonte);
+    fonte.acompanhamentos = (sinal) => ((leituras += 1), original(sinal));
+    await ws.iniciar();
+    ws.definirVisao('monitorados');
+    await ate(() => ws.store.get().externos.monitorados?.estado === 'pronto');
+    const p = ws.store.get().processos.find((x) => !x.sigiloso && !x.acompanhamentoEspecial && fonte.base.detalhes.get(x.id)!.acoes.acompanhamento)!;
+    const gravar = async () => {
+      ws.abrir(p.id);
+      await ate(() => ws.store.get().detalhes[p.id]?.estado === 'pronto');
+      ws.preverAcao(p.id, { tipo: 'acompanhamento', observacao: `Observação fictícia ${leituras}` });
+      await ate(() => ws.store.get().acao?.fase === 'revisar');
+      await ws.confirmarAcao();
+      expect(ws.store.get().acao?.fase).toBe('feito');
+    };
+    await gravar();
+    await ate(() => leituras === 2 && ws.store.get().externos.monitorados?.estado === 'pronto');
+    expect(ws.store.get().externos.monitorados!.dados!.some((i) => i.id === p.id)).toBe(true);
+    ws.definirVisao('recebidos');
+    await gravar();
+    expect(ws.store.get().externos.monitorados).toBeUndefined();
+    expect(leituras).toBe(2);
   });
 
   it('toda visão nativa sabe qual link do menu do SEI seguir', () => {

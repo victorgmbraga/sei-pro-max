@@ -50,3 +50,6 @@ export function paginaDaFixture(caminho: string): Pagina {
 }
 
 export const documentoDaFixture = (caminho: string): Document => paginaDaFixture(caminho).doc;
+
+/** HTML qualquer (variação de uma fixture) analisado como o núcleo analisa. */
+export const documentoDeHtml = (html: string): Document => analisar(html);

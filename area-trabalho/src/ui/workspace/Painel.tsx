@@ -14,6 +14,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { ConteudoDocumento, DadosProcesso, DetalheProcesso, DocumentoProcesso, NivelAcesso } from '../../dominio/detalhe';
 import type { Processo } from '../../dominio/processos';
+import { observacaoDoAcompanhamento } from '../../dominio/externos';
 import { useStore } from '../../estado/store';
 import type { AbaPainel, Remoto } from '../../estado/workspace';
 import { Alerta, Botao, BotaoIcone, Esqueleto, Marcador, Selo, Vazio } from '../componentes/basicos';
@@ -572,6 +573,12 @@ function Detalhes({ p, detalhe }: { p: Processo; detalhe?: DetalheProcesso }) {
             <>
               <dt>Acompanhamento especial</dt>
               <dd>{p.acompanhamentoGrupo || 'Sim'}</dd>
+              {observacaoDoAcompanhamento(p) && (
+                <>
+                  <dt>Observação do acompanhamento</dt>
+                  <dd>{observacaoDoAcompanhamento(p)}</dd>
+                </>
+              )}
             </>
           )}
           {p.prioridade && (

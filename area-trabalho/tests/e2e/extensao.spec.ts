@@ -41,21 +41,40 @@ test('sempre ativo: abre sozinho no Controle de Processos e lista a caixa real',
   expect(externos, 'nenhuma requisição para fora do SEI').toEqual([]);
 });
 
-test('Acompanhamento especial leva à tela do SEI pelo link do menu, sem contador inventado', async ({ ext }) => {
+test('Acompanhamento especial lista a primeira página da tela do SEI, lida pelo link do menu só quando pedida', async ({ ext }) => {
   const p = await ext.contexto.newPage();
+  const leituras: string[] = [];
+  p.on('request', (r) => {
+    if (r.url().includes('acao=acompanhamento_listar')) leituras.push(r.url());
+  });
   await p.goto(CONTROLE);
   const ws = workspace(p);
   const item = ws.getByRole('navigation').getByRole('button', { name: /Acompanhamento especial/ });
   await expect(ws.getByRole('navigation').getByRole('button', { name: /Recebidos/ })).toContainText(/\d+/);
-  // A linha da caixa não diz se o processo está em acompanhamento especial: nada de número ao lado.
+  // A linha da caixa não diz se o processo está em acompanhamento especial: sem número antes de ler a tela do SEI.
   await expect(item).not.toContainText(/\d/);
+  expect(leituras, 'nada lido sem o usuário pedir').toEqual([]);
+
+  await item.click();
+  // O processo em dois acompanhamentos aparece uma vez, com os dois grupos e a observação (coluna desta visão).
+  const linha = ws.getByRole('row').filter({ hasText: '00000.000001/0000-00' });
+  await expect(linha).toHaveCount(1);
+  await expect(linha).toContainText('Grupo 01, Grupo 02 · Observação 01');
+  await expect(ws.getByRole('columnheader', { name: 'Acompanhamento' })).toBeVisible();
+  await expect(ws.getByText('O SEI informa 678 acompanhamentos. Aqui estão os 50 da primeira página da tela dele.')).toBeVisible();
+  await expect(item).toContainText('678');
+  expect(leituras).toHaveLength(1);
+  const lida = new URL(leituras[0]!);
+  expect(lida.host).toBe(`${HOST}:${PORTA}`);
+  expect(lida.searchParams.get('infra_hash')).toMatch(/^0{64}$/); // o link que o próprio SEI pôs no menu
+  await expect(ws).toBeVisible(); // continua no workspace
+
+  // "Ver todos no SEI" sai para a tela do SEI pelo mesmo link do menu.
   const [ida] = await Promise.all([
     p.waitForRequest((r) => r.isNavigationRequest() && r.url().includes('acao=acompanhamento_listar')),
-    item.click(),
+    ws.getByRole('button', { name: 'Ver todos no SEI' }).click(),
   ]);
-  const url = new URL(ida.url());
-  expect(url.host).toBe(`${HOST}:${PORTA}`);
-  expect(url.searchParams.get('infra_hash')).toMatch(/^0{64}$/); // o link que o próprio SEI pôs no menu
+  expect(ida.url()).toBe(lida.href);
 });
 
 test('"Interface original" fica lembrada até reabrir o workspace', async ({ ext }) => {

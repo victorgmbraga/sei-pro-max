@@ -193,8 +193,30 @@ function CorpoLista() {
       </Vazio>
     );
   }
-  if (externo?.estado === 'carregando') return <Vazio icone="carregando" titulo="Lendo do SEI Pro…" />;
-  if (externo?.estado === 'erro') return <Vazio icone="alerta" titulo="Não foi possível ler a lista">{externo.erro}</Vazio>;
+  const acompanhamento = def.id === 'monitorados';
+  const abrirNoSei = () => ws.abrirTelaDoSei('acompanhamento', 'Acompanhamento Especial');
+  if (externo?.estado === 'carregando') return <Vazio icone="carregando" titulo={acompanhamento ? 'Lendo o acompanhamento especial do SEI…' : 'Lendo do SEI Pro…'} />;
+  if (externo?.estado === 'erro')
+    return (
+      <Vazio
+        icone="alerta"
+        titulo="Não foi possível ler a lista"
+        acoes={
+          acompanhamento ? (
+            <>
+              <Botao variante="primario" icone="recarregar" onClick={() => ws.carregarExternos('monitorados', true)}>
+                Tentar de novo
+              </Botao>
+              <Botao icone="voltar" onClick={abrirNoSei}>
+                Abrir no SEI
+              </Botao>
+            </>
+          ) : undefined
+        }
+      >
+        {externo.erro}
+      </Vazio>
+    );
   if (s.carga.estado === 'carregando' && !consulta.base.length && def.tipo !== 'externa') return <EsqueletoLista />;
   if (!consulta.filtrados.length) {
     if (s.busca.trim())
@@ -206,9 +228,29 @@ function CorpoLista() {
     if (def.id === 'favoritos')
       return <Vazio icone="estrela" titulo="Nenhum favorito">Os favoritos do SEI Pro (módulo Favoritos) aparecem aqui. Favorite processos pela estrela no cabeçalho do processo.</Vazio>;
     if (def.id === 'historico') return <Vazio icone="historico" titulo="Histórico vazio">O Histórico do SEI Pro registra os processos que você abre no SEI.</Vazio>;
+    if (acompanhamento) return <Vazio icone="olho" titulo="Nenhum processo em acompanhamento especial">A tela de Acompanhamento Especial do SEI não trouxe nenhum processo desta unidade.</Vazio>;
     return <Vazio icone="ok" titulo="Nada por aqui">{def.dica}.</Vazio>;
   }
-  return s.modo === 'quadro' ? <Quadro /> : <Lista />;
+  const parcial = acompanhamento && externo?.total !== undefined && externo.lidos !== undefined && externo.lidos < externo.total;
+  return (
+    <>
+      {parcial && (
+        <div style={{ padding: '8px 16px 0' }}>
+          <Alerta
+            tom="aviso"
+            acoes={
+              <Botao pequeno icone="voltar" onClick={abrirNoSei}>
+                Ver todos no SEI
+              </Botao>
+            }
+          >
+            O SEI informa {plural(externo.total!, 'acompanhamento', 'acompanhamentos')}. Aqui estão os {numero(externo.lidos!)} da primeira página da tela dele.
+          </Alerta>
+        </div>
+      )}
+      {s.modo === 'quadro' ? <Quadro /> : <Lista />}
+    </>
+  );
 }
 
 function EsqueletoLista() {

@@ -70,9 +70,9 @@ describe('preferências', () => {
     expect(p.larguraPainel).toBe(LIMITES.painel.min);
     expect(p.colunas).toEqual(['tipo']);
     expect(p.visaoInicial).toBe(preferenciasPadrao().visaoInicial);
-    // Visão nativa (leva à interface original) não pode ser a inicial: abriria o SEI sozinha.
-    expect(normalizar({ visaoInicial: 'monitorados' }).visaoInicial).toBe(preferenciasPadrao().visaoInicial);
+    // Visão nativa (leva à interface original) não pode ser a inicial: abriria o SEI sozinha. O acompanhamento é lista.
     expect(normalizar({ visaoInicial: 'blocos' }).visaoInicial).toBe(preferenciasPadrao().visaoInicial);
+    expect(normalizar({ visaoInicial: 'monitorados' }).visaoInicial).toBe('monitorados');
   });
   it('limita filtros salvos e o tamanho dos nomes', () => {
     const filtros = Array.from({ length: 50 }, (_, i) => ({ id: `f${i}`, nome: 'x'.repeat(200), busca: 'novo:sim', visao: 'recebidos' }));
@@ -158,5 +158,8 @@ describe('interface pura', () => {
     expect(colunasQueCabem(todas, FIXAS + 160 + 120)).toEqual(['especificacao', 'prazo']);
     expect(colunasQueCabem(todas, FIXAS)).toEqual([]);
     expect(colunasQueCabem(todas, 0)).toEqual([...todas]);
+    // Acompanhamento especial: grupo e observação são a última coluna a sair.
+    expect(colunasQueCabem(['acompanhamento', ...todas] as const, FIXAS + 180 + 160)).toEqual(['acompanhamento', 'especificacao']);
+    expect(colunasQueCabem(['acompanhamento', ...todas] as const, FIXAS + 200)).toEqual(['acompanhamento']);
   });
 });

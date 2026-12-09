@@ -108,3 +108,142 @@ test('tela real anonimizada do SEI 4.1: os nomes que ainda restavam saem', async
   for (const mantido of ['class="ancoraSigla">usuario.teste<', 'Lista de Acompanhamentos (1 registro):', 'title="Alterar Acompanhamento"', '26/07/2024 12:52:53', 'id_acompanhamento=6507'])
     expect(arquivo, mantido).toContain(mantido);
 });
+
+// ---- Listas com páginas: a 2ª e a última pelo mesmo POST do clique em "próxima página". ----
+
+const URL_LISTA = `https://sei.orgao-teste.gov.br/sei/controlador.php?acao=acompanhamento_listar&infra_hash=${H('9c')}`;
+const ACTION = `controlador.php?acao=acompanhamento_listar&acao_origem=acompanhamento_listar&infra_hash=${H('d4')}`;
+/** Processos fictícios por página (o 1º da página 1 repete o último da 0, como numa lista que mudou entre leituras). */
+const PROCESSOS = [['12345.000101/2025-01', '12345.000102/2025-02'], ['12345.000102/2025-02', '12345.000201/2025-03'], ['12345.000301/2025-04']];
+
+const paginaFicticia = (n: number) => `<!DOCTYPE html>
+<html lang="pt-br"><head><meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1"><title>SEI - Acompanhamento Especial</title></head>
+<body>
+<a id="lnkUsuarioSistema" title="Joana D'Ávila Lima - joana.lima/SEAD">Joana D'Ávila Lima</a>
+<form id="frmAcompanhamentoLista" method="post" action="${ACTION}">
+<select id="selGrupoAcompanhamento" name="selGrupoAcompanhamento"><option value="">Todos</option><option value="31" selected>Contratos TI</option></select>
+<input type="text" id="txtObservacao" name="txtObservacao" value="ação">
+<input type="checkbox" name="chkInfraItem" value="1">
+<input type="submit" name="sbmPesquisar" value="Pesquisar">
+<div id="divInfraAreaPaginacaoSuperior">${n < 2 ? `<a id="lnkInfraProximaPaginaSuperior" href="javascript:void(0);" onclick="infraAcaoPaginar('+',${n},'Infra', null);">próxima</a> <a id="lnkInfraUltimaPaginaSuperior" href="javascript:void(0);" onclick="infraAcaoPaginar('=',2,'Infra', null);">última</a>` : ''}</div>
+<table id="tblAcompanhamentos" class="infraTable">
+<caption class="infraCaption">Lista de Acompanhamentos (5 registros - ${n * 2 + 1} a ${Math.min(n * 2 + 2, 5)}):</caption>
+<tr><th>Processo</th><th>Usuário</th><th>Grupo</th><th>Observação</th></tr>
+${PROCESSOS[n]!.map((p, i) => `<tr><td><a href="controlador.php?acao=procedimento_trabalhar&id_procedimento=${555000 + n * 10 + i}&infra_hash=${H('e5')}">${p}</a></td><td><a title="Carlos Mendes" class="ancoraSigla">carlos.mendes@sead.orgao-teste.gov.br</a></td><td>Contratos TI</td><td>Ligar para Marcos Antônio (página ${n})</td></tr>`).join('\n')}
+</table>
+<input type="hidden" id="hdnInfraItemId" name="hdnInfraItemId" value="77">
+<input type="hidden" id="hdnInfraItensSelecionados" name="hdnInfraItensSelecionados" value="1,2">
+<input type="hidden" id="hdnInfraHashCriterios" name="hdnInfraHashCriterios" value="17be025500630169f05b45d60a4c3ad0">
+<input type="hidden" id="hdnInfraPaginaAtual" name="hdnInfraPaginaAtual" value="${n}">
+<input type="hidden" id="hdnInfraPrefixoCookie" name="hdnInfraPrefixoCookie" value="SEAD_SEI_joana_lima">
+</form>
+</body></html>`;
+
+/** Serve a lista: GET devolve a página 0; POST devolve a página pedida em `hdnInfraPaginaAtual` (ou `responder`). */
+async function capturarPaginas(page: import('@playwright/test').Page, paginas: string, responder?: (n: number) => number) {
+  const posts: { url: string; corpo: Buffer; tipo: string }[] = [];
+  await page.route('https://sei.orgao-teste.gov.br/**', async (r) => {
+    const req = r.request();
+    let n = 0;
+    if (req.method() === 'POST') {
+      const corpo = req.postDataBuffer()!;
+      posts.push({ url: req.url(), corpo, tipo: (await req.allHeaders())['content-type'] ?? '' });
+      n = Number(/(?:^|&)hdnInfraPaginaAtual=(\d+)/.exec(corpo.toString('latin1'))?.[1] ?? 0);
+      if (responder) n = responder(n);
+    }
+    await r.fulfill({ status: 200, headers: { 'Content-Type': 'text/html; charset=iso-8859-1' }, body: Buffer.from(paginaFicticia(n), 'latin1') });
+  });
+  const downloads: import('@playwright/test').Download[] = [];
+  page.on('download', (d) => downloads.push(d));
+  const console_: string[] = [];
+  page.on('console', (m) => console_.push(m.text()));
+  await page.goto(URL_LISTA);
+  const script = SCRIPT.replace('const PAGINAS = [0];', `const PAGINAS = ${paginas};`);
+  expect(script).not.toBe(SCRIPT);
+  const retorno = (await page.evaluate(script)) as { arquivos?: { nome: string; linhas: number }[]; sobras?: string[] } | undefined;
+  return { posts, downloads, retorno, console: () => console_.join('\n') };
+}
+
+test('lista com páginas: 2ª e última pelo POST do formulário, mesmos fictícios em todos os arquivos', async ({ page }) => {
+  const { posts, downloads, retorno } = await capturarPaginas(page, "[0, 1, 'ultima']");
+  expect(retorno?.sobras).toEqual([]);
+  expect(retorno?.arquivos).toEqual([
+    { nome: 'acompanhamento_listar.html', linhas: 2 },
+    { nome: 'acompanhamento_listar_p1.html', linhas: 2 },
+    { nome: 'acompanhamento_listar_p2.html', linhas: 1 },
+  ]);
+  // O POST: o action do formulário (que o SEI entregou), em Latin-1, os campos que o navegador mandaria.
+  expect(posts.map((p) => p.url)).toEqual([0, 1].map(() => new URL(ACTION, URL_LISTA).href));
+  for (const p of posts) expect(p.tipo).toBe('application/x-www-form-urlencoded; charset=ISO-8859-1');
+  expect(posts.map((p) => p.corpo.toString('latin1'))).toEqual([1, 2].map((n) =>
+    `selGrupoAcompanhamento=31&txtObservacao=a%E7%E3o&hdnInfraItemId=&hdnInfraItensSelecionados=&hdnInfraHashCriterios=17be025500630169f05b45d60a4c3ad0&hdnInfraPaginaAtual=${n}&hdnInfraPrefixoCookie=SEAD_SEI_joana_lima`));
+
+  await expect.poll(() => downloads.length).toBe(3);
+  const arquivos = await Promise.all(downloads.map(async (d) => ({ nome: d.suggestedFilename(), texto: readFileSync((await d.path())!, 'utf8') })));
+  const [p0, p1, p2] = arquivos.map((a) => a.texto);
+  for (const { nome, texto } of arquivos)
+    for (const original of ['Joana', 'joana', 'SEAD', 'Carlos', 'carlos', 'Contratos TI', 'Marcos', '12345', 'orgao-teste', H('9c'), H('d4'), H('e5')])
+      expect(texto, `${nome}: ${original}`).not.toContain(original);
+  expect(p0!.startsWith(`<!-- url: https://sei.exemplo.gov.br/sei/controlador.php?acao=acompanhamento_listar&infra_hash=${ZEROS} -->\n<!DOCTYPE html>`)).toBe(true);
+  expect(p1!.startsWith(`<!-- url: https://sei.exemplo.gov.br/sei/controlador.php?acao=acompanhamento_listar&acao_origem=acompanhamento_listar&infra_hash=${ZEROS} -->\n<!-- post: hdnInfraPaginaAtual=1 (os demais campos: os do formulário da página 0) -->\n<!DOCTYPE html>`)).toBe(true);
+  expect(p2).toContain('<!-- post: hdnInfraPaginaAtual=2 ');
+  // O mesmo processo, grupo e usuário viram o mesmo fictício nas três páginas.
+  const numeros = (t: string) => [...t.matchAll(/>(\d{5}\.\d{6}\/\d{4}-\d{2})</g)].map((m) => m[1]);
+  expect([numeros(p0!), numeros(p1!), numeros(p2!)]).toEqual([
+    ['00000.000001/0000-00', '00000.000002/0000-00'], ['00000.000002/0000-00', '00000.000003/0000-00'], ['00000.000004/0000-00']]);
+  for (const t of [p0!, p1!, p2!]) {
+    expect(t).toContain('<td>Grupo 01</td>');
+    expect(t).toContain('<a title="Usuário 02" class="ancoraSigla">Usuário 01</a>');
+  }
+  expect(p1).toContain('Lista de Acompanhamentos (5 registros - 3 a 4):');
+  expect(p1).toContain('id="hdnInfraPaginaAtual" name="hdnInfraPaginaAtual" value="1"');
+  expect(p2).toContain('id_procedimento=555020');
+});
+
+test('lista com páginas: se o SEI devolve outra página, nada é salvo', async ({ page }) => {
+  const { posts, downloads, retorno, console: log } = await capturarPaginas(page, '[0, 1]', () => 0);
+  expect(posts).toHaveLength(1);
+  expect(retorno).toBeUndefined();
+  expect(log()).toContain('A página 2 não veio (o SEI devolveu a página 1). Nada foi salvo.');
+  await page.waitForTimeout(300);
+  expect(downloads).toHaveLength(0);
+});
+
+test('sem pedir outras páginas, nenhum POST', async ({ page }) => {
+  const { posts, downloads, retorno } = await capturarPaginas(page, '[0] /* padrão */');
+  expect(posts).toHaveLength(0);
+  expect(retorno?.arquivos).toEqual([{ nome: 'acompanhamento_listar.html', linhas: 2 }]);
+  await expect.poll(() => downloads.length).toBe(1);
+});
+
+test('tela real do SEI 5.0.4: acha o formulário, a última página (14ª) e manda os campos dele', async ({ page }) => {
+  const bruto = readFileSync(new URL('../../../sei-nucleo/tests/fixtures/sei5/acompanhamento_listar.html', import.meta.url), 'utf8');
+  const url = /^<!-- url: (\S+) -->/.exec(bruto)![1]!;
+  const html = bruto.replace(/^<!-- url: .*? -->\n/, '');
+  const posts: string[] = [];
+  await page.route(`${new URL(url).origin}/**`, async (r) => {
+    const req = r.request();
+    let corpo = html;
+    if (req.method() === 'POST') {
+      const pedido = req.postDataBuffer()!.toString('latin1');
+      posts.push(`${req.url()} ${pedido}`);
+      const n = /(?:^|&)hdnInfraPaginaAtual=(\d+)/.exec(pedido)![1];
+      corpo = html.replace('name="hdnInfraPaginaAtual" value="0"', `name="hdnInfraPaginaAtual" value="${n}"`);
+    }
+    await r.fulfill({ status: 200, headers: { 'Content-Type': 'text/html; charset=iso-8859-1' }, body: Buffer.from(corpo, 'latin1') });
+  });
+  const downloads: string[] = [];
+  page.on('download', (d) => downloads.push(d.suggestedFilename()));
+  await page.goto(url);
+  const retorno = (await page.evaluate(SCRIPT.replace('const PAGINAS = [0];', "const PAGINAS = [0, 1, 'ultima'];"))) as { arquivos: { nome: string }[]; sobras: string[] };
+  expect(retorno.sobras).toEqual([]);
+  expect(retorno.arquivos.map((a) => a.nome)).toEqual(['acompanhamento_listar.html', 'acompanhamento_listar_p1.html', 'acompanhamento_listar_p13.html']);
+  await expect.poll(() => downloads.length).toBe(3);
+  // O action do #frmAcompanhamentoLista que a tela entregou; os campos dele, só com a página trocada.
+  const action = /<form id="frmAcompanhamentoLista"[^>]*action="([^"]+)"/.exec(html)![1]!.replace(/&amp;/g, '&');
+  expect(posts.map((p) => p.split(' ')[0])).toEqual([1, 13].map(() => new URL(action, url).href));
+  const campos = (p: string) => p.split(' ')[1]!.split('&').map((c) => c.split('=')[0]);
+  expect(campos(posts[0]!)).toEqual(campos(posts[1]!));
+  expect(campos(posts[0]!)).toEqual(expect.arrayContaining(['hdnInfraPaginaAtual', 'hdnInfraHashCriterios', 'hdnInfraCampoOrd', 'hdnInfraTipoOrd', 'hdnInfraNroItens']));
+  expect(posts.map((p) => /hdnInfraPaginaAtual=(\d+)/.exec(p)![1])).toEqual(['1', '13']);
+});

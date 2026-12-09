@@ -17,6 +17,10 @@ Mudanças deste fork. O histórico do SEI Pro original está nas releases do ups
 - Foco em **SEI 5+ e navegadores Chromium**. Em Configurações, versões anteriores ao SEI 5 aparecem como "não
   suportada"; SEI 4.x e Firefox ficam para depois.
 - Copiar sem área de transferência (página sem HTTPS) mostra o aviso de falha em vez de lançar exceção.
+- Corrigido: **"Acompanhamento especial" não mostrava nenhum processo no SEI real**. A visão filtrava a caixa por um
+  campo que só a demonstração preenchia (a linha do Controle não diz se o processo está em acompanhamento). Agora
+  ela abre a tela de Acompanhamento Especial do SEI pelo link do menu, como "Blocos de assinatura", sem contador.
+  Listar dentro do SEI Pro Max espera uma captura anonimizada dessa tela do SEI 5.
 - Corrigido (build.15): a marca de seleção da lista compacta usava a mesma classe do logo do cabeçalho, que ficou
   espremido numa caixa de 14 px, sem o nome "SEI Pro Max". O e2e da demonstração passou a conferir o logo.
 - Textos revisados: aspas tipográficas, mensagens iguais para o mesmo erro (incluir documento no SEI e na

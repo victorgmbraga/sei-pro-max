@@ -57,7 +57,8 @@ Cada ação mostra a prévia calculada pelo SEI e só grava no clique em "Confir
    usa outros nomes de ícone.
 10. **Atribuir.** Atribua o processo a você e depois remova a atribuição.
 11. **Acompanhamento especial.** Inclua o processo num grupo. Depois, com ele já acompanhado, abra a ação de novo e
-    mude o grupo (era o caso que falhava antes).
+    mude o grupo (era o caso que falhava antes). Por fim, clique em "Acompanhamento especial" na navegação: abre a
+    tela do SEI, com o processo na lista. Volte ao Controle: o SEI Pro Max abre de novo.
 12. **Quadro.** Modo quadro (`3`), colunas por Marcador. Arraste o cartão do processo de teste para outra coluna: o
     diálogo "Marcador" abre preenchido, do processo certo. Feche com Esc: nada é gravado. Faça o mesmo pelo teclado
     (cartão em foco, Shift+F10 → "Mover para…").

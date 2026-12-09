@@ -3,7 +3,8 @@ import { areaMemoria } from '../../../sei-comum/src/armazenamento/area';
 import { criarFonteDemo } from '../../src/adaptadores/demo/fonteDemo';
 import { dadosDemo, gerarDemo, htmlDoDocumento, protocoloDemo } from '../../src/adaptadores/demo/gerador';
 import { consultar } from '../../src/dominio/consulta';
-import { criarWorkspace, MAX_ABAS } from '../../src/estado/workspace';
+import { criarWorkspace, MAX_ABAS, VISOES_NATIVAS } from '../../src/estado/workspace';
+import { VISOES } from '../../src/dominio/visoes';
 import { chavePreferencias, criarArmazemPreferencias } from '../../src/persistencia/preferencias';
 
 const HOJE = new Date(2026, 11, 7);
@@ -189,6 +190,25 @@ describe('workspace', () => {
     // A demonstração não tem SEI: não há link, então não navega e avisa.
     expect(saidas).toEqual([]);
     expect(ws.store.get().aviso?.tom).toBe('erro');
+  });
+
+  it('acompanhamento especial leva à tela do SEI pelo link do menu; sem o link, avisa com o nome do menu', async () => {
+    const { ws, fonte, saidas } = montar();
+    await ws.iniciar();
+    ws.definirVisao('monitorados');
+    expect(saidas).toEqual([]);
+    expect(ws.store.get().aviso).toMatchObject({ tom: 'erro', texto: expect.stringContaining('Acompanhamento Especial') });
+    const pedidos: string[] = [];
+    fonte.linkNativo = (d) => (pedidos.push(d), d === 'acompanhamento' ? 'https://sei.exemplo.gov.br/sei/controlador.php?acao=acompanhamento_listar' : undefined);
+    const antes = ws.store.get().visao;
+    ws.definirVisao('monitorados');
+    expect(pedidos).toEqual(['acompanhamento']);
+    expect(saidas).toEqual(['https://sei.exemplo.gov.br/sei/controlador.php?acao=acompanhamento_listar']);
+    expect(ws.store.get().visao).toBe(antes); // não vira uma lista vazia
+  });
+
+  it('toda visão nativa sabe qual link do menu do SEI seguir', () => {
+    expect(VISOES.filter((v) => v.tipo === 'nativo').map((v) => v.id).sort()).toEqual(Object.keys(VISOES_NATIVAS).sort());
   });
 
   it('copiar sem área de transferência (página sem HTTPS) avisa, sem exceção', async () => {

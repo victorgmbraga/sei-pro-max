@@ -9,17 +9,17 @@ const prazo = (id: string, vencimento: string) => ({ idProcedimento: id, origem:
 describe('visões', () => {
   const eu = processo({ atribuicao: { sigla: 'usuario.demo', nome: 'Usuária Demonstração' } });
   const gerado = processo({ grupo: 'gerados' });
-  const monitorado = processo({ acompanhamentoEspecial: true });
   const vencido = processo({ id: '1', prazo: prazo('1', '2026-12-01') });
   const longe = processo({ id: '2', prazo: prazo('2', '2027-03-01') });
   const novo = processo({ naoVisualizado: true });
-  const todos = [eu, gerado, monitorado, vencido, longe, novo];
+  const todos = [eu, gerado, vencido, longe, novo];
 
-  it('recorta recebidos, gerados, atribuídos e monitorados', () => {
+  it('recorta recebidos, gerados e atribuídos; acompanhamento especial não é recorte da caixa', () => {
     const c = ctx();
     expect(todos.filter(predicadoDa('gerados', c)!)).toEqual([gerado]);
     expect(todos.filter(predicadoDa('meus', c)!)).toEqual([eu]);
-    expect(todos.filter(predicadoDa('monitorados', c)!)).toEqual([monitorado]);
+    // A linha da caixa não diz se o processo está em acompanhamento especial: a visão leva à tela do SEI.
+    expect(predicadoDa('monitorados', c)).toBeNull();
     expect(todos.filter(predicadoDa('recebidos', c)!)).not.toContain(gerado);
     expect(predicadoDa('painel', c)).toBeNull();
   });
@@ -44,15 +44,15 @@ describe('visões', () => {
 
   it('conta tudo numa passada', () => {
     const c = contar(todos, ctx());
-    expect(c.total).toBe(6);
+    expect(c.total).toBe(5);
     expect(c.gerados).toBe(1);
-    expect(c.recebidos).toBe(5);
+    expect(c.recebidos).toBe(4);
     expect(c.meus).toBe(1);
     expect(c.prazosVencidos).toBe(1);
-    expect(c.monitorados).toBe(1);
     expect(c.naoVisualizados).toBe(1);
     expect(contagemDaVisao('gerados', c)).toBe(1);
     expect(contagemDaVisao('pesquisa', c)).toBeUndefined();
+    expect(contagemDaVisao('monitorados', c)).toBeUndefined();
   });
 });
 

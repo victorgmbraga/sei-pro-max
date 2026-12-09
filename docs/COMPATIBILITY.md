@@ -85,7 +85,8 @@ Passo a passo para conferir, do que não muda nada ao que tira o processo da uni
 | Função | Situação |
 |---|---|
 | Três colunas com divisórias redimensionáveis (mouse e teclado) | Testado (demonstração e SEI falso) |
-| Visões: Recebidos, Gerados, Atribuídos a mim, Pendências, Prazos, Acompanhamento especial | Testado (unidade e e2e) |
+| Visões: Recebidos, Gerados, Atribuídos a mim, Pendências, Prazos | Testado (unidade e e2e) |
+| Acompanhamento especial (navegação) | Abre a tela do SEI pelo link do menu (unidade; e2e no SEI falso; o link do menu foi visto no SEI 5.0.4 real). **Não lista dentro do SEI Pro Max**: a linha da caixa não diz se o processo está em acompanhamento, e não há captura da tela `acompanhamento_listar`. Até 09/12/2026 era uma lista filtrada por um campo que só a demonstração preenchia: no SEI real ficava vazia. |
 | Favoritos e Histórico | Lidos do armazenamento do SEI Pro. Favoritar/desfavoritar (estrela, `s`) grava com o código do módulo Favoritos: testado em unidade (o leitor lê de volta, nenhuma requisição) e na demonstração. **Não testado** com o módulo Favoritos aberto na mesma página do SEI real (estrelas dele, painel lateral) nem com aviso de outra aba via `chrome.storage`. |
 | Blocos de assinatura | Abre a tela nativa (link do menu do SEI) |
 | Pesquisa | Localiza processo ou documento pelo número (pesquisa rápida do SEI). A pesquisa avançada abre a tela nativa. |

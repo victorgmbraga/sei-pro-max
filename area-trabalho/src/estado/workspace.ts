@@ -12,7 +12,7 @@
  *   (`confirmarAcao`) sobre ESSA prévia; a gravação em curso não é cancelada nem substituída.
  */
 import { hojeISO } from '../../../sei-comum/src/datas/dias';
-import type { FonteDados, ContextoSessao } from '../adaptadores/fonte';
+import type { FonteDados, ContextoSessao, DestinoNativo } from '../adaptadores/fonte';
 import { candidatasDoErro, type CandidatasUnidade } from '../dominio/candidatas'; // Entrega 3 · C
 import { efeitoNaLinha, nadaGravado, type AcaoProcesso, type ListaOpcoesAcao, type OpcaoAcao, type ResultadoAcao } from '../dominio/acoes';
 import type { AndamentoProcesso, DadosProcesso, DetalheProcesso } from '../dominio/detalhe';
@@ -238,6 +238,12 @@ export interface Workspace {
 
 const processosDasLinhas = (linhas: readonly LinhaLista[]): string[] =>
   linhas.flatMap((l) => (l.tipo === 'processo' ? [l.processo.id] : []));
+
+/** Visões que levam a uma tela do SEI: o link sai do menu do próprio SEI; `nome` é o do menu, para o aviso. */
+export const VISOES_NATIVAS: Partial<Record<IdVisao, { destino: DestinoNativo; nome: string }>> = {
+  blocos: { destino: 'blocosAssinatura', nome: 'Blocos de Assinatura' },
+  monitorados: { destino: 'acompanhamento', nome: 'Acompanhamento Especial' },
+};
 
 export function criarWorkspace(fonte: FonteDados, armazem: ArmazemPreferencias, o: OpcoesWorkspace): Workspace {
   const agora = o.agora ?? (() => Date.now());
@@ -597,9 +603,10 @@ export function criarWorkspace(fonte: FonteDados, armazem: ArmazemPreferencias, 
     definirVisao(id) {
       const def = definicaoDe(id);
       if (def.tipo === 'nativo') {
-        const link = fonte.linkNativo('blocosAssinatura');
+        const nativa = VISOES_NATIVAS[id];
+        const link = nativa && fonte.linkNativo(nativa.destino);
         if (link) ws.sairParaOriginal(link);
-        else avisar('Esta tela do SEI não oferece o link de Blocos de Assinatura no menu.', 'erro');
+        else avisar(`Esta tela do SEI não oferece o link de ${nativa?.nome ?? def.rotulo} no menu.`, 'erro');
         return;
       }
       if (def.tipo === 'externa') ws.carregarExternos(id as OrigemExterna);

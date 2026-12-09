@@ -86,7 +86,6 @@ export function montarDiagnostico(s: EstadoWorkspace, fonte: FonteDados, falhas:
       `atribuição ${n((p) => !!p.atribuicao)}`,
       `última mov. ${n((p) => !!p.ultimaMov)}`,
       `retornos ${n((p) => p.retornos.length > 0)}`,
-      `acomp. especial ${n((p) => p.acompanhamentoEspecial)}`,
       `não visualizados ${n((p) => p.naoVisualizado)}`,
       `documento novo ${n((p) => p.documentoNovo)}`,
       `urgentes ${n((p) => !!p.urgente)}`,

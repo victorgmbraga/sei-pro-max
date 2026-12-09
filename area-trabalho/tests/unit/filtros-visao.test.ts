@@ -47,8 +47,8 @@ describe('filtros por visão: o que é gravado', () => {
     expect(termosGravaveis('novo:sim novo:sim')).toEqual(['novo:sim']);
   });
   it('só visões de lista lembram', () => {
-    expect(['recebidos', 'gerados', 'meus', 'pendencias', 'prazos', 'monitorados', 'favoritos', 'historico'].every((v) => visaoLembravel(v as never))).toBe(true);
-    expect(['painel', 'pesquisa', 'blocos', 'configuracoes'].some((v) => visaoLembravel(v as never))).toBe(false);
+    expect(['recebidos', 'gerados', 'meus', 'pendencias', 'prazos', 'favoritos', 'historico'].every((v) => visaoLembravel(v as never))).toBe(true);
+    expect(['painel', 'pesquisa', 'blocos', 'monitorados', 'configuracoes'].some((v) => visaoLembravel(v as never))).toBe(false);
   });
   it('não regrava quando os filtros não mudam (digitar texto livre)', () => {
     const pv = comFiltrosDaBusca({}, 'recebidos', 'novo:sim');

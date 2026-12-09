@@ -41,6 +41,23 @@ test('sempre ativo: abre sozinho no Controle de Processos e lista a caixa real',
   expect(externos, 'nenhuma requisição para fora do SEI').toEqual([]);
 });
 
+test('Acompanhamento especial leva à tela do SEI pelo link do menu, sem contador inventado', async ({ ext }) => {
+  const p = await ext.contexto.newPage();
+  await p.goto(CONTROLE);
+  const ws = workspace(p);
+  const item = ws.getByRole('navigation').getByRole('button', { name: /Acompanhamento especial/ });
+  await expect(ws.getByRole('navigation').getByRole('button', { name: /Recebidos/ })).toContainText(/\d+/);
+  // A linha da caixa não diz se o processo está em acompanhamento especial: nada de número ao lado.
+  await expect(item).not.toContainText(/\d/);
+  const [ida] = await Promise.all([
+    p.waitForRequest((r) => r.isNavigationRequest() && r.url().includes('acao=acompanhamento_listar')),
+    item.click(),
+  ]);
+  const url = new URL(ida.url());
+  expect(url.host).toBe(`${HOST}:${PORTA}`);
+  expect(url.searchParams.get('infra_hash')).toMatch(/^0{64}$/); // o link que o próprio SEI pôs no menu
+});
+
 test('"Interface original" fica lembrada até reabrir o workspace', async ({ ext }) => {
   const p = await ext.contexto.newPage();
   await p.goto(CONTROLE);

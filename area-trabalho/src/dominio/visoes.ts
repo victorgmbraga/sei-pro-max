@@ -50,7 +50,9 @@ export const VISOES: DefinicaoVisao[] = [
   { id: 'meus', rotulo: 'Atribuídos a mim', icone: 'usuario', tipo: 'lista', dica: 'Processos atribuídos ao seu usuário', secao: 'trabalho' },
   { id: 'pendencias', rotulo: 'Pendências', icone: 'alerta', tipo: 'lista', dica: 'Não visualizados, documentos novos, prazos vencendo, retornos atrasados e anotações prioritárias', secao: 'trabalho' },
   { id: 'prazos', rotulo: 'Prazos', icone: 'relogio', tipo: 'lista', dica: 'Processos com prazo ou retorno programado, do mais urgente ao mais distante', secao: 'trabalho' },
-  { id: 'monitorados', rotulo: 'Acompanhamento especial', icone: 'olho', tipo: 'lista', dica: 'Processos em acompanhamento especial da unidade', secao: 'trabalho' },
+  // Nativa: o SEI só lista o acompanhamento especial na tela própria (`acompanhamento_listar`), e a linha da caixa não
+  // diz se o processo está nele. Ler essa tela pede uma captura real (ver docs/COMPATIBILITY.md).
+  { id: 'monitorados', rotulo: 'Acompanhamento especial', icone: 'olho', tipo: 'nativo', dica: 'Abre o acompanhamento especial na interface original do SEI', secao: 'trabalho' },
   { id: 'favoritos', rotulo: 'Favoritos', icone: 'estrela', tipo: 'externa', dica: 'Favoritos do SEI Pro', secao: 'ferramentas' },
   { id: 'historico', rotulo: 'Histórico', icone: 'historico', tipo: 'externa', dica: 'Processos visitados, do Histórico do SEI Pro (somente leitura)', secao: 'ferramentas' },
   { id: 'blocos', rotulo: 'Blocos de assinatura', icone: 'caneta', tipo: 'nativo', dica: 'Abre os blocos de assinatura na interface original do SEI', secao: 'ferramentas' },
@@ -102,8 +104,6 @@ export function predicadoDa(id: IdVisao, ctx: Ctx): ((p: Processo) => boolean) |
       return (p) => p.grupo === 'gerados';
     case 'meus':
       return (p) => ehEu(p, ctx);
-    case 'monitorados':
-      return (p) => p.acompanhamentoEspecial;
     case 'prazos':
       return (p) => temPrazo(p, ctx);
     case 'pendencias':
@@ -124,7 +124,6 @@ export interface Contagens {
   prazos: number;
   prazosVencidos: number;
   prazosProximos: number;
-  monitorados: number;
   urgentes: number;
   semResponsavel: number;
   retornosAtrasados: number;
@@ -142,7 +141,6 @@ export function contar(processos: readonly Processo[], ctx: Ctx): Contagens {
     prazos: 0,
     prazosVencidos: 0,
     prazosProximos: 0,
-    monitorados: 0,
     urgentes: 0,
     semResponsavel: 0,
     retornosAtrasados: 0,
@@ -158,7 +156,6 @@ export function contar(processos: readonly Processo[], ctx: Ctx): Contagens {
     const d = diasParaVencer(p, ctx);
     if (d !== null && d < 0) c.prazosVencidos += 1;
     else if (d !== null && d <= 3) c.prazosProximos += 1;
-    if (p.acompanhamentoEspecial) c.monitorados += 1;
     if (p.urgente) c.urgentes += 1;
     if (!p.atribuicao) c.semResponsavel += 1;
     if (p.retornos.some((r) => r.atrasado)) c.retornosAtrasados += 1;
@@ -175,8 +172,6 @@ export function contagemDaVisao(id: IdVisao, c: Contagens): number | undefined {
       return c.gerados;
     case 'meus':
       return c.meus;
-    case 'monitorados':
-      return c.monitorados;
     case 'prazos':
       return c.prazos;
     case 'pendencias':

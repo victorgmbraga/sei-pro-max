@@ -16,6 +16,7 @@ import { normalizarTexto } from '../../../../sei-comum/src/texto';
 import { ErroSei } from '../../../../sei-nucleo/src/sessao/erros';
 import type { ItemExterno, ListaExterna } from '../../dominio/externos';
 import { linkMesmaOrigem } from '../../seguranca/urls';
+import { lerPaginas, MAX_PAGINAS, paginacaoDe, totalDaLegenda, type LeituraDePaginas, type PaginaLida } from './paginas';
 
 export interface LinhaAcompanhamento {
   /** Id do acompanhamento (valor da caixa de seleção da linha). */
@@ -34,18 +35,8 @@ export interface LinhaAcompanhamento {
   observacao: string;
 }
 
-export interface LeituraAcompanhamento {
-  linhas: LinhaAcompanhamento[];
-  /** Total que a legenda informa (todas as páginas); o número de linhas quando a legenda não diz. */
-  total: number;
-  /** Página desta tela, base 0 (`hdnInfraPaginaAtual`). */
-  pagina: number;
-  /** Última página da lista, base 0 (lista "Escolher Página" e saltos `infraAcaoPaginar('=', n)`). */
-  ultimaPagina: number;
-}
-
-/** Acima disso a lista não é lida inteira (2.000 acompanhamentos com 50 por página): o aviso manda à tela do SEI. */
-export const MAX_PAGINAS = 40;
+export type LeituraAcompanhamento = PaginaLida<LinhaAcompanhamento>;
+export { MAX_PAGINAS };
 
 const texto = (el: Element | null | undefined): string => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
 
@@ -92,13 +83,7 @@ export function lerAcompanhamentos(doc: Document, urlTela: string): LeituraAcomp
       observacao: texto(celula('observacao')),
     });
   }
-  const total = Number(/\((\d+)\s+registros?\b/i.exec(texto(tabela.querySelector('caption')))?.[1] ?? Number.NaN);
-  const inteiro = (v: string | null | undefined) => (v && /^\d+$/.test(v.trim()) ? Number(v) : undefined);
-  const pagina = inteiro(doc.querySelector('[name="hdnInfraPaginaAtual"]')?.getAttribute('value')) ?? 0;
-  const escolher = [...doc.querySelectorAll('select[id^="selInfraPaginacao"] option')].map((o) => inteiro(o.getAttribute('value')));
-  const saltos = [...doc.querySelectorAll('[onclick*="infraAcaoPaginar"]')].map((el) => inteiro(/infraAcaoPaginar\(\s*['"]=['"]\s*,\s*(\d+)/.exec(el.getAttribute('onclick') ?? '')?.[1]));
-  const ultimaPagina = Math.max(pagina, ...[...escolher, ...saltos].filter((n): n is number => n !== undefined));
-  return { linhas, total: Number.isFinite(total) ? Math.max(total, linhas.length) : linhas.length, pagina, ultimaPagina };
+  return { linhas, total: totalDaLegenda(tabela, linhas.length), ...paginacaoDe(doc) };
 }
 
 /**
@@ -132,57 +117,16 @@ export function itensDoAcompanhamento(l: Pick<LeituraAcompanhamento, 'linhas' | 
   return { itens: [...porChave.values()], total: l.total, lidos };
 }
 
-export interface PaginasDoAcompanhamento {
-  /** A tela que o link do menu devolveu (a página que o SEI lembrava). */
-  primeira: LeituraAcompanhamento;
-  /** Lê a página `n` (base 0) pelo POST do formulário da tela. */
-  pedir(n: number): Promise<LeituraAcompanhamento>;
-  /** Devolve o SEI à página `n` (o mesmo POST; a resposta não é usada). */
-  restaurar(n: number): Promise<unknown>;
+export interface PaginasDoAcompanhamento extends Omit<LeituraDePaginas<LinhaAcompanhamento>, 'aoParcial'> {
   /** A lista a cada página lida, na ordem das páginas. */
   aoParcial?(l: ListaExterna): void;
-  sinal?: AbortSignal;
 }
 
-/**
- * A lista inteira: as páginas que faltam, duas por vez, em ordem. Página que falha ou que volta com outro número
- * interrompe a leitura e o resultado sai incompleto (`motivo: 'falha'`); acima de `MAX_PAGINAS`, `motivo: 'limite'`.
- * Se algum POST foi feito, o último é o da página em que a pessoa estava, mesmo cancelando.
- */
+/** A lista inteira do acompanhamento (ver `lerPaginas`), um item por processo. */
 export async function lerTodasAsPaginas(o: PaginasDoAcompanhamento): Promise<ListaExterna> {
-  const { primeira, sinal } = o;
-  const lidas = new Map<number, LinhaAcompanhamento[]>([[primeira.pagina, primeira.linhas]]);
-  const juntar = (): ListaExterna =>
-    itensDoAcompanhamento({ linhas: [...lidas.entries()].sort(([a], [b]) => a - b).flatMap(([, l]) => l), total: primeira.total });
-  const ultima = Math.min(primeira.ultimaPagina, MAX_PAGINAS - 1);
-  const faltam = Array.from({ length: ultima + 1 }, (_, i) => i).filter((n) => n !== primeira.pagina);
-  if (faltam.length) o.aoParcial?.(juntar());
-
-  let proxima = 0;
-  let falhou = false;
-  let enviados = 0;
-  const trabalhar = async () => {
-    while (!falhou && proxima < faltam.length) {
-      sinal?.throwIfAborted();
-      const n = faltam[proxima++]!;
-      enviados += 1;
-      try {
-        const l = await o.pedir(n);
-        if (l.pagina !== n) throw new ErroSei('SEI_VERSAO_NAO_SUPORTADA', 'O SEI devolveu outra página do Acompanhamento Especial.');
-        lidas.set(n, l.linhas);
-        if (!sinal?.aborted) o.aoParcial?.(juntar());
-      } catch (e) {
-        if (sinal?.aborted) throw e;
-        falhou = true;
-      }
-    }
-  };
-  const resultados = await Promise.allSettled([trabalhar(), trabalhar()]);
-  if (enviados) await o.restaurar(primeira.pagina).catch(() => undefined);
-  sinal?.throwIfAborted();
-  const cancelado = resultados.find((r): r is PromiseRejectedResult => r.status === 'rejected');
-  if (cancelado) throw cancelado.reason;
-  const lista = juntar();
-  if (falhou) return { ...lista, motivo: 'falha' };
-  return primeira.ultimaPagina > ultima ? { ...lista, motivo: 'limite' } : lista;
+  const total = o.primeira.total;
+  const { aoParcial, ...resto } = o;
+  const { linhas, motivo } = await lerPaginas({ ...resto, ...(aoParcial ? { aoParcial: (l: LinhaAcompanhamento[]) => aoParcial(itensDoAcompanhamento({ linhas: l, total })) } : {}) });
+  const lista = itensDoAcompanhamento({ linhas, total });
+  return motivo ? { ...lista, motivo } : lista;
 }

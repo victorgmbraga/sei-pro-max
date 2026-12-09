@@ -38,6 +38,7 @@ import { fetchSoDaOrigem, linkMesmaOrigem } from '../../seguranca/urls';
 import type { ContextoSessao, DestinoNativo, FonteDados, ResultadoLista, SondasPagina } from '../fonte';
 import { lerFavoritos, lerHistorico } from './externos';
 import { lerAcompanhamentos, lerTodasAsPaginas } from './acompanhamento';
+import { lerBlocosAssinatura, lerTodosOsBlocos } from './blocos';
 import { criarFavoritador } from './favoritar'; // Fase 2 · B
 import { andamentoDe, conteudoDe, dadosDe, detalheDe } from './mapear';
 import { criarCacheLimitado, criarLimitador } from './cache';
@@ -375,6 +376,29 @@ export function criarFonteSei(dep: DependenciasFonteSei): FonteDados {
         pedir: async (n) => {
           const p = await postar(n, sinal);
           return lerAcompanhamentos(p.doc, p.url);
+        },
+        restaurar: (n) => postar(n),
+        ...(aoParcial ? { aoParcial } : {}),
+        ...(sinal ? { sinal } : {}),
+      });
+    },
+
+    // Blocos de Assinatura: o mesmo caminho do acompanhamento (link do menu, GET; páginas pelo formulário da tela).
+    async blocosAssinatura(sinal, aoParcial) {
+      const link = linkNativo('blocosAssinatura');
+      if (!link) throw new ErroSei('SEI_ACAO_INDISPONIVEL', 'Esta tela do SEI não oferece o link dos Blocos de Assinatura no menu.');
+      const tela = await limitar(() => sei.http.obter(link, { sinal }));
+      const postar = (n: number, s?: AbortSignal) =>
+        limitar(() =>
+          Formulario.de(tela, '#frmBlocoLista', sei.http)
+            .definir({ hdnInfraPaginaAtual: String(n), hdnInfraItemId: '', hdnInfraItensSelecionados: '' })
+            .enviar({ sinal: s, operacao: 'ler os Blocos de Assinatura' }),
+        );
+      return lerTodosOsBlocos({
+        primeira: lerBlocosAssinatura(tela.doc, tela.url),
+        pedir: async (n) => {
+          const p = await postar(n, sinal);
+          return lerBlocosAssinatura(p.doc, p.url);
         },
         restaurar: (n) => postar(n),
         ...(aoParcial ? { aoParcial } : {}),

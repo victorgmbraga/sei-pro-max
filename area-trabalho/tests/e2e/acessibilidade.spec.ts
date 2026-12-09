@@ -141,6 +141,7 @@ for (const tema of ['claro', 'escuro'] as const) {
       ['monitorados', 'Acompanhamento especial'],
       ['favoritos', 'Favoritos'],
       ['historico', 'Histórico'],
+      ['blocos', 'Blocos de assinatura'],
       ['pesquisa', 'Pesquisa'],
       ['configuracoes', 'Configurações'],
     ] as const) {
@@ -155,8 +156,8 @@ for (const tema of ['claro', 'escuro'] as const) {
     await roteiro.locator('fieldset[data-passo="1"]').getByRole('radio', { name: 'Certo' }).check();
     await a('roteiro de teste');
 
-    // Blocos de assinatura abrem na interface original; na demonstração, sem o link, sai o aviso de erro.
-    await chamar(p, 'definirVisao', 'blocos');
+    // Uma tela do SEI pelo link do menu: na demonstração, sem o link, sai o aviso de erro.
+    await chamar(p, 'abrirTelaDoSei', 'blocosAssinatura', 'Blocos de Assinatura');
     await expect(ws.locator('.sm-aviso.erro')).toContainText('Blocos de Assinatura');
     await a('aviso de erro');
 

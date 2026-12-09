@@ -70,9 +70,10 @@ describe('preferências', () => {
     expect(p.larguraPainel).toBe(LIMITES.painel.min);
     expect(p.colunas).toEqual(['tipo']);
     expect(p.visaoInicial).toBe(preferenciasPadrao().visaoInicial);
-    // Visão nativa (leva à interface original) não pode ser a inicial: abriria o SEI sozinha. O acompanhamento é lista.
-    expect(normalizar({ visaoInicial: 'blocos' }).visaoInicial).toBe(preferenciasPadrao().visaoInicial);
+    // Visão nativa (leva à interface original) não pode ser a inicial: abriria o SEI sozinha. Acompanhamento e blocos
+    // são listas lidas do SEI.
     expect(normalizar({ visaoInicial: 'monitorados' }).visaoInicial).toBe('monitorados');
+    expect(normalizar({ visaoInicial: 'blocos' }).visaoInicial).toBe('blocos');
   });
   it('limita filtros salvos e o tamanho dos nomes', () => {
     const filtros = Array.from({ length: 50 }, (_, i) => ({ id: `f${i}`, nome: 'x'.repeat(200), busca: 'novo:sim', visao: 'recebidos' }));

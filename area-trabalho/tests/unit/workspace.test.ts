@@ -184,13 +184,60 @@ describe('workspace', () => {
     expect(prefs.filtrosSalvos).toMatchObject([{ nome: 'Novos', busca: 'novo:sim' }]);
   });
 
-  it('visão nativa (Blocos de assinatura) devolve ao SEI pelo link que ele oferece', async () => {
-    const { ws, saidas } = montar();
+  it('blocos de assinatura: lista lida da fonte, sem sair para o SEI; "Abrir no SEI" segue o link do menu ou avisa', async () => {
+    const { ws, fonte, saidas } = montar();
     await ws.iniciar();
     ws.definirVisao('blocos');
-    // A demonstração não tem SEI: não há link, então não navega e avisa.
+    expect(ws.store.get().visao).toBe('blocos');
+    await ate(() => ws.store.get().blocos?.estado === 'pronto');
+    const b = ws.store.get().blocos!;
+    expect(b.dados!.length).toBeGreaterThan(0);
+    expect(b).toMatchObject({ total: b.dados!.length, lidos: b.dados!.length });
     expect(saidas).toEqual([]);
-    expect(ws.store.get().aviso?.tom).toBe('erro');
+    // Já lida: voltar à visão não relê.
+    let leituras = 0;
+    const original = fonte.blocosAssinatura.bind(fonte);
+    fonte.blocosAssinatura = (sinal, aoParcial) => ((leituras += 1), original(sinal, aoParcial));
+    ws.definirVisao('recebidos');
+    ws.definirVisao('blocos');
+    expect(leituras).toBe(0);
+    ws.carregarBlocos(true);
+    expect(leituras).toBe(1);
+    // A demonstração não tem SEI: sem link, não navega e avisa.
+    ws.abrirTelaDoSei('blocosAssinatura', 'Blocos de Assinatura');
+    expect(saidas).toEqual([]);
+    expect(ws.store.get().aviso).toMatchObject({ tom: 'erro', texto: expect.stringContaining('Blocos de Assinatura') });
+  });
+
+  it('blocos: páginas chegando (lendo); sair no meio cancela e descarta; falha fica com o código', async () => {
+    const { ws, fonte } = montar();
+    const bloco = (n: number) => ({ id: String(n), numero: String(n), estado: 'Gerado', descricao: '', geradora: { sigla: 'DEMO', nome: '' }, disponibilizado: [], grupo: '', atribuido: '' });
+    const sinais: AbortSignal[] = [];
+    fonte.blocosAssinatura = (sinal, aoParcial) => {
+      sinais.push(sinal!);
+      aoParcial?.({ blocos: [bloco(1)], total: 311, lidos: 1 });
+      return new Promise((_, rejeitar) => sinal!.addEventListener('abort', () => rejeitar(sinal!.reason)));
+    };
+    await ws.iniciar();
+    ws.definirVisao('blocos');
+    await ate(() => ws.store.get().blocos?.lendo === true);
+    expect(ws.store.get().blocos).toMatchObject({ estado: 'pronto', total: 311, lidos: 1 });
+    ws.definirVisao('recebidos');
+    expect(sinais[0]!.aborted).toBe(true);
+    expect(ws.store.get().blocos).toBeNull();
+    await new Promise((r) => setTimeout(r, 10));
+    expect(ws.store.get().blocos).toBeNull(); // a rejeição do cancelamento não vira erro
+    fonte.blocosAssinatura = async () => {
+      throw new ErroSei('SEI_ACAO_INDISPONIVEL', 'Esta tela do SEI não oferece o link dos Blocos de Assinatura no menu.');
+    };
+    ws.definirVisao('blocos');
+    await ate(() => ws.store.get().blocos?.estado === 'erro');
+    expect(ws.store.get().blocos?.codigo).toBe('SEI_ACAO_INDISPONIVEL');
+    fonte.blocosAssinatura = async () => ({ blocos: [bloco(1), bloco(2)], total: 2, lidos: 2 });
+    ws.carregarBlocos(true);
+    await ate(() => ws.store.get().blocos?.estado === 'pronto');
+    expect(ws.store.get().blocos).toMatchObject({ total: 2, lidos: 2 });
+    expect(ws.store.get().blocos?.lendo).toBeUndefined();
   });
 
   it('acompanhamento especial é uma lista lida da fonte, sem sair para o SEI', async () => {

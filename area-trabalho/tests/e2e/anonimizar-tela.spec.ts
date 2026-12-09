@@ -255,6 +255,8 @@ const BLOCOS = `<!DOCTYPE html>
 <html lang="pt-br"><head><meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1"><title>SEI - Blocos de Assinatura</title></head>
 <body>
 <a id="lnkUsuarioSistema" title="Joana D'Ávila Lima - joana.lima/SEAD">Joana D'Ávila Lima</a>
+<div id="divInfraSidebarMenu"><ul id="infraMenu"><li><a id="linkMenu5" class="infraAnchorMenu" aria-controls="collapseMenu"><img src="menu/blocos.svg"><span>Blocos</span></a>
+<ul id="infraSubMenu5"><li><a id="linkMenu6" href="controlador.php?acao=bloco_assinatura_listar&infra_hash=${H('b2')}">Assinatura</a></li></ul></li></ul></div>
 <form id="frmBlocoLista" method="post" action="controlador.php?acao=bloco_assinatura_listar&infra_hash=${H('d4')}">
 <input type="checkbox" id="chkSinEstadoGerado" name="chkSinEstadoGerado" checked> <label for="chkSinEstadoGerado">Gerado</label>
 <table id="tblBlocos" class="infraTable">
@@ -275,7 +277,7 @@ test('blocos de assinatura: o estado (Gerado, Disponibilizado, Retornado) fica; 
   expect(retorno).toMatchObject({ linhas: 3, sobras: [] });
   for (const original of ['Joana', 'SEAD', 'Secretaria', 'Procuradoria', 'Contratos TI', 'Ofícios', 'Marcos', 'notebooks', 'Concluído?', 'orgao-teste'])
     expect(arquivo, original).not.toContain(original);
-  for (const mantido of ['<td>Gerado</td>', '<td>Disponibilizado</td>', '<td>Retornado</td>', '<label for="chkSinEstadoGerado">Gerado</label>', 'title="Assinar Documentos do Bloco"', 'id_bloco=88101', '>88101</a>', '<th>Estado</th>'])
+  for (const mantido of ['<td>Gerado</td>', '<td>Disponibilizado</td>', '<td>Retornado</td>', '<label for="chkSinEstadoGerado">Gerado</label>', 'title="Assinar Documentos do Bloco"', 'id_bloco=88101', '>88101</a>', '<th>Estado</th>', '<span>Blocos</span>', 'Lista de Blocos de Assinatura (3 registros):'])
     expect(arquivo, mantido).toContain(mantido);
 });
 

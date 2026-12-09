@@ -168,6 +168,11 @@ A interface só conhece o contrato `FonteDados` (`src/adaptadores/fonte.ts`). H�
   títulos do `docs/ROTEIRO-SEI5.md`; `tests/unit/roteiro.test.ts` falha se os dois divergirem), `prefs.roteiro`
   (número do passo → `certo`/`errado`/`naoFiz`, normalizado na leitura) e `linhaRoteiro` para o diagnóstico (só
   números e marcações, em faixas). Ao mudar o roteiro, mude o documento e o módulo juntos.
+- **Listas paginadas do SEI** (`adaptadores/sei/paginas.ts`): `lerPaginas` lê as demais páginas de uma lista infra
+  (duas por vez, até `MAX_PAGINAS`, página que volta com outro número conta como falha) e devolve o SEI à página que
+  ele lembrava; `paginacaoDe` e `totalDaLegenda` leem a posição e o total. Usada pelo acompanhamento
+  (`acompanhamento.ts`) e pelos blocos de assinatura (`blocos.ts`, visão `tipo: 'blocos'`, `ui/workspace/Blocos.tsx`,
+  estado `blocos` e `carregarBlocos` no workspace).
 - **Auditoria de acessibilidade** (`tests/e2e/acessibilidade.spec.ts`): `@axe-core/playwright` no host do Shadow DOM,
   telas abertas pelo `__seiProMax.ws` da demonstração; a regra `target-size` fica de fora só com o menu de ações
   aberto (o axe conta os alvos cobertos pelo menu).

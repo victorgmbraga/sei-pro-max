@@ -161,7 +161,7 @@
   // Valores que o próprio SEI escreve nas células (estado do bloco, sim/não): ficam, para a tela continuar útil.
   const VALOR_DO_SEI = /^(gerado|disponibilizado|recebido|retornado|conclu[ií]do|sim|n[aã]o)$/i;
   const PESSOAL = '[id*="usuario" i], [class*="usuario" i], [id*="unidade" i], [class*="unidade" i], [id*="orgao" i], [class*="orgao" i]';
-  const ZONA_SEGURA = 'th, caption, legend, label, .infraButton, [id*="BarraLocalizacao" i], [id*="Paginacao" i], [id*="BarraComandos" i], [id*="menu" i] a[href*="acao="]';
+  const ZONA_SEGURA = 'th, caption, legend, label, .infraButton, [id*="BarraLocalizacao" i], [id*="Paginacao" i], [id*="BarraComandos" i], [id*="menu" i] a[href*="acao="], a.infraAnchorMenu, a[id^="linkMenu"]';
   const mantidos = new Set();
   const rotuloDaColuna = (td) => {
     const cab = [...(td.closest('table')?.rows || [])].find((tr) => tr.querySelector('th'));

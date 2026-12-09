@@ -68,8 +68,9 @@ Testada na demonstração e no SEI falso; falta conferir num SEI real (ver [COMP
 - [x] Quadro deixa de ser só leitura: arrastar ou "Mover para…" abre a ação de marcador ou atribuir já preenchida
 - [x] Candidatas do envio como botões; cor do marcador nas opções e na linha
 - [ ] Capturas que faltam (SEI 5, anonimizadas): tela de cadastro do documento e a resposta, lupa
-  `documento_selecionar` do PDF, lista de blocos de assinatura
-- [ ] Blocos de assinatura dentro do workspace: espera a captura da lista
+  `documento_selecionar` do PDF, documentos de um bloco de assinatura (`rel_bloco_protocolo_listar`)
+- [x] Blocos de assinatura dentro do workspace: a lista (todas as páginas, só leitura), da captura do SEI 5.0.4
+- [ ] Documentos do bloco dentro do workspace: espera a captura
 
 ## Fase 3 — escrita e telas secundárias
 
@@ -79,7 +80,8 @@ atribuição, acompanhamento especial, marcadores e envio (`dominio/acoesProcess
 
 - [x] Atribuir, marcadores, anotação, enviar, concluir (com confirmação): Entrega 2
 - [x] Incluir documento (Entrega 3); editar continua abrindo o editor nativo
-- [ ] Blocos de assinatura dentro do workspace
+- [ ] Blocos de assinatura dentro do workspace: a lista já está (só leitura); faltam os documentos do bloco. Assinar
+  continua só no SEI
 - [ ] Telas administrativas, ferramentas de documento (comparador) integradas; PDF do processo feito na Entrega 3
 - [ ] IA opcional, desligada por padrão, só com autorização institucional e consentimento do usuário
 - [ ] Integrações externas (somente com autorização)

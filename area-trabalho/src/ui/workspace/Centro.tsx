@@ -9,6 +9,7 @@ import { Alerta, Botao, BotaoIcone, Carregando, MenuEscolha, Vazio } from '../co
 import { useDerivados, useWorkspace } from '../contexto';
 import { numero, plural } from '../formato';
 import { I } from '../icones';
+import { Blocos } from './Blocos';
 import { Configuracoes } from './Configuracoes';
 import { Dashboard } from './Dashboard';
 import { useTeclas } from './Atalhos'; // Fase 2 · A
@@ -299,6 +300,7 @@ export function Centro() {
   if (def.tipo === 'painel') corpo = <Dashboard />;
   else if (def.tipo === 'configuracoes') corpo = <Configuracoes />;
   else if (def.tipo === 'pesquisa') corpo = <Pesquisa />;
+  else if (def.tipo === 'blocos') corpo = <Blocos />;
   else
     corpo = (
       <>

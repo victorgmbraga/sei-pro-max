@@ -31,13 +31,14 @@ export function Navegacao() {
     filtros: e.prefs.filtrosSalvos,
     unidade: e.contexto.unidade,
     externos: e.externos,
+    blocos: e.blocos?.total,
   }));
   // Fase 2 · C: selo de novos em Recebidos e Gerados (escondido com a navegação recolhida).
   const novos = useNovos();
   const novosDa = (id: string) => (s.recolhida ? 0 : id === 'recebidos' ? novos.recebidos : id === 'gerados' ? novos.gerados : 0);
-  // Acompanhamento: o total que o SEI informa (todas as páginas), não só o que foi lido.
+  // Acompanhamento e blocos: o total que o SEI informa (todas as páginas), não só o que foi lido.
   const contagemExterna = (id: string) =>
-    id === 'favoritos' || id === 'historico' ? s.externos[id]?.dados?.length : id === 'monitorados' ? s.externos.monitorados?.total : undefined;
+    id === 'favoritos' || id === 'historico' ? s.externos[id]?.dados?.length : id === 'monitorados' ? s.externos.monitorados?.total : id === 'blocos' ? s.blocos : undefined;
   return (
     <nav class={`sm-nav${s.recolhida ? ' recolhida' : ''}`} style={{ width: s.largura }} aria-label="Navegação do SEI Pro Max">
       <div class="rolagem">

@@ -41,6 +41,12 @@
  *   POST /__sei-falso/acompanhamento?falhar=N -> o POST da página N (base 0) passa a responder 500 (204)
  *   (o /__sei-falso/zerar também limpa este registro, a falha e volta a lembrada à 1ª página)
  *
+ * Blocos de Assinatura: o mesmo esquema. As páginas 1, 2 e 7 (de 7, 311 blocos) são as capturas REAIS do SEI 5.0.4;
+ * as páginas 3 a 6 são SINTÉTICAS, a 2ª com a página, a legenda e os ids dos blocos trocados (o número da página na
+ * frente do id). A página lembrada e o registro dos POSTs são separados dos do acompanhamento:
+ *   GET  /__sei-falso/escritas  -> { ..., "paginacoesBlocos": [{ "pagina", "campos" }], "blocoLembrado" }
+ *   POST /__sei-falso/blocos?falhar=N -> o POST da página N (base 0) passa a responder 500 (204)
+ *
  * Uso: node scripts/servidor-sei-falso.mjs [porta]  (padrão 8765)
  * O endereço precisa casar com os padrões do manifesto (`*://*.br/sei/*`): no Chromium, mapeie um nome .br para
  * 127.0.0.1 com --host-resolver-rules="MAP sei.exemplo.gov.br 127.0.0.1" e abra
@@ -79,6 +85,8 @@ const ROTAS = {
   // Acompanhamento Especial: só há captura do SEI 5.0.4 (678 registros); serve também em /sei/, porque o menu do
   // Controle do SEI 4.1 (`caixa.html`) é o que tem o link. As páginas: `paginaDoAcompanhamento`.
   acompanhamento_listar: 'sei5/acompanhamento_listar.html',
+  // Blocos de Assinatura: idem (311 blocos). As páginas: `paginaDosBlocos`.
+  bloco_assinatura_listar: 'sei5/bloco_assinatura_listar.html',
 };
 
 /** POST nestas ações é gravação: registrado e respondido com redirecionamento, sem fixture. */
@@ -142,7 +150,13 @@ export function criarServidorSeiFalso() {
   const criados = { n: 0 };
   const pdfs = []; // Entrega 3 · A: POSTs de geração de PDF (não são escrita)
   const paginacoes = []; // Acompanhamento Especial: POSTs de paginação (leitura)
-  const acompanhamento = { lembrada: 0, falhar: -1 };
+  const paginacoesBlocos = []; // Blocos de Assinatura: idem
+  // Listas paginadas do SEI: cada uma lembra a sua página, como o SEI real.
+  const listas = {
+    acompanhamento_listar: { lembrada: 0, falhar: -1, registro: paginacoes, pagina: paginaDoAcompanhamento },
+    bloco_assinatura_listar: { lembrada: 0, falhar: -1, registro: paginacoesBlocos, pagina: paginaDosBlocos },
+  };
+  const acompanhamento = listas.acompanhamento_listar;
   return createServer((req, res) => {
     const url = new URL(req.url ?? '/', 'http://localhost');
     const responder = (status, tipo, corpo) => {
@@ -154,24 +168,27 @@ export function criarServidorSeiFalso() {
     req.on('end', () => {
       const corpo = Buffer.concat(partes);
       if (url.pathname === '/__sei-falso/escritas' && req.method === 'GET') {
-        return responder(200, 'application/json; charset=utf-8', JSON.stringify({ escritas, navegacoes, paginacoes, paginaLembrada: acompanhamento.lembrada }));
+        return responder(200, 'application/json; charset=utf-8', JSON.stringify({ escritas, navegacoes, paginacoes, paginaLembrada: acompanhamento.lembrada, paginacoesBlocos, blocoLembrado: listas.bloco_assinatura_listar.lembrada }));
       }
       // Entrega 3 · A
       if (url.pathname === '/__sei-falso/pdfs' && req.method === 'GET') {
         return responder(200, 'application/json; charset=utf-8', JSON.stringify({ pdfs }));
       }
       if (url.pathname === '/__sei-falso/zerar' && req.method === 'POST') pdfs.length = 0;
-      if (url.pathname === '/__sei-falso/acompanhamento' && req.method === 'POST') {
-        acompanhamento.falhar = Number(url.searchParams.get('falhar') ?? -1);
+      if ((url.pathname === '/__sei-falso/acompanhamento' || url.pathname === '/__sei-falso/blocos') && req.method === 'POST') {
+        const lista = url.pathname.endsWith('/blocos') ? listas.bloco_assinatura_listar : acompanhamento;
+        lista.falhar = Number(url.searchParams.get('falhar') ?? -1);
         res.writeHead(204, { 'Cache-Control': 'no-store' });
         return res.end();
       }
       if (url.pathname === '/__sei-falso/zerar' && req.method === 'POST') {
         escritas.length = 0;
         navegacoes.length = 0; // Entrega 3 · B
-        paginacoes.length = 0;
-        acompanhamento.lembrada = 0;
-        acompanhamento.falhar = -1;
+        for (const lista of Object.values(listas)) {
+          lista.registro.length = 0;
+          lista.lembrada = 0;
+          lista.falhar = -1;
+        }
         criados.n = 0;
         res.writeHead(204, { 'Cache-Control': 'no-store' });
         return res.end();
@@ -195,15 +212,16 @@ export function criarServidorSeiFalso() {
         return res.end();
       }
       if (rotaPdf(req, url, acao, corpo, responder, res, pdfs)) return; // Entrega 3 · A
-      if (acao === 'acompanhamento_listar' && url.pathname.endsWith('/controlador.php')) {
+      const lista = Object.hasOwn(listas, acao) && url.pathname.endsWith('/controlador.php') ? listas[acao] : undefined;
+      if (lista) {
         if (req.method === 'POST') {
           const campos = camposDoCorpo(corpo);
           const pagina = Number(campos.find(([c]) => c === 'hdnInfraPaginaAtual')?.[1] ?? 0);
-          paginacoes.push({ pagina, campos: campos.map(([c]) => c) });
-          if (pagina === acompanhamento.falhar) return responder(500, 'text/plain', 'falha simulada');
-          acompanhamento.lembrada = pagina;
+          lista.registro.push({ pagina, campos: campos.map(([c]) => c) });
+          if (pagina === lista.falhar) return responder(500, 'text/plain', 'falha simulada');
+          lista.lembrada = pagina;
         }
-        return responder(200, 'text/html; charset=iso-8859-1', latin1(paginaDoAcompanhamento(acompanhamento.lembrada)));
+        return responder(200, 'text/html; charset=iso-8859-1', latin1(lista.pagina(lista.lembrada)));
       }
       // Os demais POSTs (paginação do Controle, histórico, pesquisa rápida) respondem com a fixture, como um GET.
       return rotear(url, acao, responder, criados.n);
@@ -308,6 +326,19 @@ export function paginaDoAcompanhamento(n) {
     .replace(/(name="chkInfraItem\d+"[^>]*value=")(\d+)"/g, (_, a, id) => `${a}${n}${id}"`)
     .replace(/acaoExcluir\('(\d+)'/g, (_, id) => `acaoExcluir('${n}${id}'`)
     .replace(/\b00000([.-]\d)/g, `${lote}$1`);
+}
+
+/** Página `n` (base 0) dos Blocos de Assinatura: captura real (0, 1, 6) ou derivada da 2ª (2 a 5). */
+const PAGINAS_BLOCOS = { 0: 'sei5/bloco_assinatura_listar.html', 1: 'sei5/bloco_assinatura_listar_p1.html', 6: 'sei5/bloco_assinatura_listar_p6.html' };
+export function paginaDosBlocos(n) {
+  if (!(n >= 0 && n <= 6)) return fixture(PAGINAS_BLOCOS[0]);
+  if (PAGINAS_BLOCOS[n]) return fixture(PAGINAS_BLOCOS[n]);
+  const base = fixture(PAGINAS_BLOCOS[1]);
+  const ids = new Set([...base.matchAll(/name="chkInfraItem\d+"[^>]*value="(\d+)"/g)].map((m) => m[1]));
+  return base
+    .replace('name="hdnInfraPaginaAtual" value="1"', `name="hdnInfraPaginaAtual" value="${n}"`)
+    .replace('(311 registros - 51 a 100)', `(311 registros - ${n * 50 + 1} a ${n * 50 + 50})`)
+    .replace(/(?<!\d)\d{6,8}(?!\d)/g, (id) => (ids.has(id) ? `${n}${id}` : id));
 }
 
 function rotear(url, acao, responder, criados = 0) {

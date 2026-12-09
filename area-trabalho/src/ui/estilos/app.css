@@ -339,6 +339,25 @@
 .sm-tabela-simples th, .sm-tabela-simples td { text-align: left; padding: var(--sm-e-3) var(--sm-e-4); border-bottom: 1px solid var(--sm-borda); vertical-align: top; }
 .sm-tabela-simples th { color: var(--sm-texto-fraco); font-weight: var(--sm-peso-medio); }
 
+/* Blocos de assinatura: página larga com tabela */
+.sm-pagina.sm-blocos > * { max-width: 1200px; }
+.sm-blocos .topo { display: flex; align-items: center; justify-content: space-between; gap: var(--sm-e-5); flex-wrap: wrap; margin-bottom: var(--sm-e-3); }
+.sm-blocos .topo h1 { margin: 0; font-size: var(--sm-texto-xl); font-weight: var(--sm-peso-forte); }
+.sm-blocos .topo .acoes { display: flex; gap: var(--sm-e-3); }
+.sm-blocos > .sm-alerta { margin-bottom: var(--sm-e-4); }
+.sm-blocos .filtros { display: flex; align-items: center; gap: var(--sm-e-4); flex-wrap: wrap; margin: var(--sm-e-4) 0; }
+.sm-blocos .filtros .sm-entrada { flex: 1 1 260px; max-width: 360px; }
+.sm-blocos .filtros .resumo { margin-left: auto; color: var(--sm-texto-suave); font-size: var(--sm-texto-sm); font-variant-numeric: tabular-nums; }
+.sm-blocos .rolagem { overflow-x: auto; }
+.sm-blocos th[scope="row"] { font-weight: var(--sm-peso-medio); color: var(--sm-texto); white-space: nowrap; }
+.sm-blocos td.descricao { min-width: 220px; overflow-wrap: anywhere; }
+.sm-blocos .unidades { display: inline-flex; flex-wrap: wrap; gap: var(--sm-e-2) var(--sm-e-3); }
+.sm-blocos .fraco { color: var(--sm-texto-fraco); }
+.sm-sigla { text-decoration: none; cursor: help; }
+.sm-sigla:not([title]) { cursor: auto; }
+.sm-link { border: 0; padding: 0; background: transparent; color: var(--sm-acento); cursor: pointer; text-align: left; }
+.sm-link:hover { text-decoration: underline; }
+
 /* Menu suspenso */
 .sm-menu-ancora { position: relative; display: inline-flex; }
 .sm-menu { position: absolute; top: calc(100% + 4px); right: 0; z-index: var(--sm-z-sobreposicao); min-width: 220px; max-height: 360px; overflow-y: auto; padding: var(--sm-e-2); border: 1px solid var(--sm-borda); border-radius: var(--sm-raio-lg); background: var(--sm-elevada); box-shadow: var(--sm-sombra-2); }

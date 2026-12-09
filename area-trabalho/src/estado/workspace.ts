@@ -17,6 +17,7 @@ import { candidatasDoErro, type CandidatasUnidade } from '../dominio/candidatas'
 import { efeitoNaLinha, nadaGravado, type AcaoProcesso, type ListaOpcoesAcao, type OpcaoAcao, type ResultadoAcao } from '../dominio/acoes';
 import type { AndamentoProcesso, DadosProcesso, DetalheProcesso } from '../dominio/detalhe';
 import { combinarComCaixa, type ItemExterno, type ListaExterna, type OrigemExterna } from '../dominio/externos';
+import type { BlocoAssinatura, ListaBlocos } from '../dominio/blocos';
 import { alternarOrdem, type AgruparPor, type CampoOrdem, type CriterioOrdem, type Ctx, type Processo } from '../dominio/processos';
 import { alternarTermo, type LinhaLista } from '../dominio/consulta';
 import { definicaoDe, type IdVisao } from '../dominio/visoes';
@@ -51,6 +52,9 @@ export interface Remoto<T> {
  * SEI (os `dados` já valem); no fim, `lidos` < `total` diz que ficou incompleta e `motivo`, por quê.
  */
 export type RemotoExterno = Remoto<ItemExterno[]> & { total?: number; lidos?: number; lendo?: boolean; motivo?: 'falha' | 'limite' };
+
+/** Blocos de assinatura lidos do SEI, como o acompanhamento: `lendo` enquanto chegam as demais páginas. */
+export type RemotoBlocos = Remoto<BlocoAssinatura[]> & { total?: number; lidos?: number; lendo?: boolean; motivo?: 'falha' | 'limite' };
 
 export interface EstadoCarga {
   estado: 'ocioso' | 'carregando' | 'pronto' | 'erro';
@@ -127,6 +131,8 @@ export interface EstadoWorkspace {
   /** Tela cheia do processo: o painel ocupa a área da lista e da navegação. */
   leitorMaximizado: boolean;
   externos: Readonly<Partial<Record<OrigemExterna, RemotoExterno>>>;
+  /** Blocos de assinatura da unidade (só leitura), lidos ao abrir a visão; só em memória nesta aba. */
+  blocos: RemotoBlocos | null;
   localizando: Remoto<null> | null;
   /** A ação no processo em curso (uma por vez nesta aba). */
   acao: EstadoAcao | null;
@@ -210,6 +216,8 @@ export interface Workspace {
   /** Lista de apoio dos formulários de ação, lida de um processo aberto na unidade. */
   carregarOpcoesAcao(lista: ListaOpcoesAcao, idProcesso: string, forcar?: boolean): void;
   carregarExternos(qual: OrigemExterna, forcar?: boolean): void;
+  /** Lê os blocos de assinatura do SEI (uma leitura por vez; `forcar` relê). */
+  carregarBlocos(forcar?: boolean): void;
   /** Sai para uma tela do SEI pelo link do menu do próprio SEI; sem o link, avisa (`nome` é o do menu). */
   abrirTelaDoSei(destino: DestinoNativo, nome: string): void;
   mudarPrefs(p: Partial<Preferencias>): void;
@@ -248,9 +256,7 @@ const processosDasLinhas = (linhas: readonly LinhaLista[]): string[] =>
   linhas.flatMap((l) => (l.tipo === 'processo' ? [l.processo.id] : []));
 
 /** Visões que levam a uma tela do SEI: o link sai do menu do próprio SEI; `nome` é o do menu, para o aviso. */
-export const VISOES_NATIVAS: Partial<Record<IdVisao, { destino: DestinoNativo; nome: string }>> = {
-  blocos: { destino: 'blocosAssinatura', nome: 'Blocos de Assinatura' },
-};
+export const VISOES_NATIVAS: Partial<Record<IdVisao, { destino: DestinoNativo; nome: string }>> = {};
 
 export function criarWorkspace(fonte: FonteDados, armazem: ArmazemPreferencias, o: OpcoesWorkspace): Workspace {
   const agora = o.agora ?? (() => Date.now());
@@ -283,6 +289,7 @@ export function criarWorkspace(fonte: FonteDados, armazem: ArmazemPreferencias, 
     documento: {},
     leitorMaximizado: false,
     externos: {},
+    blocos: null,
     localizando: null,
     acao: null,
     opcoesAcao: {},
@@ -302,6 +309,8 @@ export function criarWorkspace(fonte: FonteDados, armazem: ArmazemPreferencias, 
   let cargaAtual: AbortController | null = null;
   /** Leitura em curso das páginas do acompanhamento especial (uma por vez). */
   let leituraAcompanhamento: AbortController | null = null;
+  /** Leitura em curso das páginas dos blocos de assinatura (uma por vez). */
+  let leituraBlocos: AbortController | null = null;
   const leituras = new Map<string, AbortController>();
   let avisoSeq = 0;
   let relogioAviso: ReturnType<typeof setTimeout> | null = null;
@@ -542,6 +551,7 @@ export function criarWorkspace(fonte: FonteDados, armazem: ArmazemPreferencias, 
       const inicial = prefs.lembrarPorVisao && visaoLembravel(visao) ? estadoDaVisao(prefs.porVisao, visao, prefs) : { ordem: prefs.ordem, agrupar: prefs.agrupar };
       store.set({ prefs, prefsCarregadas: true, visao, ...inicial });
       if (!visaoEscolhidaCedo && definicaoDe(visao).tipo === 'externa') ws.carregarExternos(visao as OrigemExterna);
+      if (!visaoEscolhidaCedo && definicaoDe(visao).tipo === 'blocos') ws.carregarBlocos();
       void locais.iniciar(); // Fase 2 · B
       await ws.carregar();
     },
@@ -624,7 +634,14 @@ export function criarWorkspace(fonte: FonteDados, armazem: ArmazemPreferencias, 
         const { monitorados: _, ...outros } = store.get().externos;
         store.set({ externos: outros });
       }
+      // O mesmo para os blocos de assinatura.
+      if (id !== 'blocos' && leituraBlocos) {
+        leituraBlocos.abort();
+        leituraBlocos = null;
+        store.set({ blocos: null });
+      }
       if (def.tipo === 'externa') ws.carregarExternos(id as OrigemExterna);
+      if (def.tipo === 'blocos') ws.carregarBlocos();
       if (!store.get().prefsCarregadas) visaoEscolhidaCedo = id;
       store.set({ ...estadoAoTrocar(store.get().visao, id), visao: id, selecao: new Set(), ancora: null, foco: null }); // Fase 2 · A
     },
@@ -938,6 +955,31 @@ export function criarWorkspace(fonte: FonteDados, armazem: ArmazemPreferencias, 
         .then((itens) => mostrar({ itens, total: itens.length, lidos: itens.length }, false))
         .catch((e) => {
           store.set({ externos: { ...store.get().externos, [qual]: { estado: 'erro', ...falhou('externos', e) } } });
+        });
+    },
+
+    carregarBlocos(forcar = false) {
+      const atual = store.get().blocos;
+      if (!forcar && atual && atual.estado !== 'erro') return;
+      leituraBlocos?.abort();
+      const controle = new AbortController();
+      leituraBlocos = controle;
+      const daVez = () => leituraBlocos === controle && !controle.signal.aborted;
+      const mostrar = ({ blocos, total, lidos, motivo }: ListaBlocos, lendo: boolean) =>
+        store.set({ blocos: { estado: 'pronto', dados: blocos, quando: agora(), total, lidos, ...(lendo ? { lendo } : {}), ...(motivo ? { motivo } : {}) } });
+      store.set({ blocos: { estado: 'carregando' } });
+      fonte
+        .blocosAssinatura(controle.signal, (parcial) => {
+          if (daVez()) mostrar(parcial, true);
+        })
+        .then((lista) => {
+          if (daVez()) mostrar(lista, false);
+        })
+        .catch((e) => {
+          if (daVez()) store.set({ blocos: { estado: 'erro', ...falhou('blocos', e) } });
+        })
+        .finally(() => {
+          if (leituraBlocos === controle) leituraBlocos = null;
         });
     },
 

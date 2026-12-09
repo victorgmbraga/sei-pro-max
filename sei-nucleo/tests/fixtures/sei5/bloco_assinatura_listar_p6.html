@@ -1,0 +1,921 @@
+<!-- url: https://sei.exemplo.gov.br/sei/controlador.php?acao=bloco_assinatura_listar&acao_origem=bloco_assinatura_listar&id_documento=&infra_sistema=100000100&infra_unidade_atual=110008048&infra_hash=0000000000000000000000000000000000000000000000000000000000000000 -->
+<!-- post: hdnInfraPaginaAtual=6 (os demais campos: os do formulário da página relida, a 0) -->
+<!DOCTYPE html>
+<html lang="pt-br"><head>
+<link rel="shortcut icon" sizes="any" href="favicon/favicon.ico">         
+<link rel="icon" type="image/svg+xml" href="favicon/favicon.svg">         
+<link rel="apple-touch-icon" href="favicon/apple-touch-icon.png">
+<link rel="manifest" href="favicon/site.webmanifest">
+<meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"> 
+<title>SEI - Blocos de Assinatura</title>
+<link href="/infra_css/infra-tooltip.css?5.0.4-2.45.1" rel="stylesheet" type="text/css" media="all">
+<link href="/infra_css/infra-barra-progresso.css?5.0.4-2.45.1" rel="stylesheet" type="text/css" media="all">
+<link href="/infra_css/infra-impressao-global.css?5.0.4-2.45.1" rel="stylesheet" type="text/css" media="print">
+<link href="/infra_css/infra-ajax.css?5.0.4-2.45.1" rel="stylesheet" type="text/css" media="all">
+<link href="/infra_js/calendario/v2/infra-calendario.css?5.0.4-2.45.1" rel="stylesheet" type="text/css" media="all">
+<link href="/infra_js/arvore/infra-arvore.css?5.0.4-2.45.1" rel="stylesheet" type="text/css" media="all">
+<link href="/infra_js/mapa/infra-mapa.css?5.0.4-2.45.1" rel="stylesheet" type="text/css" media="all">
+<link href="/infra_js/jquery/jquery-ui-1.13.2/jquery-ui.min.css?1.13.2" rel="stylesheet" type="text/css" media="all">
+<link href="/infra_js/jquery/jquery-ui-1.13.2/jquery-ui.structure.min.css?1.13.2" rel="stylesheet" type="text/css" media="all">
+<link href="/infra_js/jquery/jquery-ui-1.13.2/jquery-ui.theme.min.css?1.13.2" rel="stylesheet" type="text/css" media="all">
+<link href="/infra_js/multiple-select/multiple-select.min.css?5.0.4-2.45.1" rel="stylesheet" type="text/css" media="all">
+<link href="/infra_js/modal/jquery.modalLink-1.0.0.css?5.0.4-2.45.1" rel="stylesheet" type="text/css" media="all">
+<link href="/infra_css/bootstrap/bootstrap-5.3.1.min.css?5.0.4-2.45.1" rel="stylesheet" type="text/css" media="all">
+<link href="/infra_css/bootstrap/menu-bootstrap.css?5.0.4-2.45.1" rel="stylesheet" type="text/css" media="all">
+<link href="/infra_css/infra-global-esquema-3.css?5.0.4-2.45.1" rel="stylesheet" type="text/css" media="all">
+<link href="/infra_css/esquemas/azul_celeste/infra-esquema-3.css?5.0.4-2.45.1" rel="stylesheet" type="text/css" media="all">
+<link href="/infra_css/bootstrap/bootstrap-migracao-4-5.css?5.0.4-2.45.1" rel="stylesheet" type="text/css" media="all">
+<link href="css/infra-local-esquema-3.css?5.0.4-2.45.1" rel="stylesheet" type="text/css" media="all">
+<style></style><style>
+
+  #tblBlocos td {vertical-align: top;}
+
+a.ancoraBlocoAberto, a.ancoraBlocoConcluido{font-size:1rem !important;font-weight:600;}
+a.ancoraBlocoAberto {color:#00a884;}
+a.ancoraBlocoConcluido {color:#ef383f;}
+
+
+
+
+  div.unidadeDisp{
+    display:flex;
+    width:100%;
+    text-align:left;
+    margin-left:5px;
+  }
+
+  div.unidadeDisp img{
+    position: relative;
+    height:16px;
+    width:16px;
+    margin-top:2px;
+    margin-right:4px;
+  }
+
+  div.espacoUnidadeDisp{
+    display: inline-block;
+    width: 20px;
+  }
+
+  div.filtroUnidadeDisp{
+    width:100%;
+    text-align:left;
+    margin-left: 25px;
+  }
+
+  div.filtroUnidadeDisp img{
+    height:16px;
+    width:16px;
+  }
+
+</style>
+<script type="text/javascript">var INFRA_PATH_CSS="/infra_css",INFRA_PATH_IMAGENS="/infra_css/imagens",INFRA_PATH_JS="/infra_js",INFRA_PATH_SVG="/infra_css/svg",INFRA_LUPA_TIPO_JANELA=2,INFRA_BARRA_TIPO_JANELA=2,INFRA_TIPO_ALERTA=1;</script>
+<script type="text/javascript" charset="utf-8" src="/infra_js/jquery/jquery-3.7.0.min.js?3.7.0"></script>
+<script type="text/javascript" charset="utf-8" src="/infra_js/jquery/jquery-ui-1.13.2/jquery-ui.min.js?1.13.2"></script>
+<script type="text/javascript" charset="utf-8" src="/infra_js/multiple-select/multiple-select.min.js?5.0.4-2.45.1"></script>
+<script type="text/javascript" charset="utf-8" src="/infra_js/ddslick/jquery.ddslick.min.js?5.0.4-2.45.1"></script>
+<script type="text/javascript" charset="utf-8" src="/infra_js/modal/jquery.modalLink-1.0.0.js?5.0.4-2.45.1"></script>
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/InfraPaginaEsquema3.js?5.0.4-2.45.1"></script>
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/InfraBotaoMenu.js?5.0.4-2.45.1"></script>    
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/InfraUtil.js?5.0.4-2.45.1"></script>
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/InfraCookie.js?5.0.4-2.45.1"></script>
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/InfraUpload.js?5.0.4-2.45.1"></script>
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/InfraTabelaDinamica.js?5.0.4-2.45.1"></script>
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/InfraLupas.js?5.0.4-2.45.1"></script>
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/InfraSelectEditavel.js?5.0.4-2.45.1"></script>
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/InfraAjax.js?5.0.4-2.45.1"></script>
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/InfraTooltip.js?5.0.4-2.45.1"></script>
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/calendario/v2/InfraCalendario.js?5.0.4-2.45.1"></script>
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/arvore/InfraArvore.js?5.0.4-2.45.1"></script>
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/maskedpwd/MaskedPassword.min.js?5.0.4-2.45.1"></script>
+<script type="text/javascript" charset="utf-8" src="/infra_js/bootstrap/bootstrap-5.3.1.min.js?5.0.4-2.45.1"></script>
+<script type="text/javascript" charset="utf-8" src="/infra_js/bootstrap/bootstrap-migracao-4-5.js?5.0.4-2.45.1"></script>
+<script type="text/javascript" charset="utf-8" src="/infra_js/bootstrap/infra-menu-bootstrap.js?5.0.4-2.45.1"></script>
+<script type="text/javascript" charset="utf-8" src="/infra_js/touch/jquery.ui.touch-punch.min.js?5.0.4-2.45.1"></script>
+<script type="text/javascript" charset="utf-8" src="/infra_js/hotkeys/jquery.hotkeys.js?5.0.4-2.45.1"></script>
+<script type="text/javascript" charset="iso-8859-1" src="js/sei.js?5.0.4-2.45.1"></script>
+
+<script type="text/javascript" charset="iso-8859-1">
+<!--//--><![CDATA[//><!--
+
+
+function inicializar(){
+
+  infraOcultarMenuSistemaEsquema();
+
+  if ('bloco_assinatura_listar'=='bloco_selecionar_processo' || 'bloco_assinatura_listar'=='bloco_selecionar_documento'){
+    infraReceberSelecao();
+    document.getElementById('btnTransportarSelecao').focus();
+  }else{
+    document.getElementById('sbmPesquisar').focus();
+  }
+
+  infraEfeitoTabelas();
+
+}
+
+function acaoRetornarBloco(id){
+  if (confirm("Confirma a devolução do Bloco \""+id+"\"?")){
+    document.getElementById('hdnInfraItemId').value=id;
+    document.getElementById('frmBlocoLista').action='controlador.php?acao=bloco_retornar&acao_origem=bloco_assinatura_listar&infra_sistema=100000100&infra_unidade_atual=110008048&infra_hash=0000000000000000000000000000000000000000000000000000000000000000';
+    document.getElementById('frmBlocoLista').submit();
+  }
+}
+
+function acaoRetornoMultipla(){
+
+  if (document.getElementById('hdnInfraItensSelecionados').value==''){
+    alert('Nenhum Bloco selecionado.');
+    return;
+  }
+
+  if (!verificarSelecionados([], 'Nenhum bloco selecionado pode ser devolvido.', 'Os blocos a seguir não podem ser devolvidos e serão ignorados: ')){
+    return;
+  }
+
+  if (confirm("Confirma devolução dos Blocos selecionados?")){
+    document.getElementById('hdnInfraItemId').value='';
+    document.getElementById('frmBlocoLista').action='controlador.php?acao=bloco_retornar&acao_origem=bloco_assinatura_listar&infra_sistema=100000100&infra_unidade_atual=110008048&infra_hash=0000000000000000000000000000000000000000000000000000000000000000';
+    document.getElementById('frmBlocoLista').submit();
+  }
+}
+
+
+function acaoConcluir(id){
+  if (confirm("Confirma conclusão do Bloco \""+id+"\"?")){
+    document.getElementById('hdnInfraItemId').value=id;
+    document.getElementById('frmBlocoLista').action='controlador.php?acao=bloco_concluir&acao_origem=bloco_assinatura_listar&infra_sistema=100000100&infra_unidade_atual=110008048&infra_hash=0000000000000000000000000000000000000000000000000000000000000000';
+    document.getElementById('frmBlocoLista').submit();
+  }
+}
+
+function acaoConclusaoMultipla(){
+
+  if (document.getElementById('hdnInfraItensSelecionados').value==''){
+    alert('Nenhum Bloco selecionado.');
+    return;
+  }
+
+  if (!verificarSelecionados([815551,814942,813520,810769,810345,809898,804723,798250,796408,788921,788612], 'Nenhum bloco selecionado pode ser concluído.', 'Os blocos a seguir não podem ser concluídos e serão ignorados: ')){
+    return;
+  }
+
+  if (confirm("Confirma conclusão dos Blocos selecionados?")){
+    document.getElementById('hdnInfraItemId').value='';
+    document.getElementById('frmBlocoLista').action='controlador.php?acao=bloco_concluir&acao_origem=bloco_assinatura_listar&infra_sistema=100000100&infra_unidade_atual=110008048&infra_hash=0000000000000000000000000000000000000000000000000000000000000000';
+    document.getElementById('frmBlocoLista').submit();
+  }
+}
+
+function acaoExcluir(id){
+  if (confirm("Confirma exclusão do Bloco \""+id+"\"?")){
+    document.getElementById('hdnInfraItemId').value=id;
+    document.getElementById('frmBlocoLista').action='controlador.php?acao=bloco_excluir&acao_origem=bloco_assinatura_listar&infra_sistema=100000100&infra_unidade_atual=110008048&infra_hash=0000000000000000000000000000000000000000000000000000000000000000';
+    document.getElementById('frmBlocoLista').submit();
+  }
+}
+
+function acaoExclusaoMultipla(){
+  if (document.getElementById('hdnInfraItensSelecionados').value==''){
+    alert('Nenhum Bloco selecionado.');
+    return;
+  }
+
+  if (!verificarSelecionados([815551,814942,813520,810769,810345,809898,804723,798250,796408,788921,788612], 'Nenhum bloco selecionado pode ser excluído.', 'Os blocos a seguir não podem ser excluídos e serão ignorados: ')){
+    return;
+  }
+
+  if (confirm("Confirma exclusão dos Blocos selecionados?")){
+    document.getElementById('hdnInfraItemId').value='';
+    document.getElementById('frmBlocoLista').action='controlador.php?acao=bloco_excluir&acao_origem=bloco_assinatura_listar&infra_sistema=100000100&infra_unidade_atual=110008048&infra_hash=0000000000000000000000000000000000000000000000000000000000000000';
+    document.getElementById('frmBlocoLista').submit();
+  }
+}
+
+
+function acaoDisponibilizar(id){
+  //if (confirm("Confirma disponibilização do bloco \""+id+"\" para assinatura?")){
+    document.getElementById('hdnInfraItemId').value=id;
+    document.getElementById('frmBlocoLista').action='controlador.php?acao=bloco_disponibilizar&acao_origem=bloco_assinatura_listar&infra_sistema=100000100&infra_unidade_atual=110008048&infra_hash=0000000000000000000000000000000000000000000000000000000000000000';
+    document.getElementById('frmBlocoLista').submit();
+  //}
+}
+
+function acaoDisponibilizacaoMultipla(){
+  if (document.getElementById('hdnInfraItensSelecionados').value==''){
+    alert('Nenhum Bloco selecionado.');
+    return;
+  }
+  //if (confirm("Confirma disponibilização para assinatura dos blocos selecionados?")){
+    document.getElementById('hdnInfraItemId').value='';
+    document.getElementById('frmBlocoLista').action='controlador.php?acao=bloco_disponibilizar&acao_origem=bloco_assinatura_listar&infra_sistema=100000100&infra_unidade_atual=110008048&infra_hash=0000000000000000000000000000000000000000000000000000000000000000';
+    document.getElementById('frmBlocoLista').submit();
+  //}
+}
+
+
+function acaoCancelarDisponibilizacao(id){
+  if (confirm("Confirma cancelamento de disponibilização do Bloco \""+id+"\"?")){
+    document.getElementById('hdnInfraItemId').value=id;
+    document.getElementById('frmBlocoLista').action='controlador.php?acao=bloco_cancelar_disponibilizacao&acao_origem=bloco_assinatura_listar&infra_sistema=100000100&infra_unidade_atual=110008048&infra_hash=0000000000000000000000000000000000000000000000000000000000000000';
+    document.getElementById('frmBlocoLista').submit();
+  }
+}
+
+function acaoCancelarDisponibilizacaoMultipla(){
+  if (document.getElementById('hdnInfraItensSelecionados').value==''){
+    alert('Nenhum Bloco selecionado.');
+    return;
+  }
+  if (confirm("Confirma cancelamento de disponibilização dos Blocos selecionados?")){
+    document.getElementById('hdnInfraItemId').value='';
+    document.getElementById('frmBlocoLista').action='controlador.php?acao=bloco_cancelar_disponibilizacao&acao_origem=bloco_assinatura_listar&infra_sistema=100000100&infra_unidade_atual=110008048&infra_hash=0000000000000000000000000000000000000000000000000000000000000000';
+    document.getElementById('frmBlocoLista').submit();
+  }
+}
+
+function acaoAssinar(id){
+  infraAbrirJanelaModal('controlador.php?acao=documento_assinar&acao_origem=bloco_assinatura_listar&acao_retorno=bloco_assinatura_listar&infra_sistema=100000100&infra_unidade_atual=110008048&infra_hash=0000000000000000000000000000000000000000000000000000000000000000',550,450);
+  document.getElementById('hdnInfraItemId').value=id;
+  self.setTimeout('submeterParaAssinatura()', 200);
+}
+
+function acaoAssinaturaMultipla(){
+
+  if (document.getElementById('hdnInfraItensSelecionados').value==''){
+    alert('Nenhum Bloco selecionado.');
+    return;
+  }
+
+  if (!verificarSelecionados([815551,814942,813520,810769,810345,809898,804723,798250,796408,788921,788612], 'Nenhum bloco selecionado pode ser assinado.', 'Os blocos a seguir não podem ser assinados e serão ignorados: ')){
+    return;
+  }
+
+  infraAbrirJanelaModal('controlador.php?acao=documento_assinar&acao_origem=bloco_assinatura_listar&acao_retorno=bloco_assinatura_listar&infra_sistema=100000100&infra_unidade_atual=110008048&infra_hash=0000000000000000000000000000000000000000000000000000000000000000',550,450);
+  document.getElementById('hdnInfraItemId').value='';
+  self.setTimeout('submeterParaAssinatura()', 200);
+}
+
+function submeterParaAssinatura(){
+  document.getElementById('frmBlocoLista').target='modal-frame';
+  document.getElementById('frmBlocoLista').action='controlador.php?acao=documento_assinar&acao_origem=bloco_assinatura_listar&acao_retorno=bloco_assinatura_listar&infra_sistema=100000100&infra_unidade_atual=110008048&infra_hash=0000000000000000000000000000000000000000000000000000000000000000';
+  document.getElementById('frmBlocoLista').submit();
+  document.getElementById('frmBlocoLista').target='_self';
+  document.getElementById('frmBlocoLista').action='controlador.php?acao=bloco_assinatura_listar&acao_origem=bloco_assinatura_listar&id_documento=&infra_sistema=100000100&infra_unidade_atual=110008048&infra_hash=0000000000000000000000000000000000000000000000000000000000000000';
+}
+
+
+
+  function acaoPriorizar(id){
+    document.getElementById('hdnInfraItemId').value=id;
+    document.getElementById('frmBlocoLista').action='controlador.php?acao=bloco_priorizar&acao_origem=bloco_assinatura_listar&infra_sistema=100000100&infra_unidade_atual=110008048&infra_hash=0000000000000000000000000000000000000000000000000000000000000000';
+    document.getElementById('frmBlocoLista').submit();
+  }
+
+  function acaoPriorizacaoMultipla(){
+    if (document.getElementById('hdnInfraItensSelecionados').value==''){
+      alert('Nenhum Bloco selecionado.');
+      return;
+    }
+    document.getElementById('hdnInfraItemId').value='';
+    document.getElementById('frmBlocoLista').action='controlador.php?acao=bloco_priorizar&acao_origem=bloco_assinatura_listar&infra_sistema=100000100&infra_unidade_atual=110008048&infra_hash=0000000000000000000000000000000000000000000000000000000000000000';
+    document.getElementById('frmBlocoLista').submit();
+  }
+
+  function acaoRevisar(id){
+    document.getElementById('hdnInfraItemId').value=id;
+    document.getElementById('frmBlocoLista').action='controlador.php?acao=bloco_revisar&acao_origem=bloco_assinatura_listar&infra_sistema=100000100&infra_unidade_atual=110008048&infra_hash=0000000000000000000000000000000000000000000000000000000000000000';
+    document.getElementById('frmBlocoLista').submit();
+  }
+
+  function acaoRevisaoMultipla(){
+    if (document.getElementById('hdnInfraItensSelecionados').value==''){
+      alert('Nenhum Bloco selecionado.');
+      return;
+    }
+    document.getElementById('hdnInfraItemId').value='';
+    document.getElementById('frmBlocoLista').action='controlador.php?acao=bloco_revisar&acao_origem=bloco_assinatura_listar&infra_sistema=100000100&infra_unidade_atual=110008048&infra_hash=0000000000000000000000000000000000000000000000000000000000000000';
+    document.getElementById('frmBlocoLista').submit();
+  }
+
+  function acaoAtribuir(id){
+    document.getElementById('hdnInfraItemId').value=id;
+    document.getElementById('frmBlocoLista').action='controlador.php?acao=bloco_atribuir&acao_origem=bloco_assinatura_listar&acao_retorno=bloco_assinatura_listar&infra_sistema=100000100&infra_unidade_atual=110008048&infra_hash=0000000000000000000000000000000000000000000000000000000000000000';
+    document.getElementById('frmBlocoLista').submit();
+  }
+
+  function acaoAtribuicaoMultipla(){
+    if (document.getElementById('hdnInfraItensSelecionados').value==''){
+      alert('Nenhum Bloco selecionado.');
+      return;
+    }
+    document.getElementById('hdnInfraItemId').value='';
+    document.getElementById('frmBlocoLista').action='controlador.php?acao=bloco_atribuir&acao_origem=bloco_assinatura_listar&acao_retorno=bloco_assinatura_listar&infra_sistema=100000100&infra_unidade_atual=110008048&infra_hash=0000000000000000000000000000000000000000000000000000000000000000';
+    document.getElementById('frmBlocoLista').submit();
+  }
+
+  function acaoComentar(id){
+
+    infraAbrirJanelaModal('controlador.php?acao=bloco_comentar&acao_origem=bloco_assinatura_listar&acao_retorno=bloco_assinatura_listar&infra_sistema=100000100&infra_unidade_atual=110008048&infra_hash=0000000000000000000000000000000000000000000000000000000000000000',700,400);
+
+    document.getElementById('hdnInfraItemId').value=id;
+    document.getElementById('frmBlocoLista').target='modal-frame';
+    document.getElementById('frmBlocoLista').action='controlador.php?acao=bloco_comentar&acao_origem=bloco_assinatura_listar&acao_retorno=bloco_assinatura_listar&infra_sistema=100000100&infra_unidade_atual=110008048&infra_hash=0000000000000000000000000000000000000000000000000000000000000000';
+    document.getElementById('frmBlocoLista').submit();
+    document.getElementById('frmBlocoLista').target='_self';
+    document.getElementById('frmBlocoLista').action='controlador.php?acao=bloco_assinatura_listar&acao_origem=bloco_assinatura_listar&id_documento=&infra_sistema=100000100&infra_unidade_atual=110008048&infra_hash=0000000000000000000000000000000000000000000000000000000000000000';
+  }
+
+  function acaoComentarMultiplo(){
+    if (document.getElementById('hdnInfraItensSelecionados').value==''){
+      alert('Nenhum Bloco selecionado.');
+      return;
+    }
+    document.getElementById('hdnInfraItemId').value='';
+    document.getElementById('frmBlocoLista').action='controlador.php?acao=bloco_comentar&acao_origem=bloco_assinatura_listar&acao_retorno=bloco_assinatura_listar&infra_sistema=100000100&infra_unidade_atual=110008048&infra_hash=0000000000000000000000000000000000000000000000000000000000000000';
+    document.getElementById('frmBlocoLista').submit();
+  }
+
+  function acaoBlocoAlterarGrupo(){
+  if (document.getElementById('hdnInfraItensSelecionados').value==''){
+  alert('Nenhum Bloco selecionado.');
+  return;
+  }
+  document.getElementById('hdnInfraItemId').value='';
+  document.getElementById('frmBlocoLista').action='controlador.php?acao=bloco_alterar_grupo&acao_origem=bloco_assinatura_listar&acao_retorno=bloco_assinatura_listar&infra_sistema=100000100&infra_unidade_atual=110008048&infra_hash=0000000000000000000000000000000000000000000000000000000000000000';
+  document.getElementById('frmBlocoLista').submit();
+  }
+
+
+function tratarDigitacao(ev){
+  if (infraGetCodigoTecla(ev) == 13){
+    document.getElementById('frmBlocoLista').submit();
+  }
+  return true;
+}
+
+function selecionar(){
+  objInput = document.getElementsByTagName('input');
+  for (var i = 0; i < objInput.length; i++) {  
+    if (objInput[i].type == 'radio' && objInput[i].checked) {
+      break;
+    }
+  }
+  
+  if (i==objInput.length){
+    alert('Nenhum Bloco selecionado.');
+    return;
+  }
+  
+  infraTransportarSelecao();
+}
+
+function verificarSelecionados(blocosValidos, msgNenhum, msgIgnorados){
+  var i = 0;
+  var j = 0;
+
+  var selecionados = document.getElementById('hdnInfraItensSelecionados').value.split(',');
+  var erros = [];
+  var blocosProcessamento = [];
+
+  for (i = 0; i < selecionados.length; i++) {
+    if (!infraInArray(selecionados[i], blocosValidos)){
+      erros.push(selecionados[i]);
+    }else{
+      blocosProcessamento.push(selecionados[i]);
+    }
+  }
+
+  if (blocosProcessamento.length == 0){
+    alert(msgNenhum);
+    return false;
+  }
+
+  if (erros.length){
+    alert(msgIgnorados + erros.join(', '));
+    var nroItens = document.getElementById('hdnInfraNroItens').value;
+    for(i = 0; i < erros.length; i++){
+      for(j = 0; j < nroItens; j++){
+        chk = document.getElementById('chkInfraItem'+j);
+        if (chk.value == erros[i]){
+          chk.checked = false;
+          infraSelecionarItens(chk);
+        }
+      }
+    }
+  }
+
+  document.getElementById('hdnInfraItensSelecionados').value = blocosProcessamento.join(',');
+
+  return true;
+}
+
+function verBlocos(valor){
+  document.getElementById('hdnMeusBlocos').value = valor;
+  document.getElementById('frmBlocoLista').submit();
+}
+
+function validarPesquisa() {
+
+  if (!document.getElementById('chkSinEstadoGerado').checked &&
+      !document.getElementById('chkSinEstadoDisponibilizado').checked &&
+      !document.getElementById('chkSinEstadoRecebido').checked &&
+      !document.getElementById('chkSinEstadoRetornado').checked &&
+      !document.getElementById('chkSinEstadoConcluido').checked){
+    alert('Nenhum Estado selecionado.');
+    return false;
+  }
+
+  return true;
+}
+
+function visualizacaoUnidadesDisp(qtd, ini, fim){
+  var pos = ini + qtd;
+  var img = document.getElementById('imgUnidadesDisp'+fim);
+  if (img != null){
+    do{
+       var div = document.getElementById('divUnidadeDisp'+(pos++));
+       if (div == null){
+        break;
+       }
+       div.style.display = (img.title === 'Ver menos' ? 'none' : '');
+    }while(pos < fim);
+    if (img.title == 'Ver menos'){
+       img.title = 'Ver todas (' + (fim - ini) + ')';
+       img.src = 'svg/bloco_disponibilizacao_exibir.svg?25';
+    }else{
+       img.title = 'Ver menos';
+       img.src = 'svg/bloco_disponibilizacao_ocultar.svg?25';
+    }
+  }
+}
+
+function OnSubmitForm() {
+  return validarPesquisa();
+}
+
+
+//--><!]]>
+</script>
+</head>
+<body onload="inicializar();">
+<button onclick="infraMoverParaTopo()" id="btnInfraTopo" class="infraButton infraCorBarraSistema"><img src="/infra_css/svg/topo.svg?2.45.1" title="Voltar ao Topo" alt="Voltar ao Topo" tabindex="32767"></button>
+<div id="divInfraAreaGlobal" class="vh-100 vw-100 d-flex flex-column m-0 border-0">
+
+      <nav id="navInfraBarraNavegacao" class="  navbar navbar-expand-md infraBarraNavegacao infraCorBarraSistema p-0">
+      
+        <div id="divInfraBarraSistema" class="flex-column w-100 h-100 infraBarraSistema">
+           <div id="divInfraBarraSistemaLinha"></div>
+           <h6 class="pl-3 mb-0 mx-0 d-none d-md-block infraCorBarraSuperior">Texto 01</h6>
+           <h6 class="pl-3 mb-0 mx-0 d-md-none infraCorBarraSuperior">Texto 02</h6>
+
+          <div id="divInfraBarraSistemaMovel" class="flex-row d-flex pb-0  pl-3 d-md-none media infraBarraSistemaMovel">
+            <div class="d-flex flex-grow-1 infraBarraSistemaMovelE">
+               <div id="divInfraMenuSistema" class="nav-item media">
+<a id="lnkInfraMenuSistemaMovel" href="javascript:void(0);" onclick="infraClicarMenuBootstrap()" tabindex="1" class="align-self-center  d-flex">
+<img src="/infra_css/svg/menu_topo.svg?2.45.1" title="Exibir Menu do Sistema" alt="Exibir/Ocultar Menu do Sistema" class="align-self-center infraImg infraImgMenuSistema"></a></div>
+               <div class="align-self-center mt-1">
+                   <span id="spnInfraIdentificacaoSistema"><img src="svg/sei_barra.svg?5.0.4-2.45.1" title="Sistema Eletrônico de Informações - Versão 5.0.4 "><span class="infraTituloLogoSistema">Texto 03</span></span>
+               </div>
+            </div>
+            <div class="infraBarraSistemaMovelD d-flex flex-shrink-0 ">
+              <div class=" nav-item px-1 d-flex d-md-flex  py-md-0 py-2 infraAcoesSistemaExibir"> 
+                  <div class="input-group align-self-center ">
+                  <a id="lnkInfraUnidade" href="#" onclick="window.location.href='controlador.php?acao=infra_trocar_unidade&amp;infra_sistema=100000100&amp;infra_unidade_atual=110008048&amp;infra_hash=0000000000000000000000000000000000000000000000000000000000000000';" class="form-control infraAcaoBarraConjugada" title="Dica 01" tabindex="64">Texto 04</a>
+                  
+             </div>           
+          </div>
+              
+        <a class="navbar-toggler px-1 border-0 flex-grow-0 mr-2 align-self-center media" data-bs-toggle="collapse" data-bs-target="#divInfraBarraSistemaPadrao" aria-controls="divInfraBarraSistemaPadrao" aria-expanded="false">
+              <img id="imgInfraMenuPontosTopo" class=" align-self-center infraImg" width="24" height="24" src="/infra_css/svg/menu_pontos_topo.svg?2.45.1" tabindex="100" title="Exibir/Ocultar Ações">
+            </a>
+        
+            </div>
+          </div>
+          
+          <div id="divInfraBarraSistemaPadrao" class="navbar p-0 infraCorBarraSistema  collapse navbar-collapse align-self-center infraBarraSistemaPadrao">
+            <div id="divInfraBarraSistemaPadraoE" class="nav-link p-0 pl-3 d-none d-md-flex infraBarraSistemaPadraoE">
+               <div id="divInfraMenuSistema" class="nav-item media">
+<a id="lnkInfraMenuSistema" href="javascript:void(0);" onclick="infraClicarMenuBootstrap()" tabindex="1" class="align-self-center  d-flex">
+<img src="/infra_css/svg/menu_topo.svg?2.45.1" title="Exibir Menu do Sistema" alt="Exibir/Ocultar Menu do Sistema" class="align-self-center infraImg infraImgMenuSistema"></a></div>
+              <div class="align-self-center"><img src="svg/sei_barra.svg?5.0.4-2.45.1" title="Sistema Eletrônico de Informações - Versão 5.0.4 "><span class="infraTituloLogoSistema">Texto 03</span></div>
+            </div>
+            <div id="divInfraBarraSistemaPadraoD" class="navbar-nav  flex-grow-1 justify-content-end infraBarraSistemaPadraoD infraBarraSistemaPadraoDOculta ">
+                  <div class="nav-item px-1 media d-flex py-md-0 ">
+                 <form class="form-inline align-self-center w-100" id="frmProtocoloPesquisaRapida" method="post" action="controlador.php?acao=protocolo_pesquisa_rapida&amp;infra_sistema=100000100&amp;infra_unidade_atual=110008048&amp;infra_hash=0000000000000000000000000000000000000000000000000000000000000000">
+                  <div class="input-group">
+                    <input type="text" id="txtPesquisaRapida" name="txtPesquisaRapida" class="form-control" placeholder="Dica 02" style="font-size:.8rem;height:24px;width:190px;border:0;" tabindex="51">
+                    <span class="input-group-btn">
+                      <span id="spnInfraUnidade" class="btn infraAcaoBarraConjugada">
+                      <img src="svg/pesquisa_rapida.svg?5.0.4-2.45.1" width="20" height="20" onclick="document.getElementById('frmProtocoloPesquisaRapida').submit();" title="Dica 03" alt="Dica 03" tabindex="52" class="infraImg">
+                      </span>
+                    </span>
+                  </div>
+                 </form>
+             </div>           
+          <div class=" nav-item px-1 d-none d-md-flex  py-md-0 py-2 infraAcoesSistemaExibir"> 
+                  <div class="input-group align-self-center ">
+                  <a id="lnkInfraUnidade" href="#" onclick="window.location.href='controlador.php?acao=infra_trocar_unidade&amp;infra_sistema=100000100&amp;infra_unidade_atual=110008048&amp;infra_hash=0000000000000000000000000000000000000000000000000000000000000000';" class="form-control infraAcaoBarraConjugada" title="Dica 01" tabindex="53">Texto 04</a>
+                  
+             </div>           
+          </div>
+          <div class="nav-item d-flex infraAcaoBarraSistema">
+            <a class="align-self-center  d-none d-md-block" id="lnkControleProcessos" href="#" onclick="window.location.href='controlador.php?acao=procedimento_controlar&amp;reset=1&amp;infra_sistema=100000100&amp;infra_unidade_atual=110008048&amp;infra_hash=0000000000000000000000000000000000000000000000000000000000000000'" title="Texto 05" tabindex="54">
+              <img src="svg/controle_processos_barra.svg?5.0.4-2.45.1" class="infraImg" title="Texto 05">
+            </a>
+            
+            <span title="Texto 05" class=" nav-link d-flex d-md-none">
+               <img src="svg/controle_processos_barra.svg?5.0.4-2.45.1" class="infraImg" title="Texto 05">
+               <a class="align-self-center text-white pl-1" href="controlador.php?acao=procedimento_controlar&amp;reset=1&amp;infra_sistema=100000100&amp;infra_unidade_atual=110008048&amp;infra_hash=0000000000000000000000000000000000000000000000000000000000000000" title="Texto 05" tabindex="55">
+                Texto 05
+               </a>
+            </span>
+          </div>
+          <div class="nav-item d-flex infraAcaoBarraSistema">
+            <a class="align-self-center  d-none d-md-block" id="lnkPainelControle" href="#" onclick="window.location.href='controlador.php?acao=painel_controle_visualizar&amp;infra_sistema=100000100&amp;infra_unidade_atual=110008048&amp;infra_hash=0000000000000000000000000000000000000000000000000000000000000000'" title="Texto 06" tabindex="56">
+              <img src="svg/painel_controle_barra.svg?5.0.4-2.45.1" class="infraImg" title="Texto 06">
+            </a>
+            
+            <span title="Texto 06" class=" nav-link d-flex d-md-none">
+               <img src="svg/painel_controle_barra.svg?5.0.4-2.45.1" class="infraImg" title="Texto 06">
+               <a class="align-self-center text-white pl-1" href="controlador.php?acao=painel_controle_visualizar&amp;infra_sistema=100000100&amp;infra_unidade_atual=110008048&amp;infra_hash=0000000000000000000000000000000000000000000000000000000000000000" title="Texto 06" tabindex="57">Texto 06</a>
+            </span>
+          </div>
+          <div class="nav-item d-flex infraAcaoBarraSistema">
+            
+            <a class="align-self-center  d-none d-md-block" href="controlador.php?acao=novidade_mostrar&amp;mostrar_todas=1&amp;infra_sistema=100000100&amp;infra_unidade_atual=110008048&amp;infra_hash=0000000000000000000000000000000000000000000000000000000000000000" title="Texto 07" tabindex="58">
+              <img src="svg/novidades.svg?5.0.4-2.45.1" class="infraImg" title="Texto 07">
+            </a>
+            
+            <span title="Texto 07" class=" nav-link   d-flex d-md-none">
+               <img src="svg/novidades.svg?5.0.4-2.45.1" class="infraImg" title="Texto 07">
+               <a class="align-self-center text-white pl-1" href="controlador.php?acao=novidade_mostrar&amp;mostrar_todas=1&amp;infra_sistema=100000100&amp;infra_unidade_atual=110008048&amp;infra_hash=0000000000000000000000000000000000000000000000000000000000000000" title="Texto 07" tabindex="59">
+                Texto 07
+               </a>
+            </span>
+         </div>
+    <div class="nav-item d-md-flex infraAcaoBarraSistema">
+      <a class="align-self-center  d-none d-md-block" id="lnkInfraAcessibilidadeSistema" href="#" onclick="window.location.href='controlador.php?acao=infra_acessibilidade_exibir&amp;infra_sistema=100000100&amp;infra_unidade_atual=110008048&amp;infra_hash=0000000000000000000000000000000000000000000000000000000000000000';" title="Texto 08" tabindex="60">
+        <img src="/infra_css/svg/acessibilidade_topo.svg?2.45.1" height="24" width="24" class="infraImg" title="Texto 08">
+      </a>
+      <span class=" nav-link   d-flex d-md-none">
+         <img src="/infra_css/svg/acessibilidade_topo.svg?2.45.1" height="24" width="24" class="infraImg" title="Texto 08">
+         <a class="align-self-center text-white pl-1" id="lnkInfraAcessibilidadeSistema" href="#" onclick="window.location.href='controlador.php?acao=infra_acessibilidade_exibir&amp;infra_sistema=100000100&amp;infra_unidade_atual=110008048&amp;infra_hash=0000000000000000000000000000000000000000000000000000000000000000';" title="Texto 08">Texto 08</a>
+      </span>
+     </div>
+      
+    <div class="nav-item d-md-flex infraAcaoBarraSistema">
+      <a class="align-self-center  d-none d-md-block" id="lnkInfraConfiguracaoSistema" href="controlador.php?acao=usuario_configurar&amp;infra_sistema=100000100&amp;infra_unidade_atual=110008048&amp;infra_hash=0000000000000000000000000000000000000000000000000000000000000000" title="Dica 04" tabindex="61">
+        <img src="/infra_css/svg/configuracao.svg?2.45.1" height="24" width="24" class="infraImg" title="Dica 04">
+      </a>
+      <span class=" nav-link   d-flex d-md-none">
+         <img src="/infra_css/svg/configuracao.svg?2.45.1" height="24" width="24" class="infraImg" title="Dica 04">
+         <a class="align-self-center text-white pl-1" id="lnkInfraConfiguracaoSistema" href="controlador.php?acao=usuario_configurar&amp;infra_sistema=100000100&amp;infra_unidade_atual=110008048&amp;infra_hash=0000000000000000000000000000000000000000000000000000000000000000" title="Dica 04">
+          Texto 09
+         </a>
+      </span>
+     </div>
+      
+      <div class="infraAcoesSistemaExibir nav-item d-md-flex infraAcaoBarraSistema">  
+      <a class=" align-self-center  d-none d-md-block" id="lnkUsuarioSistema" href="controlador.php?acao=infra_acesso_usuario_listar&amp;infra_sistema=100000100&amp;infra_unidade_atual=110008048&amp;infra_hash=0000000000000000000000000000000000000000000000000000000000000000" title="Texto 10" tabindex="62">
+        <img src="/infra_css/svg/usuario_topo.svg?2.45.1" height="24" width="24" class="infraImg" title="Texto 10">
+      </a>
+      <span title="Texto 10" class=" nav-link   d-flex d-md-none">
+         <img src="/infra_css/svg/usuario_topo.svg?2.45.1" height="24" width="24" class="infraImg" title="Texto 10">
+         <a class="align-self-center text-white pl-1" id="lnkUsuarioSistema" href="controlador.php?acao=infra_acesso_usuario_listar&amp;infra_sistema=100000100&amp;infra_unidade_atual=110008048&amp;infra_hash=0000000000000000000000000000000000000000000000000000000000000000" title="Texto 10">
+          Texto 10
+         </a>
+      </span>
+      </div>
+      
+    <div class="nav-item pr-2 media infraAcaoBarraSistema infraAcoesSistemaExibir">
+    <a class="align-self-center d-none d-md-block" id="lnkInfraSairSistema" href="controlador.php?acao=sair&amp;infra_sistema=100000100&amp;infra_unidade_atual=110008048&amp;infra_hash=0000000000000000000000000000000000000000000000000000000000000000" title="Dica 05" tabindex="63">
+      <img src="/infra_css/svg/sair.svg?2.45.1" height="24" width="24" class="infraImg">
+    </a>
+    <span class=" nav-link d-flex d-md-none">
+      <img src="/infra_css/svg/sair.svg?2.45.1" height="24" width="24" class="infraImg">
+       <a id="lnkInfraSairSistema" class="align-self-center text-white pl-1" href="controlador.php?acao=sair&amp;infra_sistema=100000100&amp;infra_unidade_atual=110008048&amp;infra_hash=0000000000000000000000000000000000000000000000000000000000000000" title="Dica 05">
+        Texto 11
+      </a>
+    </span>
+    </div>
+ 
+    
+            </div>
+          </div>
+        </div>
+      </nav>
+     <div id="divInfraAreaTela" style="min-height:0;" class="w-100  flex-grow-1 d-flex flex-row  divInfraAreaTela">
+<div id="divInfraAreaTelaE" class=" divInfraAreaTelaE d-flex flex-column  infraAreaTelaEEscondeGrande infraAreaTelaEEscondePequeno  ">
+<div id="divInfraSidebarMenu" class="infraSidebarMenu flex-grow-1"><div id="divInfraPesquisarMenu"><input type="text" autocomplete="off" id="txtInfraPesquisarMenu" class="infraPesquisarMenu infraText" onkeyup="infraFiltrarMenuBootstrap()" placeholder="Dica 06" title="Dica 06"></div><ul id="infraMenu">
+<li><a id="linkMenu0" style="padding-left:5px" link="acompanhamento_listar" href="controlador.php?acao=acompanhamento_listar&amp;infra_item_menu=0&amp;infra_sistema=100000100&amp;infra_unidade_atual=110008048&amp;infra_hash=0000000000000000000000000000000000000000000000000000000000000000"><img src="menu/acompanhamento_especial.svg?5.0.4-2.45.1" width="24" height="24"><span>Acompanhamento Especial</span></a></li>
+<li><a id="linkMenu1" style="padding-left:5px" data-bs-toggle="collapse" class="infraAnchorMenu" href="#infraSubMenu1" role="button" aria-expanded="false" aria-controls="collapseMenu"><img src="menu/administracao.svg?5.0.4-2.45.1" width="24" height="24"><span>Texto 12</span><img src="/infra_css/imagens/menu_seta.png" class="infraImgSetaMenu" style="width:12px;"></a>
+<ul class="collapse" id="infraSubMenu1">
+<li><a id="linkMenu2" style="padding-left:35px" data-bs-toggle="collapse" class="infraAnchorMenu" href="#infraSubMenu2" role="button" aria-expanded="false" aria-controls="collapseMenu"><span>Texto 13</span><img src="/infra_css/imagens/menu_seta.png" class="infraImgSetaMenu" style="width:12px;"></a>
+<ul class="collapse" id="infraSubMenu2">
+<li><a id="linkMenu3" style="padding-left:50px" link="arquivo_extensao_listar" href="controlador.php?acao=arquivo_extensao_listar&amp;infra_item_menu=3&amp;infra_sistema=100000100&amp;infra_unidade_atual=110008048&amp;infra_hash=0000000000000000000000000000000000000000000000000000000000000000"><span>Listar</span></a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li><a id="linkMenu4" style="padding-left:5px" link="base_conhecimento_pesquisar" href="controlador.php?acao=base_conhecimento_pesquisar&amp;infra_item_menu=4&amp;infra_sistema=100000100&amp;infra_unidade_atual=110008048&amp;infra_hash=0000000000000000000000000000000000000000000000000000000000000000"><img src="menu/base_conhecimento.svg?5.0.4-2.45.1" width="24" height="24"><span>Base de Conhecimento</span></a></li>
+<li><a id="linkMenu5" style="padding-left:5px" data-bs-toggle="collapse" class="infraAnchorMenu" href="#infraSubMenu5" role="button" aria-expanded="false" aria-controls="collapseMenu"><img src="menu/blocos.svg?5.0.4-2.45.1" width="24" height="24"><span>Blocos</span><img src="/infra_css/imagens/menu_seta.png" class="infraImgSetaMenu" style="width:12px;"></a>
+<ul class="collapse" id="infraSubMenu5">
+<li><a selected="" id="linkMenu6" style="padding-left:35px" link="bloco_assinatura_listar" href="controlador.php?acao=bloco_assinatura_listar&amp;infra_item_menu=6&amp;infra_sistema=100000100&amp;infra_unidade_atual=110008048&amp;infra_hash=0000000000000000000000000000000000000000000000000000000000000000"><span>Assinatura</span></a></li>
+<li><a id="linkMenu7" style="padding-left:35px" link="bloco_interno_listar" href="controlador.php?acao=bloco_interno_listar&amp;infra_item_menu=7&amp;infra_sistema=100000100&amp;infra_unidade_atual=110008048&amp;infra_hash=0000000000000000000000000000000000000000000000000000000000000000"><span>Internos</span></a></li>
+<li><a id="linkMenu8" style="padding-left:35px" link="bloco_reuniao_listar" href="controlador.php?acao=bloco_reuniao_listar&amp;infra_item_menu=8&amp;infra_sistema=100000100&amp;infra_unidade_atual=110008048&amp;infra_hash=0000000000000000000000000000000000000000000000000000000000000000"><span>Reunião</span></a></li>
+</ul>
+</li>
+<li><a id="linkMenu9" style="padding-left:5px" link="contato_listar" href="controlador.php?acao=contato_listar&amp;infra_item_menu=9&amp;infra_sistema=100000100&amp;infra_unidade_atual=110008048&amp;infra_hash=0000000000000000000000000000000000000000000000000000000000000000"><img src="menu/contatos.svg?5.0.4-2.45.1" width="24" height="24"><span>Contatos</span></a></li>
+<li><a id="linkMenu10" style="padding-left:5px" link="controle_prazo_listar" href="controlador.php?acao=controle_prazo_listar&amp;infra_item_menu=10&amp;infra_sistema=100000100&amp;infra_unidade_atual=110008048&amp;infra_hash=0000000000000000000000000000000000000000000000000000000000000000"><img src="menu/controle_prazo.svg?5.0.4-2.45.1" width="24" height="24"><span>Controle de Prazos</span></a></li>
+<li><a id="linkMenu11" style="padding-left:5px" link="procedimento_controlar" href="controlador.php?acao=procedimento_controlar&amp;reset=1&amp;infra_item_menu=11&amp;infra_sistema=100000100&amp;infra_unidade_atual=110008048&amp;infra_hash=0000000000000000000000000000000000000000000000000000000000000000"><img src="menu/controle_processos.svg?5.0.4-2.45.1" width="24" height="24"><span>Texto 05</span></a></li>
+<li><a id="linkMenu12" style="padding-left:5px" data-bs-toggle="collapse" class="infraAnchorMenu" href="#infraSubMenu12" role="button" aria-expanded="false" aria-controls="collapseMenu"><img src="menu/estatisticas.svg?5.0.4-2.45.1" width="24" height="24"><span>Texto 15</span><img src="/infra_css/imagens/menu_seta.png" class="infraImgSetaMenu" style="width:12px;"></a>
+<ul class="collapse" id="infraSubMenu12">
+<li><a id="linkMenu13" style="padding-left:35px" link="gerar_estatisticas_unidade" href="controlador.php?acao=gerar_estatisticas_unidade&amp;infra_item_menu=13&amp;infra_sistema=100000100&amp;infra_unidade_atual=110008048&amp;infra_hash=0000000000000000000000000000000000000000000000000000000000000000"><span>Unidade</span></a></li>
+<li><a id="linkMenu14" style="padding-left:35px" link="gerar_estatisticas_desempenho_processos" href="controlador.php?acao=gerar_estatisticas_desempenho_processos&amp;infra_item_menu=14&amp;infra_sistema=100000100&amp;infra_unidade_atual=110008048&amp;infra_hash=0000000000000000000000000000000000000000000000000000000000000000"><span>Desempenho de Processos</span></a></li>
+</ul>
+</li>
+<li><a id="linkMenu15" style="padding-left:5px" link="protocolo_modelo_listar" href="controlador.php?acao=protocolo_modelo_listar&amp;infra_item_menu=15&amp;infra_sistema=100000100&amp;infra_unidade_atual=110008048&amp;infra_hash=0000000000000000000000000000000000000000000000000000000000000000"><img src="menu/favoritos.svg?5.0.4-2.45.1" width="24" height="24"><span>Favoritos</span></a></li>
+<li><a id="linkMenu16" style="padding-left:5px" data-bs-toggle="collapse" class="infraAnchorMenu" href="#infraSubMenu16" role="button" aria-expanded="false" aria-controls="collapseMenu"><img src="menu/grupos.svg?5.0.4-2.45.1" width="24" height="24"><span>Grupos</span><img src="/infra_css/imagens/menu_seta.png" class="infraImgSetaMenu" style="width:12px;"></a>
+<ul class="collapse" id="infraSubMenu16">
+<li><a id="linkMenu17" style="padding-left:35px" link="grupo_contato_listar" href="controlador.php?acao=grupo_contato_listar&amp;infra_item_menu=17&amp;infra_sistema=100000100&amp;infra_unidade_atual=110008048&amp;infra_hash=0000000000000000000000000000000000000000000000000000000000000000"><span>Contatos</span></a></li>
+<li><a id="linkMenu18" style="padding-left:35px" link="grupo_email_listar" href="controlador.php?acao=grupo_email_listar&amp;infra_item_menu=18&amp;infra_sistema=100000100&amp;infra_unidade_atual=110008048&amp;infra_hash=0000000000000000000000000000000000000000000000000000000000000000"><span>E-Mail</span></a></li>
+<li><a id="linkMenu19" style="padding-left:35px" link="grupo_unidade_listar" href="controlador.php?acao=grupo_unidade_listar&amp;infra_item_menu=19&amp;infra_sistema=100000100&amp;infra_unidade_atual=110008048&amp;infra_hash=0000000000000000000000000000000000000000000000000000000000000000"><span>Envio</span></a></li>
+<li><a id="linkMenu20" style="padding-left:35px" link="grupo_federacao_listar" href="controlador.php?acao=grupo_federacao_listar&amp;infra_item_menu=20&amp;infra_sistema=100000100&amp;infra_unidade_atual=110008048&amp;infra_hash=0000000000000000000000000000000000000000000000000000000000000000"><span>Federação</span></a></li>
+</ul>
+</li>
+<li><a id="linkMenu21" style="padding-left:5px" link="procedimento_escolher_tipo" href="controlador.php?acao=procedimento_escolher_tipo&amp;infra_item_menu=21&amp;infra_sistema=100000100&amp;infra_unidade_atual=110008048&amp;infra_hash=0000000000000000000000000000000000000000000000000000000000000000"><img src="menu/iniciar_processo.svg?5.0.4-2.45.1" width="24" height="24"><span>Iniciar Processo</span></a></li>
+<li><a id="linkMenu22" style="padding-left:5px" link="lixeira_listar" href="controlador.php?acao=lixeira_listar&amp;infra_item_menu=22&amp;infra_sistema=100000100&amp;infra_unidade_atual=110008048&amp;infra_hash=0000000000000000000000000000000000000000000000000000000000000000"><img src="menu/lixeira.svg?5.0.4-2.45.1" width="24" height="24"><span>Lixeira</span></a></li>
+<li><a id="linkMenu23" style="padding-left:5px" link="marcador_listar" href="controlador.php?acao=marcador_listar&amp;infra_item_menu=23&amp;infra_sistema=100000100&amp;infra_unidade_atual=110008048&amp;infra_hash=0000000000000000000000000000000000000000000000000000000000000000"><img src="menu/marcadores.svg?5.0.4-2.45.1" width="24" height="24"><span>Marcadores</span></a></li>
+<li><a id="linkMenu24" style="padding-left:5px" link="painel_controle_visualizar" href="controlador.php?acao=painel_controle_visualizar&amp;infra_item_menu=24&amp;infra_sistema=100000100&amp;infra_unidade_atual=110008048&amp;infra_hash=0000000000000000000000000000000000000000000000000000000000000000"><img src="menu/painel_controle.svg?5.0.4-2.45.1" width="24" height="24"><span>Texto 06</span></a></li>
+<li><a id="linkMenu25" style="padding-left:5px" link="protocolo_pesquisar" href="controlador.php?acao=protocolo_pesquisar&amp;infra_item_menu=25&amp;infra_sistema=100000100&amp;infra_unidade_atual=110008048&amp;infra_hash=0000000000000000000000000000000000000000000000000000000000000000"><img src="menu/pesquisa.svg?5.0.4-2.45.1" width="24" height="24"><span>Pesquisa</span></a></li>
+<li><a id="linkMenu26" style="padding-left:5px" link="controle_unidade_gerar" href="controlador.php?acao=controle_unidade_gerar&amp;infra_item_menu=26&amp;infra_sistema=100000100&amp;infra_unidade_atual=110008048&amp;infra_hash=0000000000000000000000000000000000000000000000000000000000000000"><img src="menu/pontos_controle.svg?5.0.4-2.45.1" width="24" height="24"><span>Pontos de Controle</span></a></li>
+<li><a id="linkMenu27" style="padding-left:5px" link="procedimento_sobrestado_listar" href="controlador.php?acao=procedimento_sobrestado_listar&amp;infra_item_menu=27&amp;infra_sistema=100000100&amp;infra_unidade_atual=110008048&amp;infra_hash=0000000000000000000000000000000000000000000000000000000000000000"><img src="menu/processos_sobrestados.svg?5.0.4-2.45.1" width="24" height="24"><span>Processos Sobrestados</span></a></li>
+<li><a id="linkMenu28" style="padding-left:5px" link="reabertura_programada_listar" href="controlador.php?acao=reabertura_programada_listar&amp;infra_item_menu=28&amp;infra_sistema=100000100&amp;infra_unidade_atual=110008048&amp;infra_hash=0000000000000000000000000000000000000000000000000000000000000000"><img src="menu/reabertura_programada.svg?5.0.4-2.45.1" width="24" height="24"><span>Reabertura Programada</span></a></li>
+<li><a id="linkMenu29" style="padding-left:5px" data-bs-toggle="collapse" class="infraAnchorMenu" href="#infraSubMenu29" role="button" aria-expanded="false" aria-controls="collapseMenu"><img src="menu/relatorios.svg?5.0.4-2.45.1" width="24" height="24"><span>Texto 17</span><img src="/infra_css/imagens/menu_seta.png" class="infraImgSetaMenu" style="width:12px;"></a>
+<ul class="collapse" id="infraSubMenu29">
+<li><a id="linkMenu30" style="padding-left:35px" link="atividade_unidade_pesquisar" href="controlador.php?acao=atividade_unidade_pesquisar&amp;infra_item_menu=30&amp;infra_sistema=100000100&amp;infra_unidade_atual=110008048&amp;infra_hash=0000000000000000000000000000000000000000000000000000000000000000"><span>Atividade na Unidade</span></a></li>
+<li><a id="linkMenu31" style="padding-left:35px" link="md_pet_adm_vinc_consultar" href="controlador.php?acao=md_pet_adm_vinc_consultar&amp;infra_item_menu=31&amp;infra_sistema=100000100&amp;infra_unidade_atual=110008048&amp;infra_hash=0000000000000000000000000000000000000000000000000000000000000000"><span>Vinculações e Procurações Eletrônicas</span></a></li>
+<li><a id="linkMenu32" style="padding-left:35px" link="md_pet_int_relatorio_listar" href="controlador.php?acao=md_pet_int_relatorio_listar&amp;infra_item_menu=32&amp;infra_sistema=100000100&amp;infra_unidade_atual=110008048&amp;infra_hash=0000000000000000000000000000000000000000000000000000000000000000"><span>Intimações Eletrônicas</span></a></li>
+</ul>
+</li>
+<li><a id="linkMenu33" style="padding-left:5px" link="retorno_programado_listar" href="controlador.php?acao=retorno_programado_listar&amp;infra_item_menu=33&amp;infra_sistema=100000100&amp;infra_unidade_atual=110008048&amp;infra_hash=0000000000000000000000000000000000000000000000000000000000000000"><img src="menu/retorno_programado.svg?5.0.4-2.45.1" width="24" height="24"><span>Retorno Programado</span></a></li>
+<li><a id="linkMenu34" style="padding-left:5px" link="texto_padrao_interno_listar" href="controlador.php?acao=texto_padrao_interno_listar&amp;infra_item_menu=34&amp;infra_sistema=100000100&amp;infra_unidade_atual=110008048&amp;infra_hash=0000000000000000000000000000000000000000000000000000000000000000"><img src="menu/texto_padrao.svg?5.0.4-2.45.1" width="24" height="24"><span>Textos Padrão</span></a></li>
+<li><a id="linkMenu35" style="padding-left:5px" link="pen_procedimento_expedido_listar" title="Dica 07" data-bs-toggle="collapse" class="infraAnchorMenu" href="#infraSubMenu35" role="button" aria-expanded="false" aria-controls="collapseMenu"><img src="modulos/pen/imagens/menu//pen_tramite_externo_lote.svg?5.0.4-2.45.1" width="24" height="24"><span>Texto 18</span><img src="/infra_css/imagens/menu_seta.png" class="infraImgSetaMenu" style="width:12px;"></a>
+<ul class="collapse" id="infraSubMenu35">
+<li><a id="linkMenu36" style="padding-left:35px" link="md_pen_tramita_em_bloco" href="controlador.php?acao=md_pen_tramita_em_bloco&amp;infra_item_menu=36&amp;infra_sistema=100000100&amp;infra_unidade_atual=110008048&amp;infra_hash=0000000000000000000000000000000000000000000000000000000000000000"><span>Dica 07</span></a></li>
+<li><a id="linkMenu37" style="padding-left:35px" link="pen_procedimento_expedido_listar" href="controlador.php?acao=pen_procedimento_expedido_listar&amp;infra_item_menu=37&amp;infra_sistema=100000100&amp;infra_unidade_atual=110008048&amp;infra_hash=0000000000000000000000000000000000000000000000000000000000000000"><span>Processos em Tramitação Externa</span></a></li>
+</ul>
+</li>
+</ul>
+</div>
+<script type="text/javascript">infraSetarMenuBootstrap("bloco_assinatura_listar")</script><!--LOGO--><!--MODULOS--></div>
+<div id="divInfraAreaTelaD" class=" flex-grow-1 infraAreaTelaDExibeGrande infraAreaTelaDExibePequeno ">
+<div id="divInfraBarraLocalizacao" class="infraBarraLocalizacao" tabindex="450"><h1>Blocos de Assinatura</h1></div>
+<form id="frmBlocoLista" method="post" onsubmit="return OnSubmitForm();" action="controlador.php?acao=bloco_assinatura_listar&amp;acao_origem=bloco_assinatura_listar&amp;id_documento=&amp;infra_sistema=100000100&amp;infra_unidade_atual=110008048&amp;infra_hash=0000000000000000000000000000000000000000000000000000000000000000">
+  <input type="hidden" id="hdnInfraTipoPagina" name="hdnInfraTipoPagina" value="1">
+<div id="divInfraBarraComandosSuperior" class="infraBarraComandos">
+<a id="ancVoltarArvoreSuperior" href="javascript:seiVoltarArvoreProcesso()" class="btn" style="display:none;" title="Voltar para a Árvore do Processo" tabindex="451">
+          <img src="/infra_css/svg/voltar.svg?5.0.4-2.45.1">
+        </a>
+<button tabindex="451" type="submit" accesskey="P" id="sbmPesquisar" name="sbmPesquisar" value="Pesquisar" class="infraButton"><span class="infraTeclaAtalho">P</span>esquisar</button>
+<button tabindex="452" type="button" accesskey="A" id="btnAssinar" value="Assinar" onclick="acaoAssinaturaMultipla();" class="infraButton"><span class="infraTeclaAtalho">A</span>ssinar</button>
+<button tabindex="453" type="button" accesskey="" id="btnAtribuir" value="Atribuir" onclick="acaoAtribuicaoMultipla();" class="infraButton ">Atribuir</button>
+<button tabindex="454" type="button" accesskey="C" id="btnConcluir" value="Concluir" onclick="acaoConclusaoMultipla();" class="infraButton"><span class="infraTeclaAtalho">C</span>oncluir</button>
+<button tabindex="455" type="button" accesskey="E" id="btnExcluir" value="Excluir" onclick="acaoExclusaoMultipla();" class="infraButton"><span class="infraTeclaAtalho">E</span>xcluir</button>
+<button tabindex="456" type="button" accesskey="N" id="btnNovo" value="Novo" onclick="location.href='controlador.php?acao=bloco_assinatura_cadastrar&amp;acao_origem=bloco_assinatura_listar&amp;acao_retorno=bloco_assinatura_listar&amp;infra_sistema=100000100&amp;infra_unidade_atual=110008048&amp;infra_hash=0000000000000000000000000000000000000000000000000000000000000000'" class="infraButton "><span class="infraTeclaAtalho">N</span>ovo</button>
+<button tabindex="457" type="button" accesskey="A" id="btnBlocoAlterarGrupo" value="Alterar Grupo" onclick="acaoBlocoAlterarGrupo();" class="infraButton "><span class="infraTeclaAtalho">A</span>lterar Grupo</button>
+<button tabindex="458" type="button" accesskey="L" id="btnGrupoBlocoListar" value="Listar Grupos" onclick="location.href='controlador.php?acao=grupo_bloco_listar&amp;acao_origem=bloco_assinatura_listar&amp;acao_retorno=bloco_assinatura_listar&amp;infra_sistema=100000100&amp;infra_unidade_atual=110008048&amp;infra_hash=0000000000000000000000000000000000000000000000000000000000000000'" class="infraButton "><span class="infraTeclaAtalho">L</span>istar Grupos</button>
+<button tabindex="459" type="button" accesskey="I" id="btnImprimir" value="Imprimir" onclick="infraImprimirTabela();" class="infraButton "><span class="infraTeclaAtalho">I</span>mprimir</button>
+</div>
+    
+<div class="infraAreaResponsiva infraResponsivoExibir infraResponsivoFlexColumn infraResponsivoFlexRow  infraAreaResponsivaHorizontal w-100 w-xxl-75    ">    
+<div class="infraBlocoResponsivo        infraResponsivoExibir infraResponsivoFlexColumn infraBlocoResponsivoVertical infraBlocoResponsivoExpandir ">    
+<div class="infraBlocoResponsivo        infraResponsivoExibir infraResponsivoFlexColumn infraBlocoResponsivoVertical infraBlocoResponsivoExpandir ">    <label id="lblPalavrasPesquisaBloco" for="txtPalavrasPesquisaBloco" accesskey="" class="infraLabelOpcional">Palavras-chave para pesquisa:</label>
+    <input type="text" id="txtPalavrasPesquisaBloco" name="txtPalavrasPesquisaBloco" class="infraText" value="" onkeypress="return tratarDigitacao(event);" tabindex="501">
+    </div>
+    
+<div id="divLinkVisualizacao" class="infraBlocoResponsivo  infraBlocoResponsivoAlinhamento infraBlocoResponsivoAlinhamentoCentro     infraResponsivoExibir infraResponsivoFlexColumn infraBlocoResponsivoVertical infraBlocoResponsivoExpandir ">          <a id="ancVisualizacao" href="javascript:void(0);" onclick="verBlocos('M');" class="ancoraPadraoPreta" tabindex="502">Texto 19</a>
+        </div>
+    </div>
+
+    
+<div class="infraBlocoResponsivo        infraResponsivoExibir infraResponsivoFlexColumn infraBlocoResponsivoVertical infraBlocoResponsivoExpandir ">    
+<div class="infraBlocoResponsivo        infraResponsivoExibir infraResponsivoFlexColumn infraBlocoResponsivoVertical infraBlocoResponsivoExpandir ">
+  <label id="lblGrupoBloco" for="selGrupoBloco" class="infraLabelOpcional">Grupo</label>
+    <select id="selGrupoBloco" name="selGrupoBloco" onchange="this.form.submit();" class="infraSelect" tabindex="503">
+      <option value="null">Nenhum</option>
+<option value="" selected="selected">Todos</option>
+    </select>
+    </div>
+    
+<div class="infraBlocoResponsivo        infraResponsivoExibir infraResponsivoFlexColumn infraBlocoResponsivoVertical infraBlocoResponsivoExpandir ">
+    <label id="lblUnidadeGeradora" for="selUnidadeGeradora" class="infraLabelOpcional">Texto 20</label>
+    <select id="selUnidadeGeradora" name="selUnidadeGeradora" onchange="this.form.submit();" class="infraSelect" tabindex="504">
+      <option value="null">&nbsp;</option>
+<option value="" selected="selected">Todas</option>
+<option value="110008042">Disponibilização 10</option>
+<option value="110008047">UNIDADE 01</option>
+<option value="110008048">Texto 04</option>
+<option value="110008046">Disponibilização 11</option>
+<option value="110003142">UNIDADE 02</option>
+    </select>
+    </div>
+    </div>
+
+    
+<div class="infraBlocoResponsivo        infraResponsivoExibir  infraResponsivoFlexColumn infraResponsivoFlexRow infraBlocoResponsivoHorizontal infraBlocoResponsivoExpandir ">    
+<div class="infraBlocoResponsivo      infraMarginPosX infraMarginTam1 infraResponsivoExibir infraResponsivoFlexColumn infraBlocoResponsivoVertical infraBlocoResponsivoExpandir ">        <fieldset id="fldSinalizacao" class="  infraFieldset">
+        <legend class="infraLegend"> Sinalizações </legend>
+
+          
+<div class="infraBlocoResponsivo        infraResponsivoExibir  infraResponsivoFlexRow infraBlocoResponsivoHorizontal infraBlocoResponsivoExpandir ">          <input type="checkbox" id="chkSinPrioridade" name="chkSinPrioridade" onchange="this.form.submit()" class="infraCheckbox" tabindex="505">
+          <label id="lblSinPrioridade" for="chkSinPrioridade" accesskey="" class="infraLabelCheckbox">Prioritários</label>
+          </div>
+          
+<div class="infraBlocoResponsivo        infraResponsivoExibir  infraResponsivoFlexRow infraBlocoResponsivoHorizontal infraBlocoResponsivoExpandir ">          <input type="checkbox" id="chkSinRevisao" name="chkSinRevisao" onchange="this.form.submit()" class="infraCheckbox" tabindex="506">
+          <label id="lblSinRevisao" for="chkSinRevisao" accesskey="" class="infraLabelCheckbox">Revisados</label>
+          </div>
+          
+<div class="infraBlocoResponsivo        infraResponsivoExibir  infraResponsivoFlexRow infraBlocoResponsivoHorizontal infraBlocoResponsivoExpandir ">          <input type="checkbox" id="chkSinComentario" name="chkSinComentario" onchange="this.form.submit()" class="infraCheckbox" tabindex="507">
+          <label id="lblSinComentario" for="chkSinComentario" accesskey="" class="infraLabelCheckbox">Comentados</label>
+          </div>
+      </fieldset>
+      </div>
+      
+<div class="infraBlocoResponsivo      infraMarginPosX infraMarginTam1 infraResponsivoExibir infraResponsivoFlexColumn infraBlocoResponsivoVertical infraBlocoResponsivoExpandir ">        <fieldset id="fldEstado" class="  infraFieldset">
+          <legend class="infraLegend">Estado</legend>
+          
+<div class="infraBlocoResponsivo        infraResponsivoExibir  infraResponsivoFlexRow infraBlocoResponsivoHorizontal infraBlocoResponsivoExpandir ">            
+<div class="infraBlocoResponsivo        infraResponsivoExibir infraResponsivoFlexColumn infraBlocoResponsivoVertical infraBlocoResponsivoExpandir ">              
+<div class="infraBlocoResponsivo        infraResponsivoExibir  infraResponsivoFlexRow infraBlocoResponsivoHorizontal infraBlocoResponsivoExpandir ">            <input type="checkbox" id="chkSinEstadoGerado" name="chkSinEstadoGerado" onchange="this.form.submit()" class="infraCheckbox" checked="checked" tabindex="508">
+            <label id="lblSinEstadoGerado" for="chkSinEstadoGerado" accesskey="" class="infraLabelCheckbox">Gerado</label>
+              </div>
+                
+<div class="infraBlocoResponsivo      infraMarginPosT infraMarginTam2 infraResponsivoExibir  infraResponsivoFlexRow infraBlocoResponsivoHorizontal infraBlocoResponsivoExpandir ">            <input type="checkbox" id="chkSinEstadoDisponibilizado" name="chkSinEstadoDisponibilizado" onchange="this.form.submit()" class="infraCheckbox" checked="checked" tabindex="509">
+            <label id="lblSinEstadoDisponibilizado" for="chkSinEstadoDisponibilizado" accesskey="" class="infraLabelCheckbox">Disponibilizado</label>
+              </div>
+              
+<div class="infraBlocoResponsivo      infraMarginPosT infraMarginTam2 infraResponsivoExibir  infraResponsivoFlexRow infraBlocoResponsivoHorizontal infraBlocoResponsivoExpandir ">            <input type="checkbox" id="chkSinEstadoRecebido" name="chkSinEstadoRecebido" onchange="this.form.submit()" class="infraCheckbox" checked="checked" tabindex="510">
+            <label id="lblSinEstadoRecebido" for="chkSinEstadoRecebido" accesskey="" class="infraLabelCheckbox">Recebido</label>
+              </div>
+              </div>
+              
+<div class="infraBlocoResponsivo      infraMarginPosL infraMarginTam2 infraResponsivoExibir infraResponsivoFlexColumn infraBlocoResponsivoVertical infraBlocoResponsivoExpandir ">              
+<div class="infraBlocoResponsivo        infraResponsivoExibir  infraResponsivoFlexRow infraBlocoResponsivoHorizontal infraBlocoResponsivoExpandir ">            <input type="checkbox" id="chkSinEstadoRetornado" name="chkSinEstadoRetornado" onchange="this.form.submit()" class="infraCheckbox" checked="checked" tabindex="511">
+            <label id="lblSinEstadoRetornado" for="chkSinEstadoRetornado" accesskey="" class="infraLabelCheckbox">Retornado</label>
+              </div>
+              
+<div class="infraBlocoResponsivo      infraMarginPosT infraMarginTam2 infraResponsivoExibir  infraResponsivoFlexRow infraBlocoResponsivoHorizontal infraBlocoResponsivoExpandir ">            <input type="checkbox" id="chkSinEstadoConcluido" name="chkSinEstadoConcluido" onchange="this.form.submit()" class="infraCheckbox" tabindex="512">
+            <label id="lblSinEstadoConcluido" for="chkSinEstadoConcluido" accesskey="" class="infraLabelCheckbox">Concluído</label>
+              </div>
+          
+<div class="infraBlocoResponsivo        infraResponsivoExibir  infraResponsivoFlexColumn infraResponsivoFlexRow infraBlocoResponsivoHorizontal infraBlocoResponsivoExpandir ">              </div>
+            </div>
+          </div>
+
+        </fieldset>
+      </div>
+    </div>
+  <input type="hidden" id="hdnMeusBlocos" name="hdnMeusBlocos" value="T">
+  <input type="hidden" id="hdnFlagBlocos" name="hdnFlagBlocos" value="1">
+    </div>
+  <div id="divInfraAreaPaginacaoSuperior" class="infraAreaPaginacao">
+<a id="lnkInfraPrimeiraPaginaSuperior" href="javascript:void(0);" onclick="infraAcaoPaginar('=',0,'Infra', null);" title="Primeira Página" tabindex="1001"><img aria-hidden="true" src="/infra_css/svg/paginacao_primeira.svg" title="Primeira Página" alt="Primeira Página" class="infraImg"></a>&nbsp;&nbsp;
+<a id="lnkInfraPaginaAnteriorSuperior" href="javascript:void(0);" onclick="infraAcaoPaginar('-',0,'Infra', null);" title="Página Anterior" tabindex="1001"><img aria-hidden="true" src="/infra_css/svg/paginacao_anterior.svg" title="Página Anterior" alt="Página Anterior" class="infraImg"></a>&nbsp;&nbsp;
+<select id="selInfraPaginacaoSuperior" name="selInfraPaginacaoSuperior" onchange="infraAcaoPaginar('=',this.value,'Infra', null);" class="infraSelect" tabindex="1001" aria-label="Escolher Página" style="display:inline;">
+<option value="0">1</option>
+<option value="1">2</option>
+<option value="2">3</option>
+<option value="3">4</option>
+<option value="4">5</option>
+<option value="5">6</option>
+<option value="6" selected="selected">7</option>
+</select>&nbsp;&nbsp;
+</div>
+<div id="divInfraAreaTabela" class="infraAreaTabela">
+<table id="tblBlocos" width="99%" class="infraTableResponsiva infraTable" summary="Tabela de Blocos.">
+<caption class="infraCaption">Lista de Blocos (311 registros - 301 a 311):</caption><tbody><tr><th class="infraTh" width="1%"><a href="javascript:void(0);" id="lnkInfraCheck" onclick="infraSelecaoMultipla('Infra');" tabindex="1001"><img src="/infra_css/svg/check.svg" id="imgInfraCheck" title="Selecionar Tudo" alt="Selecionar Tudo" class="infraImg"></a></th>
+<th class="infraTh" width="6%">
+<div class="infraDivOrdenacao">
+<div class="infraDivRotuloOrdenacao">Número</div>
+<div class="infraDivSetaOrdenacao"><a role="button" type="button" aria-description="Ordenar Coluna Número  Ascendente" href="javascript:void(0);" onclick="infraAcaoOrdenar('IdBloco','ASC','Infra',null);" tabindex="1002"><img aria-hidden="true" src="/infra_css/svg/seta_acima.svg" title="Ordenar Número  Ascendente" alt="Ordenar Número  Ascendente" class="infraImgOrdenacao"></a></div>
+<div class="infraDivSetaOrdenacao"><a role="button" type="button" aria-description="Ordenar Coluna Número  Descendente" href="javascript:void(0);" onclick="infraAcaoOrdenar('IdBloco','DESC','Infra',null);" tabindex="1003"><img aria-hidden="true" src="/infra_css/svg/seta_abaixo_selecionada.svg" title="Ordenar Número  Descendente" alt="Ordenar Número  Descendente" class="infraImgOrdenacao"></a></div>
+</div>
+
+</th>
+<th class="infraTh" width="7%">Sinalizações</th>
+<th class="infraTh " width="7%">Atribuição</th>
+<th class="infraTh " width="8%">Estado</th>
+<th class="infraTh" width="8%">Geradora</th>
+<th class="infraTh " width="8%">Disponibilização</th>
+<th class="infraTh " width="7%">Grupo</th>
+<th class="infraTh">
+<div class="infraDivOrdenacao">
+<div class="infraDivRotuloOrdenacao">Descrição</div>
+<div class="infraDivSetaOrdenacao"><a role="button" type="button" aria-description="Ordenar Coluna Descrição  Ascendente" href="javascript:void(0);" onclick="infraAcaoOrdenar('Descricao','ASC','Infra',null);" tabindex="1004"><img aria-hidden="true" src="/infra_css/svg/seta_acima.svg" title="Ordenar Descrição  Ascendente" alt="Ordenar Descrição  Ascendente" class="infraImgOrdenacao"></a></div>
+<div class="infraDivSetaOrdenacao"><a role="button" type="button" aria-description="Ordenar Coluna Descrição  Descendente" href="javascript:void(0);" onclick="infraAcaoOrdenar('Descricao','DESC','Infra',null);" tabindex="1005"><img aria-hidden="true" src="/infra_css/svg/seta_abaixo.svg" title="Ordenar Descrição  Descendente" alt="Ordenar Descrição  Descendente" class="infraImgOrdenacao"></a></div>
+</div>
+
+</th>
+<th class="infraTh" width="15%">Ações</th>
+</tr>
+<tr class="infraTrClara"><td><a id="lnkInfraID-815551" name="ID-815551"></a><input class="infraCheckbox" id="chkInfraItem0" name="chkInfraItem0" tabindex="1006" title="815551" type="checkbox" value="815551" onclick="infraSelecionarItens(this,'Infra');"></td><td align="center" data-label="Número"><a href="controlador.php?acao=rel_bloco_protocolo_listar&amp;acao_origem=bloco_assinatura_listar&amp;acao_retorno=bloco_assinatura_listar&amp;id_bloco=815551&amp;infra_sistema=100000100&amp;infra_unidade_atual=110008048&amp;infra_hash=0000000000000000000000000000000000000000000000000000000000000000" tabindex="1007" class="ancoraPadraoPreta ancoraBlocoAberto">815551</a></td>
+<td align="center" data-label="Sinalizações">
+<a onclick="infraLimparFormatarTrAcessada(this.parentNode.parentNode);acaoPriorizar('815551');" aria-label="Sinalizações 01" onmouseover="return infraTooltipMostrar('Sinalizações 01');" onmouseout="return infraTooltipOcultar();" tabindex="1008"><img src="svg/bloco_prioridade1.svg?25" class="infraImg"></a>&nbsp;&nbsp;<a onclick="infraLimparFormatarTrAcessada(this.parentNode.parentNode);acaoRevisar('815551');" aria-label="Sinalizações 02" onmouseover="return infraTooltipMostrar('Sinalizações 02');" onmouseout="return infraTooltipOcultar();" tabindex="1009"><img src="svg/bloco_revisao1.svg?25" class="infraImg"></a>&nbsp;<a onclick="infraLimparFormatarTrAcessada(this.parentNode.parentNode);acaoComentar('815551');" aria-label="Sinalizações 03" onmouseover="return infraTooltipMostrar('Sinalizações 03');" onmouseout="return infraTooltipOcultar();" tabindex="1010"><img src="svg/bloco_comentario1.svg?25" class="infraImg"></a>&nbsp;</td>
+<td align="center" data-label="Atribuição">&nbsp;</td><td align="center" data-label="Estado">Retornado</td><td align="center" data-label="Geradora"><a href="javascript:void(0);" alt="Dica 01" title="Dica 01" class="ancoraSigla">Texto 04</a></td><td data-label="Disponibilização"><div id="divUnidadeDisp0" class="unidadeDisp" style=""> <div class="espacoUnidadeDisp"></div><a href="javascript:void(0);" alt="Disponibilização 13" title="Disponibilização 13" class="ancoraSigla">Disponibilização 02</a></div></td><td align="center" data-label="Grupo">&nbsp;</td><td data-label="Descrição">Descrição 138</td><td align="center" data-label="Ações"><a href="javascript:void(0);" onclick="infraLimparFormatarTrAcessada(this.parentNode.parentNode);acaoAssinar('815551');" tabindex="1011"><img src="svg/documento_assinar.svg?25" title="Assinar Documentos do Bloco" alt="Assinar Documentos do Bloco" class="infraImg"></a>&nbsp;<a onclick="acaoAtribuir('815551');" tabindex="1012"><img src="svg/bloco_usuario.svg?25" title="Atribuir Bloco" alt="Atribuir Bloco" class="infraImg"></a>&nbsp;<a href="controlador.php?acao=rel_bloco_protocolo_listar&amp;acao_origem=bloco_assinatura_listar&amp;acao_retorno=bloco_assinatura_listar&amp;id_bloco=815551&amp;infra_sistema=100000100&amp;infra_unidade_atual=110008048&amp;infra_hash=0000000000000000000000000000000000000000000000000000000000000000" tabindex="1013"><img src="svg/bloco_consultar_protocolos.svg?25" title="Processos/Documentos do Bloco" alt="Processos/Documentos do Bloco" class="infraImg"></a>&nbsp;<a onclick="acaoDisponibilizar('815551');" tabindex="1014"><img src="svg/bloco_disponibilizar.svg?25" title="Disponibilizar Bloco" alt="Disponibilizar Bloco" class="infraImg"></a>&nbsp;<a href="controlador.php?acao=bloco_assinatura_alterar&amp;acao_origem=bloco_assinatura_listar&amp;acao_retorno=bloco_assinatura_listar&amp;id_bloco=815551&amp;infra_sistema=100000100&amp;infra_unidade_atual=110008048&amp;infra_hash=0000000000000000000000000000000000000000000000000000000000000000" tabindex="1015"><img src="/infra_css/svg/alterar.svg" title="Alterar Bloco" alt="Alterar Bloco" class="infraImg"></a>&nbsp;<a onclick="acaoConcluir('815551');" tabindex="1016"><img src="svg/bloco_concluir.svg?25" title="Concluir Bloco" alt="Concluir Bloco" class="infraImg"></a>&nbsp;<a onclick="acaoExcluir('815551');" tabindex="1017"><img src="/infra_css/svg/excluir.svg" title="Excluir Bloco" alt="Excluir Bloco" class="infraImg"></a>&nbsp;</td>
+</tr>
+<tr class="infraTrEscura"><td><a id="lnkInfraID-814942" name="ID-814942"></a><input class="infraCheckbox" id="chkInfraItem1" name="chkInfraItem1" tabindex="1018" title="814942" type="checkbox" value="814942" onclick="infraSelecionarItens(this,'Infra');"></td><td align="center" data-label="Número"><a href="controlador.php?acao=rel_bloco_protocolo_listar&amp;acao_origem=bloco_assinatura_listar&amp;acao_retorno=bloco_assinatura_listar&amp;id_bloco=814942&amp;infra_sistema=100000100&amp;infra_unidade_atual=110008048&amp;infra_hash=0000000000000000000000000000000000000000000000000000000000000000" tabindex="1019" class="ancoraPadraoPreta ancoraBlocoAberto">814942</a></td>
+<td align="center" data-label="Sinalizações">
+<a onclick="infraLimparFormatarTrAcessada(this.parentNode.parentNode);acaoPriorizar('814942');" aria-label="Sinalizações 01" onmouseover="return infraTooltipMostrar('Sinalizações 01');" onmouseout="return infraTooltipOcultar();" tabindex="1020"><img src="svg/bloco_prioridade1.svg?25" class="infraImg"></a>&nbsp;&nbsp;<a onclick="infraLimparFormatarTrAcessada(this.parentNode.parentNode);acaoRevisar('814942');" aria-label="Sinalizações 02" onmouseover="return infraTooltipMostrar('Sinalizações 02');" onmouseout="return infraTooltipOcultar();" tabindex="1021"><img src="svg/bloco_revisao1.svg?25" class="infraImg"></a>&nbsp;<a onclick="infraLimparFormatarTrAcessada(this.parentNode.parentNode);acaoComentar('814942');" aria-label="Sinalizações 03" onmouseover="return infraTooltipMostrar('Sinalizações 03');" onmouseout="return infraTooltipOcultar();" tabindex="1022"><img src="svg/bloco_comentario1.svg?25" class="infraImg"></a>&nbsp;</td>
+<td align="center" data-label="Atribuição">&nbsp;</td><td align="center" data-label="Estado">Gerado</td><td align="center" data-label="Geradora"><a href="javascript:void(0);" alt="Dica 01" title="Dica 01" class="ancoraSigla">Texto 04</a></td><td data-label="Disponibilização"><div id="divUnidadeDisp1" class="unidadeDisp" style=""> <div class="espacoUnidadeDisp"></div><a href="javascript:void(0);" alt="Disponibilização 14" title="Disponibilização 14" class="ancoraSigla">Disponibilização 03</a></div><div id="divUnidadeDisp2" class="unidadeDisp" style=""> <div class="espacoUnidadeDisp"></div><a href="javascript:void(0);" alt="Disponibilização 12" title="Disponibilização 12" class="ancoraSigla">Disponibilização 01</a></div></td><td align="center" data-label="Grupo">&nbsp;</td><td data-label="Descrição">Descrição 139</td><td align="center" data-label="Ações"><a href="javascript:void(0);" onclick="infraLimparFormatarTrAcessada(this.parentNode.parentNode);acaoAssinar('814942');" tabindex="1023"><img src="svg/documento_assinar.svg?25" title="Assinar Documentos do Bloco" alt="Assinar Documentos do Bloco" class="infraImg"></a>&nbsp;<a onclick="acaoAtribuir('814942');" tabindex="1024"><img src="svg/bloco_usuario.svg?25" title="Atribuir Bloco" alt="Atribuir Bloco" class="infraImg"></a>&nbsp;<a href="controlador.php?acao=rel_bloco_protocolo_listar&amp;acao_origem=bloco_assinatura_listar&amp;acao_retorno=bloco_assinatura_listar&amp;id_bloco=814942&amp;infra_sistema=100000100&amp;infra_unidade_atual=110008048&amp;infra_hash=0000000000000000000000000000000000000000000000000000000000000000" tabindex="1025"><img src="svg/bloco_consultar_protocolos.svg?25" title="Processos/Documentos do Bloco" alt="Processos/Documentos do Bloco" class="infraImg"></a>&nbsp;<a onclick="acaoDisponibilizar('814942');" tabindex="1026"><img src="svg/bloco_disponibilizar.svg?25" title="Disponibilizar Bloco" alt="Disponibilizar Bloco" class="infraImg"></a>&nbsp;<a href="controlador.php?acao=bloco_assinatura_alterar&amp;acao_origem=bloco_assinatura_listar&amp;acao_retorno=bloco_assinatura_listar&amp;id_bloco=814942&amp;infra_sistema=100000100&amp;infra_unidade_atual=110008048&amp;infra_hash=0000000000000000000000000000000000000000000000000000000000000000" tabindex="1027"><img src="/infra_css/svg/alterar.svg" title="Alterar Bloco" alt="Alterar Bloco" class="infraImg"></a>&nbsp;<a onclick="acaoConcluir('814942');" tabindex="1028"><img src="svg/bloco_concluir.svg?25" title="Concluir Bloco" alt="Concluir Bloco" class="infraImg"></a>&nbsp;<a onclick="acaoExcluir('814942');" tabindex="1029"><img src="/infra_css/svg/excluir.svg" title="Excluir Bloco" alt="Excluir Bloco" class="infraImg"></a>&nbsp;</td>
+</tr>
+<tr class="infraTrClara"><td><a id="lnkInfraID-813520" name="ID-813520"></a><input class="infraCheckbox" id="chkInfraItem2" name="chkInfraItem2" tabindex="1030" title="813520" type="checkbox" value="813520" onclick="infraSelecionarItens(this,'Infra');"></td><td align="center" data-label="Número"><a href="controlador.php?acao=rel_bloco_protocolo_listar&amp;acao_origem=bloco_assinatura_listar&amp;acao_retorno=bloco_assinatura_listar&amp;id_bloco=813520&amp;infra_sistema=100000100&amp;infra_unidade_atual=110008048&amp;infra_hash=0000000000000000000000000000000000000000000000000000000000000000" tabindex="1031" class="ancoraPadraoPreta ancoraBlocoAberto">813520</a></td>
+<td align="center" data-label="Sinalizações">
+<a onclick="infraLimparFormatarTrAcessada(this.parentNode.parentNode);acaoPriorizar('813520');" aria-label="Sinalizações 01" onmouseover="return infraTooltipMostrar('Sinalizações 01');" onmouseout="return infraTooltipOcultar();" tabindex="1032"><img src="svg/bloco_prioridade1.svg?25" class="infraImg"></a>&nbsp;&nbsp;<a onclick="infraLimparFormatarTrAcessada(this.parentNode.parentNode);acaoRevisar('813520');" aria-label="Sinalizações 02" onmouseover="return infraTooltipMostrar('Sinalizações 02');" onmouseout="return infraTooltipOcultar();" tabindex="1033"><img src="svg/bloco_revisao1.svg?25" class="infraImg"></a>&nbsp;<a onclick="infraLimparFormatarTrAcessada(this.parentNode.parentNode);acaoComentar('813520');" aria-label="Sinalizações 03" onmouseover="return infraTooltipMostrar('Sinalizações 03');" onmouseout="return infraTooltipOcultar();" tabindex="1034"><img src="svg/bloco_comentario1.svg?25" class="infraImg"></a>&nbsp;</td>
+<td align="center" data-label="Atribuição">&nbsp;</td><td align="center" data-label="Estado">Gerado</td><td align="center" data-label="Geradora"><a href="javascript:void(0);" alt="Dica 01" title="Dica 01" class="ancoraSigla">Texto 04</a></td><td data-label="Disponibilização"><div id="divUnidadeDisp3" class="unidadeDisp" style=""> <div class="espacoUnidadeDisp"></div><a href="javascript:void(0);" alt="Disponibilização 13" title="Disponibilização 13" class="ancoraSigla">Disponibilização 02</a></div></td><td align="center" data-label="Grupo">&nbsp;</td><td data-label="Descrição">Descrição 140</td><td align="center" data-label="Ações"><a href="javascript:void(0);" onclick="infraLimparFormatarTrAcessada(this.parentNode.parentNode);acaoAssinar('813520');" tabindex="1035"><img src="svg/documento_assinar.svg?25" title="Assinar Documentos do Bloco" alt="Assinar Documentos do Bloco" class="infraImg"></a>&nbsp;<a onclick="acaoAtribuir('813520');" tabindex="1036"><img src="svg/bloco_usuario.svg?25" title="Atribuir Bloco" alt="Atribuir Bloco" class="infraImg"></a>&nbsp;<a href="controlador.php?acao=rel_bloco_protocolo_listar&amp;acao_origem=bloco_assinatura_listar&amp;acao_retorno=bloco_assinatura_listar&amp;id_bloco=813520&amp;infra_sistema=100000100&amp;infra_unidade_atual=110008048&amp;infra_hash=0000000000000000000000000000000000000000000000000000000000000000" tabindex="1037"><img src="svg/bloco_consultar_protocolos.svg?25" title="Processos/Documentos do Bloco" alt="Processos/Documentos do Bloco" class="infraImg"></a>&nbsp;<a onclick="acaoDisponibilizar('813520');" tabindex="1038"><img src="svg/bloco_disponibilizar.svg?25" title="Disponibilizar Bloco" alt="Disponibilizar Bloco" class="infraImg"></a>&nbsp;<a href="controlador.php?acao=bloco_assinatura_alterar&amp;acao_origem=bloco_assinatura_listar&amp;acao_retorno=bloco_assinatura_listar&amp;id_bloco=813520&amp;infra_sistema=100000100&amp;infra_unidade_atual=110008048&amp;infra_hash=0000000000000000000000000000000000000000000000000000000000000000" tabindex="1039"><img src="/infra_css/svg/alterar.svg" title="Alterar Bloco" alt="Alterar Bloco" class="infraImg"></a>&nbsp;<a onclick="acaoConcluir('813520');" tabindex="1040"><img src="svg/bloco_concluir.svg?25" title="Concluir Bloco" alt="Concluir Bloco" class="infraImg"></a>&nbsp;<a onclick="acaoExcluir('813520');" tabindex="1041"><img src="/infra_css/svg/excluir.svg" title="Excluir Bloco" alt="Excluir Bloco" class="infraImg"></a>&nbsp;</td>
+</tr>
+<tr class="infraTrEscura"><td><a id="lnkInfraID-810769" name="ID-810769"></a><input class="infraCheckbox" id="chkInfraItem3" name="chkInfraItem3" tabindex="1042" title="810769" type="checkbox" value="810769" onclick="infraSelecionarItens(this,'Infra');"></td><td align="center" data-label="Número"><a href="controlador.php?acao=rel_bloco_protocolo_listar&amp;acao_origem=bloco_assinatura_listar&amp;acao_retorno=bloco_assinatura_listar&amp;id_bloco=810769&amp;infra_sistema=100000100&amp;infra_unidade_atual=110008048&amp;infra_hash=0000000000000000000000000000000000000000000000000000000000000000" tabindex="1043" class="ancoraPadraoPreta ancoraBlocoAberto">810769</a></td>
+<td align="center" data-label="Sinalizações">
+<a onclick="infraLimparFormatarTrAcessada(this.parentNode.parentNode);acaoPriorizar('810769');" aria-label="Sinalizações 01" onmouseover="return infraTooltipMostrar('Sinalizações 01');" onmouseout="return infraTooltipOcultar();" tabindex="1044"><img src="svg/bloco_prioridade1.svg?25" class="infraImg"></a>&nbsp;&nbsp;<a onclick="infraLimparFormatarTrAcessada(this.parentNode.parentNode);acaoRevisar('810769');" aria-label="Sinalizações 02" onmouseover="return infraTooltipMostrar('Sinalizações 02');" onmouseout="return infraTooltipOcultar();" tabindex="1045"><img src="svg/bloco_revisao1.svg?25" class="infraImg"></a>&nbsp;<a onclick="infraLimparFormatarTrAcessada(this.parentNode.parentNode);acaoComentar('810769');" aria-label="Sinalizações 03" onmouseover="return infraTooltipMostrar('Sinalizações 03');" onmouseout="return infraTooltipOcultar();" tabindex="1046"><img src="svg/bloco_comentario1.svg?25" class="infraImg"></a>&nbsp;</td>
+<td align="center" data-label="Atribuição">&nbsp;</td><td align="center" data-label="Estado">Retornado</td><td align="center" data-label="Geradora"><a href="javascript:void(0);" alt="Dica 01" title="Dica 01" class="ancoraSigla">Texto 04</a></td><td data-label="Disponibilização"><div id="divUnidadeDisp4" class="unidadeDisp" style=""> <div class="espacoUnidadeDisp"></div><a href="javascript:void(0);" alt="Disponibilização 14" title="Disponibilização 14" class="ancoraSigla">Disponibilização 03</a></div><div id="divUnidadeDisp5" class="unidadeDisp" style=""> <div class="espacoUnidadeDisp"></div><a href="javascript:void(0);" alt="Disponibilização 12" title="Disponibilização 12" class="ancoraSigla">Disponibilização 01</a></div></td><td align="center" data-label="Grupo">&nbsp;</td><td data-label="Descrição">Descrição 141</td><td align="center" data-label="Ações"><a href="javascript:void(0);" onclick="infraLimparFormatarTrAcessada(this.parentNode.parentNode);acaoAssinar('810769');" tabindex="1047"><img src="svg/documento_assinar.svg?25" title="Assinar Documentos do Bloco" alt="Assinar Documentos do Bloco" class="infraImg"></a>&nbsp;<a onclick="acaoAtribuir('810769');" tabindex="1048"><img src="svg/bloco_usuario.svg?25" title="Atribuir Bloco" alt="Atribuir Bloco" class="infraImg"></a>&nbsp;<a href="controlador.php?acao=rel_bloco_protocolo_listar&amp;acao_origem=bloco_assinatura_listar&amp;acao_retorno=bloco_assinatura_listar&amp;id_bloco=810769&amp;infra_sistema=100000100&amp;infra_unidade_atual=110008048&amp;infra_hash=0000000000000000000000000000000000000000000000000000000000000000" tabindex="1049"><img src="svg/bloco_consultar_protocolos.svg?25" title="Processos/Documentos do Bloco" alt="Processos/Documentos do Bloco" class="infraImg"></a>&nbsp;<a onclick="acaoDisponibilizar('810769');" tabindex="1050"><img src="svg/bloco_disponibilizar.svg?25" title="Disponibilizar Bloco" alt="Disponibilizar Bloco" class="infraImg"></a>&nbsp;<a href="controlador.php?acao=bloco_assinatura_alterar&amp;acao_origem=bloco_assinatura_listar&amp;acao_retorno=bloco_assinatura_listar&amp;id_bloco=810769&amp;infra_sistema=100000100&amp;infra_unidade_atual=110008048&amp;infra_hash=0000000000000000000000000000000000000000000000000000000000000000" tabindex="1051"><img src="/infra_css/svg/alterar.svg" title="Alterar Bloco" alt="Alterar Bloco" class="infraImg"></a>&nbsp;<a onclick="acaoConcluir('810769');" tabindex="1052"><img src="svg/bloco_concluir.svg?25" title="Concluir Bloco" alt="Concluir Bloco" class="infraImg"></a>&nbsp;<a onclick="acaoExcluir('810769');" tabindex="1053"><img src="/infra_css/svg/excluir.svg" title="Excluir Bloco" alt="Excluir Bloco" class="infraImg"></a>&nbsp;</td>
+</tr>
+<tr class="infraTrClara"><td><a id="lnkInfraID-810345" name="ID-810345"></a><input class="infraCheckbox" id="chkInfraItem4" name="chkInfraItem4" tabindex="1054" title="810345" type="checkbox" value="810345" onclick="infraSelecionarItens(this,'Infra');"></td><td align="center" data-label="Número"><a href="controlador.php?acao=rel_bloco_protocolo_listar&amp;acao_origem=bloco_assinatura_listar&amp;acao_retorno=bloco_assinatura_listar&amp;id_bloco=810345&amp;infra_sistema=100000100&amp;infra_unidade_atual=110008048&amp;infra_hash=0000000000000000000000000000000000000000000000000000000000000000" tabindex="1055" class="ancoraPadraoPreta ancoraBlocoAberto">810345</a></td>
+<td align="center" data-label="Sinalizações">
+<a onclick="infraLimparFormatarTrAcessada(this.parentNode.parentNode);acaoPriorizar('810345');" aria-label="Sinalizações 01" onmouseover="return infraTooltipMostrar('Sinalizações 01');" onmouseout="return infraTooltipOcultar();" tabindex="1056"><img src="svg/bloco_prioridade1.svg?25" class="infraImg"></a>&nbsp;&nbsp;<a onclick="infraLimparFormatarTrAcessada(this.parentNode.parentNode);acaoRevisar('810345');" aria-label="Sinalizações 02" onmouseover="return infraTooltipMostrar('Sinalizações 02');" onmouseout="return infraTooltipOcultar();" tabindex="1057"><img src="svg/bloco_revisao1.svg?25" class="infraImg"></a>&nbsp;<a onclick="infraLimparFormatarTrAcessada(this.parentNode.parentNode);acaoComentar('810345');" aria-label="Sinalizações 03" onmouseover="return infraTooltipMostrar('Sinalizações 03');" onmouseout="return infraTooltipOcultar();" tabindex="1058"><img src="svg/bloco_comentario1.svg?25" class="infraImg"></a>&nbsp;</td>
+<td align="center" data-label="Atribuição">&nbsp;</td><td align="center" data-label="Estado">Gerado</td><td align="center" data-label="Geradora"><a href="javascript:void(0);" alt="Dica 01" title="Dica 01" class="ancoraSigla">Texto 04</a></td><td data-label="Disponibilização"><div id="divUnidadeDisp6" class="unidadeDisp" style=""> <div class="espacoUnidadeDisp"></div><a href="javascript:void(0);" alt="Disponibilização 26" title="Disponibilização 26" class="ancoraSigla">Disponibilização 25</a></div></td><td align="center" data-label="Grupo">&nbsp;</td><td data-label="Descrição">Descrição 142</td><td align="center" data-label="Ações"><a href="javascript:void(0);" onclick="infraLimparFormatarTrAcessada(this.parentNode.parentNode);acaoAssinar('810345');" tabindex="1059"><img src="svg/documento_assinar.svg?25" title="Assinar Documentos do Bloco" alt="Assinar Documentos do Bloco" class="infraImg"></a>&nbsp;<a onclick="acaoAtribuir('810345');" tabindex="1060"><img src="svg/bloco_usuario.svg?25" title="Atribuir Bloco" alt="Atribuir Bloco" class="infraImg"></a>&nbsp;<a href="controlador.php?acao=rel_bloco_protocolo_listar&amp;acao_origem=bloco_assinatura_listar&amp;acao_retorno=bloco_assinatura_listar&amp;id_bloco=810345&amp;infra_sistema=100000100&amp;infra_unidade_atual=110008048&amp;infra_hash=0000000000000000000000000000000000000000000000000000000000000000" tabindex="1061"><img src="svg/bloco_consultar_protocolos.svg?25" title="Processos/Documentos do Bloco" alt="Processos/Documentos do Bloco" class="infraImg"></a>&nbsp;<a onclick="acaoDisponibilizar('810345');" tabindex="1062"><img src="svg/bloco_disponibilizar.svg?25" title="Disponibilizar Bloco" alt="Disponibilizar Bloco" class="infraImg"></a>&nbsp;<a href="controlador.php?acao=bloco_assinatura_alterar&amp;acao_origem=bloco_assinatura_listar&amp;acao_retorno=bloco_assinatura_listar&amp;id_bloco=810345&amp;infra_sistema=100000100&amp;infra_unidade_atual=110008048&amp;infra_hash=0000000000000000000000000000000000000000000000000000000000000000" tabindex="1063"><img src="/infra_css/svg/alterar.svg" title="Alterar Bloco" alt="Alterar Bloco" class="infraImg"></a>&nbsp;<a onclick="acaoConcluir('810345');" tabindex="1064"><img src="svg/bloco_concluir.svg?25" title="Concluir Bloco" alt="Concluir Bloco" class="infraImg"></a>&nbsp;<a onclick="acaoExcluir('810345');" tabindex="1065"><img src="/infra_css/svg/excluir.svg" title="Excluir Bloco" alt="Excluir Bloco" class="infraImg"></a>&nbsp;</td>
+</tr>
+<tr class="infraTrEscura"><td><a id="lnkInfraID-809898" name="ID-809898"></a><input class="infraCheckbox" id="chkInfraItem5" name="chkInfraItem5" tabindex="1066" title="809898" type="checkbox" value="809898" onclick="infraSelecionarItens(this,'Infra');"></td><td align="center" data-label="Número"><a href="controlador.php?acao=rel_bloco_protocolo_listar&amp;acao_origem=bloco_assinatura_listar&amp;acao_retorno=bloco_assinatura_listar&amp;id_bloco=809898&amp;infra_sistema=100000100&amp;infra_unidade_atual=110008048&amp;infra_hash=0000000000000000000000000000000000000000000000000000000000000000" tabindex="1067" class="ancoraPadraoPreta ancoraBlocoAberto">809898</a></td>
+<td align="center" data-label="Sinalizações">
+<a onclick="infraLimparFormatarTrAcessada(this.parentNode.parentNode);acaoPriorizar('809898');" aria-label="Sinalizações 01" onmouseover="return infraTooltipMostrar('Sinalizações 01');" onmouseout="return infraTooltipOcultar();" tabindex="1068"><img src="svg/bloco_prioridade1.svg?25" class="infraImg"></a>&nbsp;&nbsp;<a onclick="infraLimparFormatarTrAcessada(this.parentNode.parentNode);acaoRevisar('809898');" aria-label="Sinalizações 02" onmouseover="return infraTooltipMostrar('Sinalizações 02');" onmouseout="return infraTooltipOcultar();" tabindex="1069"><img src="svg/bloco_revisao1.svg?25" class="infraImg"></a>&nbsp;<a onclick="infraLimparFormatarTrAcessada(this.parentNode.parentNode);acaoComentar('809898');" aria-label="Sinalizações 03" onmouseover="return infraTooltipMostrar('Sinalizações 03');" onmouseout="return infraTooltipOcultar();" tabindex="1070"><img src="svg/bloco_comentario1.svg?25" class="infraImg"></a>&nbsp;</td>
+<td align="center" data-label="Atribuição">&nbsp;</td><td align="center" data-label="Estado">Gerado</td><td align="center" data-label="Geradora"><a href="javascript:void(0);" alt="Dica 01" title="Dica 01" class="ancoraSigla">Texto 04</a></td><td data-label="Disponibilização"><div id="divUnidadeDisp7" class="unidadeDisp" style=""> <div class="espacoUnidadeDisp"></div><a href="javascript:void(0);" alt="Disponibilização 13" title="Disponibilização 13" class="ancoraSigla">Disponibilização 02</a></div></td><td align="center" data-label="Grupo">&nbsp;</td><td data-label="Descrição">Descrição 143</td><td align="center" data-label="Ações"><a href="javascript:void(0);" onclick="infraLimparFormatarTrAcessada(this.parentNode.parentNode);acaoAssinar('809898');" tabindex="1071"><img src="svg/documento_assinar.svg?25" title="Assinar Documentos do Bloco" alt="Assinar Documentos do Bloco" class="infraImg"></a>&nbsp;<a onclick="acaoAtribuir('809898');" tabindex="1072"><img src="svg/bloco_usuario.svg?25" title="Atribuir Bloco" alt="Atribuir Bloco" class="infraImg"></a>&nbsp;<a href="controlador.php?acao=rel_bloco_protocolo_listar&amp;acao_origem=bloco_assinatura_listar&amp;acao_retorno=bloco_assinatura_listar&amp;id_bloco=809898&amp;infra_sistema=100000100&amp;infra_unidade_atual=110008048&amp;infra_hash=0000000000000000000000000000000000000000000000000000000000000000" tabindex="1073"><img src="svg/bloco_consultar_protocolos.svg?25" title="Processos/Documentos do Bloco" alt="Processos/Documentos do Bloco" class="infraImg"></a>&nbsp;<a onclick="acaoDisponibilizar('809898');" tabindex="1074"><img src="svg/bloco_disponibilizar.svg?25" title="Disponibilizar Bloco" alt="Disponibilizar Bloco" class="infraImg"></a>&nbsp;<a href="controlador.php?acao=bloco_assinatura_alterar&amp;acao_origem=bloco_assinatura_listar&amp;acao_retorno=bloco_assinatura_listar&amp;id_bloco=809898&amp;infra_sistema=100000100&amp;infra_unidade_atual=110008048&amp;infra_hash=0000000000000000000000000000000000000000000000000000000000000000" tabindex="1075"><img src="/infra_css/svg/alterar.svg" title="Alterar Bloco" alt="Alterar Bloco" class="infraImg"></a>&nbsp;<a onclick="acaoConcluir('809898');" tabindex="1076"><img src="svg/bloco_concluir.svg?25" title="Concluir Bloco" alt="Concluir Bloco" class="infraImg"></a>&nbsp;<a onclick="acaoExcluir('809898');" tabindex="1077"><img src="/infra_css/svg/excluir.svg" title="Excluir Bloco" alt="Excluir Bloco" class="infraImg"></a>&nbsp;</td>
+</tr>
+<tr class="infraTrClara"><td><a id="lnkInfraID-804723" name="ID-804723"></a><input class="infraCheckbox" id="chkInfraItem6" name="chkInfraItem6" tabindex="1078" title="804723" type="checkbox" value="804723" onclick="infraSelecionarItens(this,'Infra');"></td><td align="center" data-label="Número"><a href="controlador.php?acao=rel_bloco_protocolo_listar&amp;acao_origem=bloco_assinatura_listar&amp;acao_retorno=bloco_assinatura_listar&amp;id_bloco=804723&amp;infra_sistema=100000100&amp;infra_unidade_atual=110008048&amp;infra_hash=0000000000000000000000000000000000000000000000000000000000000000" tabindex="1079" class="ancoraPadraoPreta ancoraBlocoAberto">804723</a></td>
+<td align="center" data-label="Sinalizações">
+<a onclick="infraLimparFormatarTrAcessada(this.parentNode.parentNode);acaoPriorizar('804723');" aria-label="Sinalizações 01" onmouseover="return infraTooltipMostrar('Sinalizações 01');" onmouseout="return infraTooltipOcultar();" tabindex="1080"><img src="svg/bloco_prioridade1.svg?25" class="infraImg"></a>&nbsp;&nbsp;<a onclick="infraLimparFormatarTrAcessada(this.parentNode.parentNode);acaoRevisar('804723');" aria-label="Sinalizações 02" onmouseover="return infraTooltipMostrar('Sinalizações 02');" onmouseout="return infraTooltipOcultar();" tabindex="1081"><img src="svg/bloco_revisao1.svg?25" class="infraImg"></a>&nbsp;<a onclick="infraLimparFormatarTrAcessada(this.parentNode.parentNode);acaoComentar('804723');" aria-label="Sinalizações 03" onmouseover="return infraTooltipMostrar('Sinalizações 03');" onmouseout="return infraTooltipOcultar();" tabindex="1082"><img src="svg/bloco_comentario1.svg?25" class="infraImg"></a>&nbsp;</td>
+<td align="center" data-label="Atribuição">&nbsp;</td><td align="center" data-label="Estado">Gerado</td><td align="center" data-label="Geradora"><a href="javascript:void(0);" alt="Dica 01" title="Dica 01" class="ancoraSigla">Texto 04</a></td><td data-label="Disponibilização"><div id="divUnidadeDisp8" class="unidadeDisp" style=""> <div class="espacoUnidadeDisp"></div><a href="javascript:void(0);" alt="Disponibilização 19" title="Disponibilização 19" class="ancoraSigla">Disponibilização 07</a></div></td><td align="center" data-label="Grupo">&nbsp;</td><td data-label="Descrição">Descrição 144</td><td align="center" data-label="Ações"><a href="javascript:void(0);" onclick="infraLimparFormatarTrAcessada(this.parentNode.parentNode);acaoAssinar('804723');" tabindex="1083"><img src="svg/documento_assinar.svg?25" title="Assinar Documentos do Bloco" alt="Assinar Documentos do Bloco" class="infraImg"></a>&nbsp;<a onclick="acaoAtribuir('804723');" tabindex="1084"><img src="svg/bloco_usuario.svg?25" title="Atribuir Bloco" alt="Atribuir Bloco" class="infraImg"></a>&nbsp;<a href="controlador.php?acao=rel_bloco_protocolo_listar&amp;acao_origem=bloco_assinatura_listar&amp;acao_retorno=bloco_assinatura_listar&amp;id_bloco=804723&amp;infra_sistema=100000100&amp;infra_unidade_atual=110008048&amp;infra_hash=0000000000000000000000000000000000000000000000000000000000000000" tabindex="1085"><img src="svg/bloco_consultar_protocolos.svg?25" title="Processos/Documentos do Bloco" alt="Processos/Documentos do Bloco" class="infraImg"></a>&nbsp;<a onclick="acaoDisponibilizar('804723');" tabindex="1086"><img src="svg/bloco_disponibilizar.svg?25" title="Disponibilizar Bloco" alt="Disponibilizar Bloco" class="infraImg"></a>&nbsp;<a href="controlador.php?acao=bloco_assinatura_alterar&amp;acao_origem=bloco_assinatura_listar&amp;acao_retorno=bloco_assinatura_listar&amp;id_bloco=804723&amp;infra_sistema=100000100&amp;infra_unidade_atual=110008048&amp;infra_hash=0000000000000000000000000000000000000000000000000000000000000000" tabindex="1087"><img src="/infra_css/svg/alterar.svg" title="Alterar Bloco" alt="Alterar Bloco" class="infraImg"></a>&nbsp;<a onclick="acaoConcluir('804723');" tabindex="1088"><img src="svg/bloco_concluir.svg?25" title="Concluir Bloco" alt="Concluir Bloco" class="infraImg"></a>&nbsp;<a onclick="acaoExcluir('804723');" tabindex="1089"><img src="/infra_css/svg/excluir.svg" title="Excluir Bloco" alt="Excluir Bloco" class="infraImg"></a>&nbsp;</td>
+</tr>
+<tr class="infraTrEscura"><td><a id="lnkInfraID-798250" name="ID-798250"></a><input class="infraCheckbox" id="chkInfraItem7" name="chkInfraItem7" tabindex="1090" title="798250" type="checkbox" value="798250" onclick="infraSelecionarItens(this,'Infra');"></td><td align="center" data-label="Número"><a href="controlador.php?acao=rel_bloco_protocolo_listar&amp;acao_origem=bloco_assinatura_listar&amp;acao_retorno=bloco_assinatura_listar&amp;id_bloco=798250&amp;infra_sistema=100000100&amp;infra_unidade_atual=110008048&amp;infra_hash=0000000000000000000000000000000000000000000000000000000000000000" tabindex="1091" class="ancoraPadraoPreta ancoraBlocoAberto">798250</a></td>
+<td align="center" data-label="Sinalizações">
+<a onclick="infraLimparFormatarTrAcessada(this.parentNode.parentNode);acaoPriorizar('798250');" aria-label="Sinalizações 01" onmouseover="return infraTooltipMostrar('Sinalizações 01');" onmouseout="return infraTooltipOcultar();" tabindex="1092"><img src="svg/bloco_prioridade1.svg?25" class="infraImg"></a>&nbsp;&nbsp;<a onclick="infraLimparFormatarTrAcessada(this.parentNode.parentNode);acaoRevisar('798250');" aria-label="Sinalizações 02" onmouseover="return infraTooltipMostrar('Sinalizações 02');" onmouseout="return infraTooltipOcultar();" tabindex="1093"><img src="svg/bloco_revisao1.svg?25" class="infraImg"></a>&nbsp;<a onclick="infraLimparFormatarTrAcessada(this.parentNode.parentNode);acaoComentar('798250');" aria-label="Sinalizações 03" onmouseover="return infraTooltipMostrar('Sinalizações 03');" onmouseout="return infraTooltipOcultar();" tabindex="1094"><img src="svg/bloco_comentario1.svg?25" class="infraImg"></a>&nbsp;</td>
+<td align="center" data-label="Atribuição">&nbsp;</td><td align="center" data-label="Estado">Gerado</td><td align="center" data-label="Geradora"><a href="javascript:void(0);" alt="Dica 01" title="Dica 01" class="ancoraSigla">Texto 04</a></td><td data-label="Disponibilização"><div id="divUnidadeDisp9" class="unidadeDisp" style=""> <div class="espacoUnidadeDisp"></div><a href="javascript:void(0);" alt="Disponibilização 27" title="Disponibilização 27" class="ancoraSigla">UNIDADE 02</a></div></td><td align="center" data-label="Grupo">&nbsp;</td><td data-label="Descrição">Descrição 145</td><td align="center" data-label="Ações"><a href="javascript:void(0);" onclick="infraLimparFormatarTrAcessada(this.parentNode.parentNode);acaoAssinar('798250');" tabindex="1095"><img src="svg/documento_assinar.svg?25" title="Assinar Documentos do Bloco" alt="Assinar Documentos do Bloco" class="infraImg"></a>&nbsp;<a onclick="acaoAtribuir('798250');" tabindex="1096"><img src="svg/bloco_usuario.svg?25" title="Atribuir Bloco" alt="Atribuir Bloco" class="infraImg"></a>&nbsp;<a href="controlador.php?acao=rel_bloco_protocolo_listar&amp;acao_origem=bloco_assinatura_listar&amp;acao_retorno=bloco_assinatura_listar&amp;id_bloco=798250&amp;infra_sistema=100000100&amp;infra_unidade_atual=110008048&amp;infra_hash=0000000000000000000000000000000000000000000000000000000000000000" tabindex="1097"><img src="svg/bloco_consultar_protocolos.svg?25" title="Processos/Documentos do Bloco" alt="Processos/Documentos do Bloco" class="infraImg"></a>&nbsp;<a onclick="acaoDisponibilizar('798250');" tabindex="1098"><img src="svg/bloco_disponibilizar.svg?25" title="Disponibilizar Bloco" alt="Disponibilizar Bloco" class="infraImg"></a>&nbsp;<a href="controlador.php?acao=bloco_assinatura_alterar&amp;acao_origem=bloco_assinatura_listar&amp;acao_retorno=bloco_assinatura_listar&amp;id_bloco=798250&amp;infra_sistema=100000100&amp;infra_unidade_atual=110008048&amp;infra_hash=0000000000000000000000000000000000000000000000000000000000000000" tabindex="1099"><img src="/infra_css/svg/alterar.svg" title="Alterar Bloco" alt="Alterar Bloco" class="infraImg"></a>&nbsp;<a onclick="acaoConcluir('798250');" tabindex="1100"><img src="svg/bloco_concluir.svg?25" title="Concluir Bloco" alt="Concluir Bloco" class="infraImg"></a>&nbsp;<a onclick="acaoExcluir('798250');" tabindex="1101"><img src="/infra_css/svg/excluir.svg" title="Excluir Bloco" alt="Excluir Bloco" class="infraImg"></a>&nbsp;</td>
+</tr>
+<tr class="infraTrClara"><td><a id="lnkInfraID-796408" name="ID-796408"></a><input class="infraCheckbox" id="chkInfraItem8" name="chkInfraItem8" tabindex="1102" title="796408" type="checkbox" value="796408" onclick="infraSelecionarItens(this,'Infra');"></td><td align="center" data-label="Número"><a href="controlador.php?acao=rel_bloco_protocolo_listar&amp;acao_origem=bloco_assinatura_listar&amp;acao_retorno=bloco_assinatura_listar&amp;id_bloco=796408&amp;infra_sistema=100000100&amp;infra_unidade_atual=110008048&amp;infra_hash=0000000000000000000000000000000000000000000000000000000000000000" tabindex="1103" class="ancoraPadraoPreta ancoraBlocoAberto">796408</a></td>
+<td align="center" data-label="Sinalizações">
+<a onclick="infraLimparFormatarTrAcessada(this.parentNode.parentNode);acaoPriorizar('796408');" aria-label="Sinalizações 01" onmouseover="return infraTooltipMostrar('Sinalizações 01');" onmouseout="return infraTooltipOcultar();" tabindex="1104"><img src="svg/bloco_prioridade1.svg?25" class="infraImg"></a>&nbsp;&nbsp;<a onclick="infraLimparFormatarTrAcessada(this.parentNode.parentNode);acaoRevisar('796408');" aria-label="Sinalizações 02" onmouseover="return infraTooltipMostrar('Sinalizações 02');" onmouseout="return infraTooltipOcultar();" tabindex="1105"><img src="svg/bloco_revisao1.svg?25" class="infraImg"></a>&nbsp;<a onclick="infraLimparFormatarTrAcessada(this.parentNode.parentNode);acaoComentar('796408');" aria-label="Sinalizações 03" onmouseover="return infraTooltipMostrar('Sinalizações 03');" onmouseout="return infraTooltipOcultar();" tabindex="1106"><img src="svg/bloco_comentario1.svg?25" class="infraImg"></a>&nbsp;</td>
+<td align="center" data-label="Atribuição">&nbsp;</td><td align="center" data-label="Estado">Gerado</td><td align="center" data-label="Geradora"><a href="javascript:void(0);" alt="Dica 01" title="Dica 01" class="ancoraSigla">Texto 04</a></td><td data-label="Disponibilização"><div id="divUnidadeDisp10" class="unidadeDisp" style=""> <div class="espacoUnidadeDisp"></div><a href="javascript:void(0);" alt="Disponibilização 27" title="Disponibilização 27" class="ancoraSigla">UNIDADE 02</a></div></td><td align="center" data-label="Grupo">&nbsp;</td><td data-label="Descrição">Descrição 146</td><td align="center" data-label="Ações"><a href="javascript:void(0);" onclick="infraLimparFormatarTrAcessada(this.parentNode.parentNode);acaoAssinar('796408');" tabindex="1107"><img src="svg/documento_assinar.svg?25" title="Assinar Documentos do Bloco" alt="Assinar Documentos do Bloco" class="infraImg"></a>&nbsp;<a onclick="acaoAtribuir('796408');" tabindex="1108"><img src="svg/bloco_usuario.svg?25" title="Atribuir Bloco" alt="Atribuir Bloco" class="infraImg"></a>&nbsp;<a href="controlador.php?acao=rel_bloco_protocolo_listar&amp;acao_origem=bloco_assinatura_listar&amp;acao_retorno=bloco_assinatura_listar&amp;id_bloco=796408&amp;infra_sistema=100000100&amp;infra_unidade_atual=110008048&amp;infra_hash=0000000000000000000000000000000000000000000000000000000000000000" tabindex="1109"><img src="svg/bloco_consultar_protocolos.svg?25" title="Processos/Documentos do Bloco" alt="Processos/Documentos do Bloco" class="infraImg"></a>&nbsp;<a onclick="acaoDisponibilizar('796408');" tabindex="1110"><img src="svg/bloco_disponibilizar.svg?25" title="Disponibilizar Bloco" alt="Disponibilizar Bloco" class="infraImg"></a>&nbsp;<a href="controlador.php?acao=bloco_assinatura_alterar&amp;acao_origem=bloco_assinatura_listar&amp;acao_retorno=bloco_assinatura_listar&amp;id_bloco=796408&amp;infra_sistema=100000100&amp;infra_unidade_atual=110008048&amp;infra_hash=0000000000000000000000000000000000000000000000000000000000000000" tabindex="1111"><img src="/infra_css/svg/alterar.svg" title="Alterar Bloco" alt="Alterar Bloco" class="infraImg"></a>&nbsp;<a onclick="acaoConcluir('796408');" tabindex="1112"><img src="svg/bloco_concluir.svg?25" title="Concluir Bloco" alt="Concluir Bloco" class="infraImg"></a>&nbsp;<a onclick="acaoExcluir('796408');" tabindex="1113"><img src="/infra_css/svg/excluir.svg" title="Excluir Bloco" alt="Excluir Bloco" class="infraImg"></a>&nbsp;</td>
+</tr>
+<tr class="infraTrEscura"><td><a id="lnkInfraID-788921" name="ID-788921"></a><input class="infraCheckbox" id="chkInfraItem9" name="chkInfraItem9" tabindex="1114" title="788921" type="checkbox" value="788921" onclick="infraSelecionarItens(this,'Infra');"></td><td align="center" data-label="Número"><a href="controlador.php?acao=rel_bloco_protocolo_listar&amp;acao_origem=bloco_assinatura_listar&amp;acao_retorno=bloco_assinatura_listar&amp;id_bloco=788921&amp;infra_sistema=100000100&amp;infra_unidade_atual=110008048&amp;infra_hash=0000000000000000000000000000000000000000000000000000000000000000" tabindex="1115" class="ancoraPadraoPreta ancoraBlocoAberto">788921</a></td>
+<td align="center" data-label="Sinalizações">
+<a onclick="infraLimparFormatarTrAcessada(this.parentNode.parentNode);acaoPriorizar('788921');" aria-label="Sinalizações 01" onmouseover="return infraTooltipMostrar('Sinalizações 01');" onmouseout="return infraTooltipOcultar();" tabindex="1116"><img src="svg/bloco_prioridade1.svg?25" class="infraImg"></a>&nbsp;&nbsp;<a onclick="infraLimparFormatarTrAcessada(this.parentNode.parentNode);acaoRevisar('788921');" aria-label="Sinalizações 02" onmouseover="return infraTooltipMostrar('Sinalizações 02');" onmouseout="return infraTooltipOcultar();" tabindex="1117"><img src="svg/bloco_revisao1.svg?25" class="infraImg"></a>&nbsp;<a onclick="infraLimparFormatarTrAcessada(this.parentNode.parentNode);acaoComentar('788921');" aria-label="Sinalizações 03" onmouseover="return infraTooltipMostrar('Sinalizações 03');" onmouseout="return infraTooltipOcultar();" tabindex="1118"><img src="svg/bloco_comentario1.svg?25" class="infraImg"></a>&nbsp;</td>
+<td align="center" data-label="Atribuição">&nbsp;</td><td align="center" data-label="Estado">Gerado</td><td align="center" data-label="Geradora"><a href="javascript:void(0);" alt="Dica 01" title="Dica 01" class="ancoraSigla">Texto 04</a></td><td data-label="Disponibilização"><div id="divUnidadeDisp11" class="unidadeDisp" style=""> <div class="espacoUnidadeDisp"></div><a href="javascript:void(0);" alt="Disponibilização 19" title="Disponibilização 19" class="ancoraSigla">Disponibilização 07</a></div></td><td align="center" data-label="Grupo">&nbsp;</td><td data-label="Descrição">Descrição 147</td><td align="center" data-label="Ações"><a href="javascript:void(0);" onclick="infraLimparFormatarTrAcessada(this.parentNode.parentNode);acaoAssinar('788921');" tabindex="1119"><img src="svg/documento_assinar.svg?25" title="Assinar Documentos do Bloco" alt="Assinar Documentos do Bloco" class="infraImg"></a>&nbsp;<a onclick="acaoAtribuir('788921');" tabindex="1120"><img src="svg/bloco_usuario.svg?25" title="Atribuir Bloco" alt="Atribuir Bloco" class="infraImg"></a>&nbsp;<a href="controlador.php?acao=rel_bloco_protocolo_listar&amp;acao_origem=bloco_assinatura_listar&amp;acao_retorno=bloco_assinatura_listar&amp;id_bloco=788921&amp;infra_sistema=100000100&amp;infra_unidade_atual=110008048&amp;infra_hash=0000000000000000000000000000000000000000000000000000000000000000" tabindex="1121"><img src="svg/bloco_consultar_protocolos.svg?25" title="Processos/Documentos do Bloco" alt="Processos/Documentos do Bloco" class="infraImg"></a>&nbsp;<a onclick="acaoDisponibilizar('788921');" tabindex="1122"><img src="svg/bloco_disponibilizar.svg?25" title="Disponibilizar Bloco" alt="Disponibilizar Bloco" class="infraImg"></a>&nbsp;<a href="controlador.php?acao=bloco_assinatura_alterar&amp;acao_origem=bloco_assinatura_listar&amp;acao_retorno=bloco_assinatura_listar&amp;id_bloco=788921&amp;infra_sistema=100000100&amp;infra_unidade_atual=110008048&amp;infra_hash=0000000000000000000000000000000000000000000000000000000000000000" tabindex="1123"><img src="/infra_css/svg/alterar.svg" title="Alterar Bloco" alt="Alterar Bloco" class="infraImg"></a>&nbsp;<a onclick="acaoConcluir('788921');" tabindex="1124"><img src="svg/bloco_concluir.svg?25" title="Concluir Bloco" alt="Concluir Bloco" class="infraImg"></a>&nbsp;<a onclick="acaoExcluir('788921');" tabindex="1125"><img src="/infra_css/svg/excluir.svg" title="Excluir Bloco" alt="Excluir Bloco" class="infraImg"></a>&nbsp;</td>
+</tr>
+<tr class="infraTrClara"><td><a id="lnkInfraID-788612" name="ID-788612"></a><input class="infraCheckbox" id="chkInfraItem10" name="chkInfraItem10" tabindex="1126" title="788612" type="checkbox" value="788612" onclick="infraSelecionarItens(this,'Infra');"></td><td align="center" data-label="Número"><a href="controlador.php?acao=rel_bloco_protocolo_listar&amp;acao_origem=bloco_assinatura_listar&amp;acao_retorno=bloco_assinatura_listar&amp;id_bloco=788612&amp;infra_sistema=100000100&amp;infra_unidade_atual=110008048&amp;infra_hash=0000000000000000000000000000000000000000000000000000000000000000" tabindex="1127" class="ancoraPadraoPreta ancoraBlocoAberto">788612</a></td>
+<td align="center" data-label="Sinalizações">
+<a onclick="infraLimparFormatarTrAcessada(this.parentNode.parentNode);acaoPriorizar('788612');" aria-label="Sinalizações 01" onmouseover="return infraTooltipMostrar('Sinalizações 01');" onmouseout="return infraTooltipOcultar();" tabindex="1128"><img src="svg/bloco_prioridade1.svg?25" class="infraImg"></a>&nbsp;&nbsp;<a onclick="infraLimparFormatarTrAcessada(this.parentNode.parentNode);acaoRevisar('788612');" aria-label="Sinalizações 02" onmouseover="return infraTooltipMostrar('Sinalizações 02');" onmouseout="return infraTooltipOcultar();" tabindex="1129"><img src="svg/bloco_revisao1.svg?25" class="infraImg"></a>&nbsp;<a onclick="infraLimparFormatarTrAcessada(this.parentNode.parentNode);acaoComentar('788612');" aria-label="Sinalizações 03" onmouseover="return infraTooltipMostrar('Sinalizações 03');" onmouseout="return infraTooltipOcultar();" tabindex="1130"><img src="svg/bloco_comentario1.svg?25" class="infraImg"></a>&nbsp;</td>
+<td align="center" data-label="Atribuição">&nbsp;</td><td align="center" data-label="Estado">Gerado</td><td align="center" data-label="Geradora"><a href="javascript:void(0);" alt="Dica 01" title="Dica 01" class="ancoraSigla">Texto 04</a></td><td data-label="Disponibilização"><div id="divUnidadeDisp12" class="unidadeDisp" style=""> <div class="espacoUnidadeDisp"></div><a href="javascript:void(0);" alt="Disponibilização 12" title="Disponibilização 12" class="ancoraSigla">Disponibilização 01</a></div></td><td align="center" data-label="Grupo">&nbsp;</td><td data-label="Descrição">Descrição 148</td><td align="center" data-label="Ações"><a href="javascript:void(0);" onclick="infraLimparFormatarTrAcessada(this.parentNode.parentNode);acaoAssinar('788612');" tabindex="1131"><img src="svg/documento_assinar.svg?25" title="Assinar Documentos do Bloco" alt="Assinar Documentos do Bloco" class="infraImg"></a>&nbsp;<a onclick="acaoAtribuir('788612');" tabindex="1132"><img src="svg/bloco_usuario.svg?25" title="Atribuir Bloco" alt="Atribuir Bloco" class="infraImg"></a>&nbsp;<a href="controlador.php?acao=rel_bloco_protocolo_listar&amp;acao_origem=bloco_assinatura_listar&amp;acao_retorno=bloco_assinatura_listar&amp;id_bloco=788612&amp;infra_sistema=100000100&amp;infra_unidade_atual=110008048&amp;infra_hash=0000000000000000000000000000000000000000000000000000000000000000" tabindex="1133"><img src="svg/bloco_consultar_protocolos.svg?25" title="Processos/Documentos do Bloco" alt="Processos/Documentos do Bloco" class="infraImg"></a>&nbsp;<a onclick="acaoDisponibilizar('788612');" tabindex="1134"><img src="svg/bloco_disponibilizar.svg?25" title="Disponibilizar Bloco" alt="Disponibilizar Bloco" class="infraImg"></a>&nbsp;<a href="controlador.php?acao=bloco_assinatura_alterar&amp;acao_origem=bloco_assinatura_listar&amp;acao_retorno=bloco_assinatura_listar&amp;id_bloco=788612&amp;infra_sistema=100000100&amp;infra_unidade_atual=110008048&amp;infra_hash=0000000000000000000000000000000000000000000000000000000000000000" tabindex="1135"><img src="/infra_css/svg/alterar.svg" title="Alterar Bloco" alt="Alterar Bloco" class="infraImg"></a>&nbsp;<a onclick="acaoConcluir('788612');" tabindex="1136"><img src="svg/bloco_concluir.svg?25" title="Concluir Bloco" alt="Concluir Bloco" class="infraImg"></a>&nbsp;<a onclick="acaoExcluir('788612');" tabindex="1137"><img src="/infra_css/svg/excluir.svg" title="Excluir Bloco" alt="Excluir Bloco" class="infraImg"></a>&nbsp;</td>
+</tr>
+</tbody></table>
+</div>
+
+<input type="hidden" id="hdnInfraNroItens" name="hdnInfraNroItens" value="11">
+<input type="hidden" id="hdnInfraItemId" name="hdnInfraItemId" value="">
+<input type="hidden" id="hdnInfraItens" name="hdnInfraItens" value="815551,814942,813520,810769,810345,809898,804723,798250,796408,788921,788612">
+<input type="hidden" id="hdnInfraItensHash" name="hdnInfraItensHash" value="0000000000000000000000000000000000000000000000000000000000000000">
+<input type="hidden" id="hdnInfraItensSelecionados" name="hdnInfraItensSelecionados" value="">
+
+<input type="hidden" id="hdnInfraSelecoes" name="hdnInfraSelecoes" value="Infra">
+
+<input type="hidden" id="hdnInfraCampoOrd" name="hdnInfraCampoOrd" value="IdBloco">
+<input type="hidden" id="hdnInfraTipoOrd" name="hdnInfraTipoOrd" value="DESC">
+<div id="divInfraAreaPaginacaoInferior" class="infraAreaPaginacao">
+<a id="lnkInfraPrimeiraPaginaInferior" href="javascript:void(0);" onclick="infraAcaoPaginar('=',0,'Infra', null);" title="Primeira Página" tabindex="32700"><img aria-hidden="true" src="/infra_css/svg/paginacao_primeira.svg" title="Primeira Página" alt="Primeira Página" class="infraImg"></a>&nbsp;&nbsp;
+<a id="lnkInfraPaginaAnteriorInferior" href="javascript:void(0);" onclick="infraAcaoPaginar('-',0,'Infra', null);" title="Página Anterior" tabindex="32700"><img aria-hidden="true" src="/infra_css/svg/paginacao_anterior.svg" title="Página Anterior" alt="Página Anterior" class="infraImg"></a>&nbsp;&nbsp;
+<select id="selInfraPaginacaoInferior" name="selInfraPaginacaoInferior" onchange="infraAcaoPaginar('=',this.value,'Infra', null);" class="infraSelect" tabindex="32700" aria-label="Escolher Página" style="display:inline;">
+<option value="0">1</option>
+<option value="1">2</option>
+<option value="2">3</option>
+<option value="3">4</option>
+<option value="4">5</option>
+<option value="5">6</option>
+<option value="6" selected="selected">7</option>
+</select>&nbsp;&nbsp;
+</div>
+
+<input type="hidden" id="hdnInfraPaginaAtual" name="hdnInfraPaginaAtual" value="6">
+<input type="hidden" id="hdnInfraHashCriterios" name="hdnInfraHashCriterios" value="384285ba26606f50f6c8f8ea60db9f53">
+<br><br></form>
+</div>
+</div>
+</div>
+<input type="hidden" id="hdnInfraPrefixoCookie" name="hdnInfraPrefixoCookie" value="ORGAO_SEI_usuario_teste">
+<div id="infraDivImpressao" class="infraImpressao"></div>
+<div id="infraBs-xs" class="d-none d-xs-block"></div>
+<div id="infraBs-sm" class="d-none d-sm-block"></div>
+<div id="infraBs-md" class="d-none d-md-block"></div>
+<div id="infraBs-lg" class="d-none d-lg-block"></div>
+
+
+</body></html>

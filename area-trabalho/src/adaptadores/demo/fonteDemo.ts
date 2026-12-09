@@ -6,6 +6,8 @@ import { ErroSei } from '../../../../sei-nucleo/src/sessao/erros';
 import type { ItemExterno, ListaExterna, OrigemExterna } from '../../dominio/externos';
 import { processoExterno } from '../../dominio/externos';
 import type { Processo } from '../../dominio/processos';
+import type { ListaBlocos } from '../../dominio/blocos';
+import { blocosDemo } from './blocosDemo';
 import type { FonteDados } from '../fonte';
 import { extrairTrecho, temTrecho } from '../../dominio/trecho'; // Fase 2 · C
 import { OPCOES_DEMO, planejarAcaoDemo } from './acoesDemo';
@@ -164,6 +166,13 @@ export function criarFonteDemo(o: OpcoesDemo = {}): FonteDados & { base: BaseDem
           acompanhamento: { grupos: p.acompanhamentoGrupo ? [p.acompanhamentoGrupo] : [], observacoes: observacoes.has(p.id) ? [observacoes.get(p.id)!] : [] },
         }));
       return { itens, total: itens.length, lidos: itens.length };
+    },
+
+    // Blocos de assinatura FICTÍCIOS (a demonstração não assina: o botão do bloco não aparece sem link).
+    async blocosAssinatura(sinal): Promise<ListaBlocos> {
+      await esperar(150 * lat, sinal);
+      const blocos = blocosDemo();
+      return { blocos, total: blocos.length, lidos: blocos.length };
     },
 
     async externos(qual: Exclude<OrigemExterna, 'monitorados'>): Promise<ItemExterno[]> {

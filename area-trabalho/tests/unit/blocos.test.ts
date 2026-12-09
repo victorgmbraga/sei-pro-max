@@ -1,0 +1,176 @@
+/**
+ * Blocos de Assinatura contra as telas REAIS anonimizadas do SEI 5.0.4 (`sei-nucleo/tests/fixtures/sei5/
+ * bloco_assinatura_listar*.html`: páginas 1, 2 e 7 de 311 blocos, 50 por página).
+ */
+import type { AddressInfo } from 'node:net';
+import { describe, expect, it, vi } from 'vitest';
+import { lerBlocosAssinatura, lerTodosOsBlocos } from '../../src/adaptadores/sei/blocos';
+import { criarFonteSei } from '../../src/adaptadores/sei/fonteSei';
+import { filtrarBlocos, type BlocoAssinatura } from '../../src/dominio/blocos';
+import { documentoDeHtml, paginaDaFixture } from './apoio';
+
+const tela = (sufixo = '') => paginaDaFixture(`sei-nucleo/tests/fixtures/sei5/bloco_assinatura_listar${sufixo}.html`);
+const tela0 = () => tela();
+const ler = (sufixo = '') => {
+  const p = tela(sufixo);
+  return lerBlocosAssinatura(p.doc, p.url);
+};
+
+describe('lerBlocosAssinatura (SEI 5.0.4 real)', () => {
+  it('lê as três páginas capturadas: posição, total e linhas', () => {
+    const [a, b, c] = [ler(), ler('_p1'), ler('_p6')];
+    expect([a.pagina, a.ultimaPagina, a.linhas.length, a.total]).toEqual([0, 6, 50, 311]);
+    expect([b.pagina, b.ultimaPagina, b.linhas.length, b.total]).toEqual([1, 6, 50, 311]);
+    expect([c.pagina, c.ultimaPagina, c.linhas.length, c.total]).toEqual([6, 6, 11, 311]);
+    const ids = [...a.linhas, ...b.linhas, ...c.linhas].map((l) => l.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it('cada bloco tem número, estado do SEI, geradora com nome e o link assinado da relação de documentos', () => {
+    const { linhas } = ler();
+    const estados = new Map<string, number>();
+    for (const l of linhas) estados.set(l.estado, (estados.get(l.estado) ?? 0) + 1);
+    expect(Object.fromEntries(estados)).toEqual({ Gerado: 26, Retornado: 19, Disponibilizado: 3, Recebido: 2 });
+    for (const l of linhas) {
+      expect(l.numero).toMatch(/^\d+$/);
+      expect(l.id).toBe(l.numero);
+      expect(l.geradora.sigla).not.toBe('');
+      expect(l.geradora.nome).not.toBe('');
+      expect(l.link).toMatch(/^https:\/\/sei\.exemplo\.gov\.br\/sei\/controlador\.php\?acao=rel_bloco_protocolo_listar&/);
+      expect(l.link).toContain(`id_bloco=${l.id}`);
+      expect(l.link).toContain('infra_hash=');
+    }
+  });
+
+  it('lê todas as unidades de disponibilização, com o nome na dica', () => {
+    const todos = [...ler().linhas, ...ler('_p1').linhas, ...ler('_p6').linhas];
+    const varias = todos.filter((l) => l.disponibilizado.length > 1);
+    expect(varias.length).toBeGreaterThan(0);
+    for (const l of todos) for (const u of l.disponibilizado) expect([u.sigla, u.nome].every(Boolean)).toBe(true);
+    // Disponibilizado e Recebido sempre mostram a quem (a captura também tem bloco Gerado com unidade).
+    for (const l of todos.filter((x) => x.estado === 'Disponibilizado' || x.estado === 'Recebido')) expect(l.disponibilizado.length).toBeGreaterThan(0);
+  });
+
+  it('descrição vem como texto (sem marcação)', () => {
+    for (const l of ler().linhas) expect(l.descricao).not.toMatch(/[<>]/);
+  });
+
+  it('formulário da lista sem a tabela: nenhum bloco', () => {
+    const doc = documentoDeHtml('<form id="frmBlocoLista"><input id="hdnInfraPaginaAtual" value="0"></form>');
+    expect(lerBlocosAssinatura(doc, 'https://sei.exemplo.gov.br/sei/controlador.php')).toMatchObject({ linhas: [], total: 0 });
+  });
+
+  it('outra tela: erro de versão, sem inventar', () => {
+    expect(() => lerBlocosAssinatura(documentoDeHtml('<p>outra</p>'), 'https://sei.exemplo.gov.br/sei/')).toThrow(/formato esperado/);
+    const p = tela();
+    const semNumero = documentoDeHtml(p.html.replace(/>N[úu]mero</g, '>Nº<').replace(/>N&uacute;mero</g, '>Nº<'));
+    expect(() => lerBlocosAssinatura(semNumero, p.url)).toThrow(/Número e Estado/);
+  });
+
+  it('link de outra origem é descartado', () => {
+    const p = tela();
+    const doc = documentoDeHtml(p.html.replace(/href="controlador\.php\?acao=rel_bloco_protocolo_listar/, 'href="https://outro.exemplo/controlador.php?acao=rel_bloco_protocolo_listar'));
+    const linhas = lerBlocosAssinatura(doc, p.url).linhas;
+    expect(linhas.filter((l) => !l.link)).toHaveLength(1);
+  });
+});
+
+describe('filtrarBlocos', () => {
+  const b = (numero: string, estado: string, descricao: string, extra: Partial<BlocoAssinatura> = {}): BlocoAssinatura => ({
+    id: numero, numero, estado, descricao, geradora: { sigla: 'SEAD', nome: 'Secretaria de Administração' }, disponibilizado: [], grupo: '', atribuido: '', ...extra,
+  });
+  const lista = [b('10', 'Gerado', 'Ofícios de março'), b('11', 'Recebido', 'Portarias', { disponibilizado: [{ sigla: 'GAB', nome: 'Gabinete' }] }), b('12', 'Retornado', 'Contratação')];
+
+  it('sem filtro devolve tudo', () => expect(filtrarBlocos(lista, '', new Set())).toHaveLength(3));
+  it('por estado', () => expect(filtrarBlocos(lista, '', new Set(['Gerado', 'Retornado'])).map((x) => x.numero)).toEqual(['10', '12']));
+  it('por texto, sem acento e por partes', () => {
+    expect(filtrarBlocos(lista, 'oficios', new Set()).map((x) => x.numero)).toEqual(['10']);
+    expect(filtrarBlocos(lista, 'gabinete', new Set()).map((x) => x.numero)).toEqual(['11']);
+    expect(filtrarBlocos(lista, '12 contrat', new Set()).map((x) => x.numero)).toEqual(['12']);
+    expect(filtrarBlocos(lista, 'contrat', new Set(['Gerado']))).toEqual([]);
+  });
+});
+
+describe('lerTodosOsBlocos', () => {
+  it('junta as páginas na ordem, sem repetir um bloco que mudou de página, e devolve o SEI à página dele', async () => {
+    const [a, b, c] = [ler(), ler('_p1'), ler('_p6')];
+    const restaurar = vi.fn(async () => undefined);
+    // Só há três páginas reais: as demais repetem a 2ª (como se a lista tivesse mudado no meio da leitura).
+    const lista = await lerTodosOsBlocos({ primeira: a, pedir: async (n) => (n === 6 ? c : { ...b, pagina: n }), restaurar });
+    expect(lista.blocos.slice(0, 50).map((x) => x.id)).toEqual(a.linhas.map((x) => x.id));
+    expect(lista).toMatchObject({ total: 311, lidos: 111 });
+    expect(lista.motivo).toBeUndefined();
+    expect(restaurar.mock.calls).toEqual([[0]]);
+  });
+});
+
+describe('fonte do SEI real contra o SEI falso (HTTP de verdade)', () => {
+  const subir = async () => {
+    const caminho = new URL('../../scripts/servidor-sei-falso.mjs', import.meta.url).href;
+    const { criarServidorSeiFalso } = (await import(caminho)) as { criarServidorSeiFalso: () => import('node:http').Server };
+    const servidor = criarServidorSeiFalso();
+    await new Promise<void>((r) => servidor.listen(0, '127.0.0.1', r));
+    return { servidor, raiz: `http://127.0.0.1:${(servidor.address() as AddressInfo).port}` };
+  };
+  type Registro = { paginacoesBlocos: Array<{ pagina: number; campos: string[] }>; blocoLembrado: number; paginacoes: unknown[]; escritas: unknown[] };
+  const registro = async (raiz: string) => (await (await fetch(`${raiz}/__sei-falso/escritas`)).json()) as Registro;
+
+  it.each([0, 3])('o SEI lembrava a página %i: GET do menu, um POST por página que falta, o último devolve à mesma', async (lembrada) => {
+    const { servidor, raiz } = await subir();
+    try {
+      const tela = `${raiz}/sei/controlador.php?acao=bloco_assinatura_listar&infra_hash=${'0'.repeat(64)}`;
+      if (lembrada) await fetch(tela, { method: 'POST', body: `hdnInfraPaginaAtual=${lembrada}`, headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
+      const antes = (await registro(raiz)).paginacoesBlocos.length;
+      const caixa = paginaDaFixture('sei-nucleo/tests/fixtures/sei41/caixa.html');
+      const parciais: number[] = [];
+      const lista = await criarFonteSei({ doc: caixa.doc, url: `${raiz}/sei/controlador.php?acao=procedimento_controlar` }).blocosAssinatura(undefined, (l) => parciais.push(l.lidos));
+      const r = await registro(raiz);
+      const paginas = r.paginacoesBlocos.slice(antes).map((p) => p.pagina);
+      const outras = Array.from({ length: 7 }, (_, i) => i).filter((n) => n !== lembrada);
+      expect([...paginas.slice(0, -1)].sort((x, y) => x - y)).toEqual(outras);
+      expect(paginas.at(-1)).toBe(lembrada);
+      expect(r.blocoLembrado).toBe(lembrada);
+      expect(r.escritas).toEqual([]);
+      expect(r.paginacoes).toEqual([]); // o acompanhamento não é tocado
+      // Os campos do formulário que a tela entregou (com o filtro de estado marcado nela), os mesmos em todo POST;
+      // nenhuma linha marcada.
+      const form = tela0().doc.querySelector('#frmBlocoLista')!;
+      const nomes = [...form.querySelectorAll('input[name], select[name]')]
+        .filter((e) => !/^(submit|button)$/i.test(e.getAttribute('type') ?? '') && (!/^(checkbox|radio)$/i.test(e.getAttribute('type') ?? '') || e.hasAttribute('checked')))
+        .map((e) => e.getAttribute('name'));
+      expect(nomes).toContain('chkSinEstadoGerado');
+      expect(nomes).not.toContain('chkSinEstadoConcluido');
+      for (const p of r.paginacoesBlocos.slice(antes)) {
+        expect(new Set(p.campos)).toEqual(new Set(nomes));
+        expect(p.campos.some((c) => c.startsWith('chkInfraItem'))).toBe(false);
+      }
+      expect(lista).toMatchObject({ total: 311, lidos: 311 });
+      expect(lista.motivo).toBeUndefined();
+      expect(parciais).toHaveLength(7);
+      expect(lista.blocos.every((b) => b.link?.startsWith(`${raiz}/sei/controlador.php?acao=rel_bloco_protocolo_listar&`))).toBe(true);
+    } finally {
+      servidor.close();
+    }
+  });
+
+  it('página que falha: para, devolve o SEI à página dele e diz por quê', async () => {
+    const { servidor, raiz } = await subir();
+    try {
+      await fetch(`${raiz}/__sei-falso/blocos?falhar=4`, { method: 'POST' });
+      const caixa = paginaDaFixture('sei-nucleo/tests/fixtures/sei41/caixa.html');
+      const lista = await criarFonteSei({ doc: caixa.doc, url: `${raiz}/sei/controlador.php?acao=procedimento_controlar` }).blocosAssinatura();
+      const r = await registro(raiz);
+      expect(lista.motivo).toBe('falha');
+      expect(lista.lidos).toBeLessThan(311);
+      expect(r.paginacoesBlocos.at(-1)!.pagina).toBe(0);
+      expect(r.blocoLembrado).toBe(0);
+    } finally {
+      servidor.close();
+    }
+  });
+
+  it('sem o link no menu: rejeita sem requisição', async () => {
+    const vazia = { doc: documentoDeHtml('<div id="infraMenu"></div>'), url: 'https://sei.exemplo.gov.br/sei/controlador.php?acao=procedimento_controlar' };
+    await expect(criarFonteSei(vazia).blocosAssinatura()).rejects.toMatchObject({ codigo: 'SEI_ACAO_INDISPONIVEL' });
+  });
+});

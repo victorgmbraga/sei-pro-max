@@ -10,6 +10,7 @@
  * original.
  */
 import type { AcaoProcesso, ListaOpcoesAcao, OpcaoAcao, ResultadoAcao } from '../dominio/acoes';
+import type { ListaBlocos } from '../dominio/blocos';
 import type { AndamentoProcesso, ConteudoDocumento, DadosProcesso, DetalheProcesso, DocumentoProcesso } from '../dominio/detalhe';
 import type { ItemExterno, ListaExterna, OrigemExterna } from '../dominio/externos';
 import type { Processo } from '../dominio/processos';
@@ -102,6 +103,13 @@ export interface FonteDados {
    * com `SEI_ACAO_INDISPONIVEL`.
    */
   acompanhamentos(sinal?: AbortSignal, aoParcial?: (l: ListaExterna) => void): Promise<ListaExterna>;
+  /**
+   * Blocos de assinatura da unidade, só leitura. No SEI real: um GET no link "Blocos de Assinatura" do menu, depois as
+   * demais páginas pelo POST do formulário dela, como no acompanhamento (com o filtro de estado que a tela do SEI
+   * guarda), e por fim o POST da página em que o SEI estava. Nenhuma linha marcada, nenhuma ação. Sem o link no menu:
+   * rejeita com `SEI_ACAO_INDISPONIVEL`.
+   */
+  blocosAssinatura(sinal?: AbortSignal, aoParcial?: (l: ListaBlocos) => void): Promise<ListaBlocos>;
   // Fase 2 · B
   /**
    * Favorita (`favoritar: true`) ou desfavorita o processo no módulo Favoritos do SEI Pro, com o código do próprio

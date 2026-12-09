@@ -131,6 +131,90 @@ test('Acompanhamento especial: página que falha deixa a lista incompleta, com a
   await fetch(`${base}/__sei-falso/zerar`, { method: 'POST' });
 });
 
+type RegistroBlocos = { paginacoesBlocos: Array<{ pagina: number; campos: string[] }>; blocoLembrado: number; escritas: unknown[] };
+
+test('Blocos de assinatura: lista todas as páginas da tela do SEI, filtra, e o número abre o bloco no SEI pelo link dele', async ({ ext }) => {
+  const base = `http://127.0.0.1:${PORTA}`;
+  const registro = async () => (await (await fetch(`${base}/__sei-falso/escritas`)).json()) as RegistroBlocos;
+  await fetch(`${base}/__sei-falso/zerar`, { method: 'POST' });
+  // O SEI estava na 3ª página da lista (a pessoa paginou lá antes): no fim, volta a ela.
+  await fetch(`${base}/sei/controlador.php?acao=bloco_assinatura_listar`, { method: 'POST', body: 'hdnInfraPaginaAtual=2', headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
+  const p = await ext.contexto.newPage();
+  const leituras: Array<{ metodo: string; url: string }> = [];
+  p.on('request', (r) => {
+    if (r.url().includes('acao=bloco_assinatura_listar')) leituras.push({ metodo: r.method(), url: r.url() });
+  });
+  await p.goto(CONTROLE);
+  const ws = workspace(p);
+  const item = ws.getByRole('navigation').getByRole('button', { name: /Blocos de assinatura/ });
+  await expect(ws.getByRole('navigation').getByRole('button', { name: /Recebidos/ })).toContainText(/\d+/);
+  await expect(item).not.toContainText(/\d/);
+  expect(leituras, 'nada lido sem o usuário pedir').toEqual([]);
+
+  await item.click();
+  await expect(ws.getByRole('heading', { level: 1, name: 'Blocos de assinatura' })).toBeVisible();
+  await expect(item).toContainText('311');
+  await expect(ws.getByText('311 blocos', { exact: true })).toBeVisible();
+  // 1 GET do menu + 6 POSTs das outras páginas + o POST que devolve o SEI à página em que estava.
+  await expect.poll(async () => (await registro()).paginacoesBlocos.length).toBe(1 + 7); // o POST da preparação + os da leitura
+  const r = await registro();
+  r.paginacoesBlocos.shift();
+  expect(r.paginacoesBlocos.slice(0, -1).map((x) => x.pagina).sort((a, b) => a - b)).toEqual([0, 1, 3, 4, 5, 6]);
+  expect(r.paginacoesBlocos.at(-1)!.pagina).toBe(2);
+  expect(r.blocoLembrado).toBe(2);
+  expect(r.escritas).toEqual([]);
+  for (const x of r.paginacoesBlocos) expect(x.campos.some((c) => c.startsWith('chkInfraItem'))).toBe(false); // nenhuma linha marcada
+  expect(leituras.map((l) => l.metodo)).toEqual(['GET', ...Array<string>(7).fill('POST')]);
+  for (const l of leituras) expect(new URL(l.url).searchParams.get('infra_hash')).toMatch(/^0{64}$/);
+  await expect(ws.getByText(/Lendo as demais páginas/)).toHaveCount(0);
+  await expect(ws.getByText(/O SEI informa/)).toHaveCount(0);
+
+  // Filtro de estado (contagens da lista inteira) e busca de texto.
+  const estados = ws.getByRole('group', { name: 'Estado do bloco' });
+  await estados.getByRole('button', { name: /^Recebido/ }).click();
+  await expect(estados.getByRole('button', { name: /^Recebido/ })).toHaveAttribute('aria-pressed', 'true');
+  const linhas = ws.locator('.sm-blocos tbody tr');
+  const n = await linhas.count();
+  expect(n).toBeGreaterThan(0);
+  for (let i = 0; i < n; i++) await expect(linhas.nth(i)).toContainText('Recebido');
+  await estados.getByRole('button', { name: /^Recebido/ }).click();
+  await ws.locator('#sm-blocos-busca').fill('1115829'); // 1º bloco da 1ª página (captura real)
+  await expect(linhas).toHaveCount(1);
+  // A última página (captura real) também está na lista.
+  await ws.locator('#sm-blocos-busca').fill('815551');
+  await expect(linhas).toHaveCount(1);
+
+  // O número abre a relação de documentos do bloco no SEI, pelo link que a tela do SEI entregou.
+  const [ida] = await Promise.all([
+    p.waitForRequest((q) => q.isNavigationRequest() && q.url().includes('acao=rel_bloco_protocolo_listar')),
+    linhas.first().getByRole('button', { name: '815551' }).click(),
+  ]);
+  const u = new URL(ida.url());
+  expect(u.searchParams.get('id_bloco')).toBe('815551');
+  expect(u.searchParams.get('infra_hash')).toMatch(/^0{64}$/);
+  expect((await registro()).escritas).toEqual([]);
+  await fetch(`${base}/__sei-falso/zerar`, { method: 'POST' });
+});
+
+test('Blocos de assinatura: página que falha deixa a lista incompleta, com aviso e "Ler de novo"', async ({ ext }) => {
+  const base = `http://127.0.0.1:${PORTA}`;
+  const registro = async () => (await (await fetch(`${base}/__sei-falso/escritas`)).json()) as RegistroBlocos;
+  await fetch(`${base}/__sei-falso/zerar`, { method: 'POST' });
+  await fetch(`${base}/__sei-falso/blocos?falhar=4`, { method: 'POST' });
+  const p = await ext.contexto.newPage();
+  await p.goto(CONTROLE);
+  const ws = workspace(p);
+  await ws.getByRole('navigation').getByRole('button', { name: /Blocos de assinatura/ }).click();
+  const aviso = ws.getByRole('status').filter({ hasText: 'O SEI informa 311 blocos; aqui estão' });
+  await expect(aviso).toContainText('A leitura de uma das páginas falhou.');
+  expect((await registro()).blocoLembrado).toBe(0);
+  await fetch(`${base}/__sei-falso/blocos?falhar=-1`, { method: 'POST' });
+  await aviso.getByRole('button', { name: 'Ler de novo' }).click();
+  await expect(aviso).toHaveCount(0);
+  await expect(ws.getByText('311 blocos', { exact: true })).toBeVisible();
+  await fetch(`${base}/__sei-falso/zerar`, { method: 'POST' });
+});
+
 test('"Interface original" fica lembrada até reabrir o workspace', async ({ ext }) => {
   const p = await ext.contexto.newPage();
   await p.goto(CONTROLE);

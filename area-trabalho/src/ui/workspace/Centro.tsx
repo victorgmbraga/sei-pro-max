@@ -231,20 +231,41 @@ function CorpoLista() {
     if (acompanhamento) return <Vazio icone="olho" titulo="Nenhum processo em acompanhamento especial">A tela de Acompanhamento Especial do SEI não trouxe nenhum processo desta unidade.</Vazio>;
     return <Vazio icone="ok" titulo="Nada por aqui">{def.dica}.</Vazio>;
   }
-  const parcial = acompanhamento && externo?.total !== undefined && externo.lidos !== undefined && externo.lidos < externo.total;
+  const lendo = acompanhamento && !!externo?.lendo;
+  const parcial = acompanhamento && !lendo && externo?.total !== undefined && externo.lidos !== undefined && externo.lidos < externo.total;
+  const porque =
+    externo?.motivo === 'falha'
+      ? 'A leitura de uma das páginas falhou.'
+      : externo?.motivo === 'limite'
+        ? 'Listas tão longas não são lidas inteiras aqui.'
+        : 'A lista mudou no SEI durante a leitura.';
   return (
     <>
+      {lendo && (
+        <div style={{ padding: '8px 16px 0' }}>
+          <Alerta tom="info">
+            Lendo as demais páginas do Acompanhamento Especial no SEI ({numero(externo.lidos ?? 0)} de {numero(externo.total ?? 0)}).
+          </Alerta>
+        </div>
+      )}
       {parcial && (
         <div style={{ padding: '8px 16px 0' }}>
           <Alerta
             tom="aviso"
             acoes={
-              <Botao pequeno icone="voltar" onClick={abrirNoSei}>
-                Ver todos no SEI
-              </Botao>
+              <>
+                {externo.motivo !== 'limite' && (
+                  <Botao pequeno icone="recarregar" onClick={() => ws.carregarExternos('monitorados', true)}>
+                    Ler de novo
+                  </Botao>
+                )}
+                <Botao pequeno icone="voltar" onClick={abrirNoSei}>
+                  Ver todos no SEI
+                </Botao>
+              </>
             }
           >
-            O SEI informa {plural(externo.total!, 'acompanhamento', 'acompanhamentos')}. Aqui estão os {numero(externo.lidos!)} da primeira página da tela dele.
+            O SEI informa {plural(externo.total!, 'acompanhamento', 'acompanhamentos')}; aqui estão {numero(externo.lidos!)}. {porque}
           </Alerta>
         </div>
       )}

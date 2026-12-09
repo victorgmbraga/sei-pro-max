@@ -32,6 +32,15 @@
  *   GET  /__sei-falso/pdfs      -> { "pdfs": [{ "idProcedimento", "campos": [[nome, valor], ...] }] }
  *   (o /__sei-falso/zerar também limpa este registro)
  *
+ * Acompanhamento Especial: as páginas 1, 2, 3 e 14 (de 14) são as capturas REAIS do SEI 5.0.4; as páginas 4 a 13 são
+ * SINTÉTICAS, a 3ª com a página, a legenda, os ids e os números de processo trocados (`00003.` a `00012.`). As páginas
+ * 2, 3 e 14 vêm de outra captura que a 1ª, com os números fictícios recomeçando do 1: aqui eles ganham o prefixo
+ * `00099.`, para que o mesmo número não apareça em dois processos. Como o SEI real, o SEI falso LEMBRA a última página
+ * pedida: o GET devolve essa página e o POST do formulário (paginação, só leitura) muda a lembrada. Só para os testes:
+ *   GET  /__sei-falso/escritas  -> { ..., "paginacoes": [{ "pagina", "campos": [nome, ...] }], "paginaLembrada" }
+ *   POST /__sei-falso/acompanhamento?falhar=N -> o POST da página N (base 0) passa a responder 500 (204)
+ *   (o /__sei-falso/zerar também limpa este registro, a falha e volta a lembrada à 1ª página)
+ *
  * Uso: node scripts/servidor-sei-falso.mjs [porta]  (padrão 8765)
  * O endereço precisa casar com os padrões do manifesto (`*://*.br/sei/*`): no Chromium, mapeie um nome .br para
  * 127.0.0.1 com --host-resolver-rules="MAP sei.exemplo.gov.br 127.0.0.1" e abra
@@ -67,8 +76,8 @@ const ROTAS = {
   procedimento_enviar: 'sei41/p_procedimento_enviar.html',
   // Entrega 3 · B: "Incluir Documento" (tela real "Escolher Tipo do Documento").
   documento_escolher_tipo: 'sei41/p_documento_escolher_tipo.html',
-  // Acompanhamento Especial: só há captura do SEI 5.0.4 (primeira página, 678 registros); serve também em /sei/,
-  // porque o menu do Controle do SEI 4.1 (`caixa.html`) é o que tem o link.
+  // Acompanhamento Especial: só há captura do SEI 5.0.4 (678 registros); serve também em /sei/, porque o menu do
+  // Controle do SEI 4.1 (`caixa.html`) é o que tem o link. As páginas: `paginaDoAcompanhamento`.
   acompanhamento_listar: 'sei5/acompanhamento_listar.html',
 };
 
@@ -132,6 +141,8 @@ export function criarServidorSeiFalso() {
   const navegacoes = [];
   const criados = { n: 0 };
   const pdfs = []; // Entrega 3 · A: POSTs de geração de PDF (não são escrita)
+  const paginacoes = []; // Acompanhamento Especial: POSTs de paginação (leitura)
+  const acompanhamento = { lembrada: 0, falhar: -1 };
   return createServer((req, res) => {
     const url = new URL(req.url ?? '/', 'http://localhost');
     const responder = (status, tipo, corpo) => {
@@ -143,16 +154,24 @@ export function criarServidorSeiFalso() {
     req.on('end', () => {
       const corpo = Buffer.concat(partes);
       if (url.pathname === '/__sei-falso/escritas' && req.method === 'GET') {
-        return responder(200, 'application/json; charset=utf-8', JSON.stringify({ escritas, navegacoes }));
+        return responder(200, 'application/json; charset=utf-8', JSON.stringify({ escritas, navegacoes, paginacoes, paginaLembrada: acompanhamento.lembrada }));
       }
       // Entrega 3 · A
       if (url.pathname === '/__sei-falso/pdfs' && req.method === 'GET') {
         return responder(200, 'application/json; charset=utf-8', JSON.stringify({ pdfs }));
       }
       if (url.pathname === '/__sei-falso/zerar' && req.method === 'POST') pdfs.length = 0;
+      if (url.pathname === '/__sei-falso/acompanhamento' && req.method === 'POST') {
+        acompanhamento.falhar = Number(url.searchParams.get('falhar') ?? -1);
+        res.writeHead(204, { 'Cache-Control': 'no-store' });
+        return res.end();
+      }
       if (url.pathname === '/__sei-falso/zerar' && req.method === 'POST') {
         escritas.length = 0;
         navegacoes.length = 0; // Entrega 3 · B
+        paginacoes.length = 0;
+        acompanhamento.lembrada = 0;
+        acompanhamento.falhar = -1;
         criados.n = 0;
         res.writeHead(204, { 'Cache-Control': 'no-store' });
         return res.end();
@@ -176,6 +195,16 @@ export function criarServidorSeiFalso() {
         return res.end();
       }
       if (rotaPdf(req, url, acao, corpo, responder, res, pdfs)) return; // Entrega 3 · A
+      if (acao === 'acompanhamento_listar' && url.pathname.endsWith('/controlador.php')) {
+        if (req.method === 'POST') {
+          const campos = camposDoCorpo(corpo);
+          const pagina = Number(campos.find(([c]) => c === 'hdnInfraPaginaAtual')?.[1] ?? 0);
+          paginacoes.push({ pagina, campos: campos.map(([c]) => c) });
+          if (pagina === acompanhamento.falhar) return responder(500, 'text/plain', 'falha simulada');
+          acompanhamento.lembrada = pagina;
+        }
+        return responder(200, 'text/html; charset=iso-8859-1', latin1(paginaDoAcompanhamento(acompanhamento.lembrada)));
+      }
       // Os demais POSTs (paginação do Controle, histórico, pesquisa rápida) respondem com a fixture, como um GET.
       return rotear(url, acao, responder, criados.n);
     });
@@ -265,6 +294,22 @@ function rotaPdf(req, url, acao, corpo, responder, res, pdfs) {
 }
 
 /** Telas de leitura: fixture por `acao` (GET, e os POSTs que não são gravação). */
+/** Página `n` (base 0) do Acompanhamento Especial: captura real (0, 1, 2, 13) ou derivada da 3ª (3 a 12). */
+const PAGINAS_ACOMPANHAMENTO = { 0: 'sei5/acompanhamento_listar.html', 1: 'sei5/acompanhamento_listar_p1.html', 2: 'sei5/acompanhamento_listar_p2.html', 13: 'sei5/acompanhamento_listar_p13.html' };
+const segundaCaptura = (html) => html.replace(/\b00000([.-]\d)/g, '00099$1');
+export function paginaDoAcompanhamento(n) {
+  if (n === 0 || !(n >= 1 && n <= 13)) return fixture(PAGINAS_ACOMPANHAMENTO[0]);
+  if (PAGINAS_ACOMPANHAMENTO[n]) return segundaCaptura(fixture(PAGINAS_ACOMPANHAMENTO[n]));
+  const lote = String(n).padStart(5, '0');
+  return fixture(PAGINAS_ACOMPANHAMENTO[2])
+    .replace('name="hdnInfraPaginaAtual" value="2"', `name="hdnInfraPaginaAtual" value="${n}"`)
+    .replace('(678 registros - 101 a 150)', `(678 registros - ${n * 50 + 1} a ${n * 50 + 50})`)
+    .replace(/(id_procedimento=|id_acompanhamento=)(\d+)/g, (_, c, id) => `${c}${n}${id}`)
+    .replace(/(name="chkInfraItem\d+"[^>]*value=")(\d+)"/g, (_, a, id) => `${a}${n}${id}"`)
+    .replace(/acaoExcluir\('(\d+)'/g, (_, id) => `acaoExcluir('${n}${id}'`)
+    .replace(/\b00000([.-]\d)/g, `${lote}$1`);
+}
+
 function rotear(url, acao, responder, criados = 0) {
   if (acao === 'documento_visualizar' || acao === 'documento_download_anexo') {
     return responder(200, 'text/html; charset=iso-8859-1', latin1(documentoFicticio(url.searchParams.get('id_documento') ?? '')));

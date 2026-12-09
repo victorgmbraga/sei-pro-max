@@ -224,6 +224,47 @@ describe('workspace', () => {
     expect(saidas).toEqual(['https://sei.exemplo.gov.br/sei/controlador.php?acao=acompanhamento_listar']);
   });
 
+  it('páginas do SEI chegando: a lista aparece já na primeira (lendo), cresce e termina sem "lendo"', async () => {
+    const { ws, fonte } = montar();
+    const item = (n: number) => ({ id: `p${n}`, protocolo: `00000.00000${n}/0000-00`, acompanhamento: { grupos: [], observacoes: [] } });
+    let terminar!: () => void;
+    fonte.acompanhamentos = async (_sinal, aoParcial) => {
+      aoParcial?.({ itens: [item(1)], total: 3, lidos: 1 });
+      aoParcial?.({ itens: [item(1), item(2)], total: 3, lidos: 2 });
+      await new Promise<void>((r) => (terminar = r));
+      return { itens: [item(1), item(2), item(3)], total: 3, lidos: 3 };
+    };
+    await ws.iniciar();
+    ws.definirVisao('monitorados');
+    await ate(() => ws.store.get().externos.monitorados?.lidos === 2);
+    expect(ws.store.get().externos.monitorados).toMatchObject({ estado: 'pronto', lendo: true, total: 3 });
+    expect(ws.store.get().foraDaCaixa.has('p2')).toBe(true);
+    terminar();
+    await ate(() => ws.store.get().externos.monitorados?.lidos === 3);
+    expect(ws.store.get().externos.monitorados?.lendo).toBeUndefined();
+  });
+
+  it('sair do acompanhamento no meio da leitura cancela e descarta; voltar relê', async () => {
+    const { ws, fonte } = montar();
+    const sinais: AbortSignal[] = [];
+    fonte.acompanhamentos = (sinal, aoParcial) => {
+      sinais.push(sinal!);
+      aoParcial?.({ itens: [], total: 678, lidos: 50 });
+      return new Promise((_, rejeitar) => sinal!.addEventListener('abort', () => rejeitar(sinal!.reason)));
+    };
+    await ws.iniciar();
+    ws.definirVisao('monitorados');
+    await ate(() => ws.store.get().externos.monitorados?.lendo === true);
+    ws.definirVisao('recebidos');
+    expect(sinais[0]!.aborted).toBe(true);
+    expect(ws.store.get().externos.monitorados).toBeUndefined();
+    await new Promise((r) => setTimeout(r, 10));
+    expect(ws.store.get().externos.monitorados).toBeUndefined(); // a rejeição do cancelamento não vira erro
+    ws.definirVisao('monitorados');
+    expect(sinais).toHaveLength(2);
+    expect(sinais[1]!.aborted).toBe(false);
+  });
+
   it('falha ao ler o acompanhamento fica na lista, com o código; tentar de novo relê', async () => {
     const { ws, fonte } = montar();
     let vezes = 0;

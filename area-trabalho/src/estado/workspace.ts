@@ -46,8 +46,11 @@ export interface Remoto<T> {
   quando?: number;
 }
 
-/** Lista externa carregada e quanto a origem diz ter (`lidos` < `total`: só a primeira página do SEI). */
-export type RemotoExterno = Remoto<ItemExterno[]> & { total?: number; lidos?: number };
+/**
+ * Lista externa carregada e quanto a origem diz ter. No acompanhamento: `lendo` enquanto chegam as demais páginas do
+ * SEI (os `dados` já valem); no fim, `lidos` < `total` diz que ficou incompleta e `motivo`, por quê.
+ */
+export type RemotoExterno = Remoto<ItemExterno[]> & { total?: number; lidos?: number; lendo?: boolean; motivo?: 'falha' | 'limite' };
 
 export interface EstadoCarga {
   estado: 'ocioso' | 'carregando' | 'pronto' | 'erro';
@@ -297,6 +300,8 @@ export function criarWorkspace(fonte: FonteDados, armazem: ArmazemPreferencias, 
   });
 
   let cargaAtual: AbortController | null = null;
+  /** Leitura em curso das páginas do acompanhamento especial (uma por vez). */
+  let leituraAcompanhamento: AbortController | null = null;
   const leituras = new Map<string, AbortController>();
   let avisoSeq = 0;
   let relogioAviso: ReturnType<typeof setTimeout> | null = null;
@@ -612,6 +617,13 @@ export function criarWorkspace(fonte: FonteDados, armazem: ArmazemPreferencias, 
         else avisar(`Esta tela do SEI não oferece o link de ${def.rotulo} no menu.`, 'erro');
         return;
       }
+      // Saindo do acompanhamento no meio da leitura: para (o SEI volta à página em que estava) e relê na próxima vez.
+      if (id !== 'monitorados' && leituraAcompanhamento) {
+        leituraAcompanhamento.abort();
+        leituraAcompanhamento = null;
+        const { monitorados: _, ...outros } = store.get().externos;
+        store.set({ externos: outros });
+      }
       if (def.tipo === 'externa') ws.carregarExternos(id as OrigemExterna);
       if (!store.get().prefsCarregadas) visaoEscolhidaCedo = id;
       store.set({ ...estadoAoTrocar(store.get().visao, id), visao: id, selecao: new Set(), ancora: null, foco: null }); // Fase 2 · A
@@ -894,15 +906,36 @@ export function criarWorkspace(fonte: FonteDados, armazem: ArmazemPreferencias, 
       const atual = store.get().externos[qual];
       if (!forcar && atual && atual.estado !== 'erro') return;
       store.set({ externos: { ...store.get().externos, [qual]: { estado: 'carregando' } } });
-      // Acompanhamento especial: a tela do SEI (primeira página). Favoritos e Histórico: os módulos do SEI Pro.
-      const pedido: Promise<ListaExterna> =
-        qual === 'monitorados' ? fonte.acompanhamentos() : fonte.externos(qual).then((itens) => ({ itens, total: itens.length, lidos: itens.length }));
-      pedido
-        .then(({ itens, total, lidos }) => {
-          store.set({ externos: { ...store.get().externos, [qual]: { estado: 'pronto', dados: itens, quando: agora(), total, lidos } } });
-          const { processos, foraDaCaixa } = combinarComCaixa(itens, store.get().processos);
-          juntarPorId(processos.filter((p) => foraDaCaixa.has(p.id)), foraDaCaixa);
-        })
+      const mostrar = ({ itens, total, lidos, motivo }: ListaExterna, lendo: boolean) => {
+        store.set({ externos: { ...store.get().externos, [qual]: { estado: 'pronto', dados: itens, quando: agora(), total, lidos, ...(lendo ? { lendo } : {}), ...(motivo ? { motivo } : {}) } } });
+        const { processos, foraDaCaixa } = combinarComCaixa(itens, store.get().processos);
+        juntarPorId(processos.filter((p) => foraDaCaixa.has(p.id)), foraDaCaixa);
+      };
+      // Acompanhamento especial: as páginas da tela do SEI, mostradas à medida que chegam; uma leitura por vez, que
+      // para ao sair da visão. Favoritos e Histórico: os módulos do SEI Pro.
+      if (qual === 'monitorados') {
+        leituraAcompanhamento?.abort();
+        const controle = new AbortController();
+        leituraAcompanhamento = controle;
+        const daVez = () => leituraAcompanhamento === controle && !controle.signal.aborted;
+        fonte
+          .acompanhamentos(controle.signal, (parcial) => {
+            if (daVez()) mostrar(parcial, true);
+          })
+          .then((lista) => {
+            if (daVez()) mostrar(lista, false);
+          })
+          .catch((e) => {
+            if (daVez()) store.set({ externos: { ...store.get().externos, [qual]: { estado: 'erro', ...falhou('externos', e) } } });
+          })
+          .finally(() => {
+            if (leituraAcompanhamento === controle) leituraAcompanhamento = null;
+          });
+        return;
+      }
+      fonte
+        .externos(qual)
+        .then((itens) => mostrar({ itens, total: itens.length, lidos: itens.length }, false))
         .catch((e) => {
           store.set({ externos: { ...store.get().externos, [qual]: { estado: 'erro', ...falhou('externos', e) } } });
         });

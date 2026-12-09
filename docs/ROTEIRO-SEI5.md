@@ -58,9 +58,10 @@ Cada ação mostra a prévia calculada pelo SEI e só grava no clique em "Confir
 10. **Atribuir.** Atribua o processo a você e depois remova a atribuição.
 11. **Acompanhamento especial.** Inclua o processo num grupo. Depois, com ele já acompanhado, abra a ação de novo e
     mude o grupo (era o caso que falhava antes). Por fim, clique em "Acompanhamento especial" na navegação: a lista
-    aparece dentro do SEI Pro Max, com a coluna "Acompanhamento" (grupo e observação), e o número na navegação é o
-    total que a tela do SEI informa. Com mais de 50, um aviso diz quantos foram lidos e "Ver todos no SEI" abre a tela
-    do SEI; volte ao Controle e o SEI Pro Max abre de novo.
+    aparece dentro do SEI Pro Max, com a coluna "Acompanhamento" (grupo e observação), e vai crescendo até o total
+    que a tela do SEI informa (o número na navegação); no fim não fica aviso. Procure (Ctrl+K ou a busca) um processo
+    que no SEI esteja na última página: ele deve estar na lista. Depois abra a tela de Acompanhamento Especial do SEI
+    pelo menu: ela deve abrir na mesma página em que você a deixou antes (a 1ª, se não mexeu).
 12. **Quadro.** Modo quadro (`3`), colunas por Marcador. Arraste o cartão do processo de teste para outra coluna: o
     diálogo "Marcador" abre preenchido, do processo certo. Feche com Esc: nada é gravado. Faça o mesmo pelo teclado
     (cartão em foco, Shift+F10 → "Mover para…").

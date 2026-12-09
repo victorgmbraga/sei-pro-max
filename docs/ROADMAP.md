@@ -17,7 +17,7 @@ SEI 5.0.4 (ver [COMPATIBILITY](COMPATIBILITY.md)).
 - [x] Lista real da caixa (SEI 4.1 e 5, telas anonimizadas), carga progressiva, virtualização
 - [x] Busca instantânea com operadores, filtros rápidos, facetas, ordenação, agrupamento, seleção múltipla
 - [x] Visões: visão geral, recebidos, gerados, atribuídos a mim, pendências, prazos, favoritos, histórico, pesquisa,
-  acompanhamento especial (primeira página da tela do SEI, com grupo e observação)
+  acompanhamento especial (todas as páginas da tela do SEI, com grupo e observação)
 - [x] Painel: documentos da árvore, leitor (HTML com `sandbox`, PDF), tramitações, detalhes, relacionados, abas internas
 - [x] Temas claro, escuro e automático, densidade, preferências por instância e usuário
 - [x] Volta à interface original (botão, atalho, "Abrir no SEI")
@@ -68,8 +68,7 @@ Testada na demonstração e no SEI falso; falta conferir num SEI real (ver [COMP
 - [x] Quadro deixa de ser só leitura: arrastar ou "Mover para…" abre a ação de marcador ou atribuir já preenchida
 - [x] Candidatas do envio como botões; cor do marcador nas opções e na linha
 - [ ] Capturas que faltam (SEI 5, anonimizadas): tela de cadastro do documento e a resposta, lupa
-  `documento_selecionar` do PDF, lista de blocos de assinatura, segunda página do acompanhamento especial (o POST
-  de paginação de `acompanhamento_listar`, para listar todos e não só os 50 primeiros)
+  `documento_selecionar` do PDF, lista de blocos de assinatura
 - [ ] Blocos de assinatura dentro do workspace: espera a captura da lista
 
 ## Fase 3 — escrita e telas secundárias

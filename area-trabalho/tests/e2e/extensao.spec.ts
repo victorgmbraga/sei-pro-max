@@ -41,11 +41,16 @@ test('sempre ativo: abre sozinho no Controle de Processos e lista a caixa real',
   expect(externos, 'nenhuma requisição para fora do SEI').toEqual([]);
 });
 
-test('Acompanhamento especial lista a primeira página da tela do SEI, lida pelo link do menu só quando pedida', async ({ ext }) => {
+type RegistroAcompanhamento = { paginacoes: Array<{ pagina: number }>; paginaLembrada: number; escritas: unknown[] };
+
+test('Acompanhamento especial lista todas as páginas da tela do SEI, só quando pedido, e devolve o SEI à página dele', async ({ ext }) => {
+  const base = `http://127.0.0.1:${PORTA}`;
+  const registro = async () => (await (await fetch(`${base}/__sei-falso/escritas`)).json()) as RegistroAcompanhamento;
+  await fetch(`${base}/__sei-falso/zerar`, { method: 'POST' });
   const p = await ext.contexto.newPage();
-  const leituras: string[] = [];
+  const leituras: Array<{ metodo: string; url: string }> = [];
   p.on('request', (r) => {
-    if (r.url().includes('acao=acompanhamento_listar')) leituras.push(r.url());
+    if (r.url().includes('acao=acompanhamento_listar')) leituras.push({ metodo: r.method(), url: r.url() });
   });
   await p.goto(CONTROLE);
   const ws = workspace(p);
@@ -61,20 +66,69 @@ test('Acompanhamento especial lista a primeira página da tela do SEI, lida pelo
   await expect(linha).toHaveCount(1);
   await expect(linha).toContainText('Grupo 01, Grupo 02 · Observação 01');
   await expect(ws.getByRole('columnheader', { name: 'Acompanhamento' })).toBeVisible();
-  await expect(ws.getByText('O SEI informa 678 acompanhamentos. Aqui estão os 50 da primeira página da tela dele.')).toBeVisible();
   await expect(item).toContainText('678');
-  expect(leituras).toHaveLength(1);
-  const lida = new URL(leituras[0]!);
-  expect(lida.host).toBe(`${HOST}:${PORTA}`);
-  expect(lida.searchParams.get('infra_hash')).toMatch(/^0{64}$/); // o link que o próprio SEI pôs no menu
+  // Terminou: 1 GET do menu + 13 POSTs das outras páginas + o POST que devolve o SEI à página em que estava (a 1ª).
+  await expect.poll(async () => (await registro()).paginacoes.length).toBe(14);
+  const r = await registro();
+  expect(r.paginacoes.slice(0, -1).map((x) => x.pagina).sort((a, b) => a - b)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
+  expect(r.paginacoes.at(-1)!.pagina).toBe(0);
+  expect(r.paginaLembrada).toBe(0);
+  expect(r.escritas).toEqual([]);
+  expect(leituras.map((l) => l.metodo)).toEqual(['GET', ...Array<string>(14).fill('POST')]);
+  for (const l of leituras) {
+    const u = new URL(l.url);
+    expect(u.host).toBe(`${HOST}:${PORTA}`);
+    expect(u.searchParams.get('infra_hash')).toMatch(/^0{64}$/); // links e formulário que o próprio SEI entregou
+  }
+  await expect(ws.getByText(/O SEI informa/)).toHaveCount(0);
+  await expect(ws.getByText(/Lendo as demais páginas/)).toHaveCount(0);
+  // Processos da última página (captura real) e de uma página do meio (sintética) estão na lista.
+  for (const numero of ['00099.000099/0000-00', '00007.000001/0000-00']) {
+    await ws.locator('#sm-busca').fill(numero);
+    await expect(ws.getByRole('row').filter({ hasText: numero })).toHaveCount(1);
+  }
+  await ws.locator('#sm-busca').fill('');
   await expect(ws).toBeVisible(); // continua no workspace
+});
 
-  // "Ver todos no SEI" sai para a tela do SEI pelo mesmo link do menu.
+test('Acompanhamento especial: página que falha deixa a lista incompleta, com aviso, "Ler de novo" e "Ver todos no SEI"', async ({ ext }) => {
+  const base = `http://127.0.0.1:${PORTA}`;
+  const registro = async () => (await (await fetch(`${base}/__sei-falso/escritas`)).json()) as RegistroAcompanhamento;
+  await fetch(`${base}/__sei-falso/zerar`, { method: 'POST' });
+  await fetch(`${base}/__sei-falso/acompanhamento?falhar=6`, { method: 'POST' });
+  const p = await ext.contexto.newPage();
+  await p.goto(CONTROLE);
+  const ws = workspace(p);
+  await ws.getByRole('navigation').getByRole('button', { name: /Acompanhamento especial/ }).click();
+  const aviso = ws.getByRole('status').filter({ hasText: 'O SEI informa 678 acompanhamentos; aqui estão' });
+  await expect(aviso).toContainText('A leitura de uma das páginas falhou.');
+  // Parou na falha e ainda devolveu o SEI à página em que estava.
+  const r = await registro();
+  expect(r.paginacoes.at(-1)!.pagina).toBe(0);
+  expect(r.paginaLembrada).toBe(0);
+  expect(r.paginacoes.length).toBeLessThan(14);
+
+  // Ler de novo, já sem a falha: lista completa, sem aviso.
+  await fetch(`${base}/__sei-falso/acompanhamento?falhar=-1`, { method: 'POST' });
+  await aviso.getByRole('button', { name: 'Ler de novo' }).click();
+  await expect(aviso).toHaveCount(0);
+  await expect.poll(async () => (await registro()).paginaLembrada).toBe(0);
+
+  // De novo com falha, para conferir o "Ver todos no SEI": sai para a tela do SEI pelo link do menu.
+  // (Lista completa fica guardada nesta página: a nova leitura é numa página nova.)
+  await fetch(`${base}/__sei-falso/acompanhamento?falhar=2`, { method: 'POST' });
+  const p2 = await ext.contexto.newPage();
+  await p2.goto(CONTROLE);
+  const ws2 = workspace(p2);
+  await ws2.getByRole('navigation').getByRole('button', { name: /Acompanhamento especial/ }).click();
+  const aviso2 = ws2.getByRole('status').filter({ hasText: 'A leitura de uma das páginas falhou.' });
+  await expect(aviso2).toBeVisible();
   const [ida] = await Promise.all([
-    p.waitForRequest((r) => r.isNavigationRequest() && r.url().includes('acao=acompanhamento_listar')),
-    ws.getByRole('button', { name: 'Ver todos no SEI' }).click(),
+    p2.waitForRequest((q) => q.isNavigationRequest() && q.url().includes('acao=acompanhamento_listar')),
+    aviso2.getByRole('button', { name: 'Ver todos no SEI' }).click(),
   ]);
-  expect(ida.url()).toBe(lida.href);
+  expect(new URL(ida.url()).searchParams.get('infra_hash')).toMatch(/^0{64}$/);
+  await fetch(`${base}/__sei-falso/zerar`, { method: 'POST' });
 });
 
 test('"Interface original" fica lembrada até reabrir o workspace', async ({ ext }) => {

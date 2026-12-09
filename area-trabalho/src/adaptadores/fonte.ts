@@ -96,10 +96,12 @@ export interface FonteDados {
   externos(qual: Exclude<OrigemExterna, 'monitorados'>): Promise<ItemExterno[]>;
   /**
    * Processos no acompanhamento especial da unidade. No SEI real: um GET no link "Acompanhamento Especial" do menu (a
-   * mesma tela que o usuário abriria) e a leitura da PRIMEIRA página dela; `total` diz quantos acompanhamentos o SEI
-   * informa em todas as páginas. Só em memória. Sem o link no menu: rejeita com `SEI_ACAO_INDISPONIVEL`.
+   * mesma tela que o usuário abriria), depois as demais páginas pelo POST do formulário dela (o do clique em "próxima
+   * página"), duas por vez, e por fim o POST da página em que o SEI estava. `aoParcial` recebe a lista a cada página;
+   * `sinal` interrompe. `total` diz quantos acompanhamentos o SEI informa. Só em memória. Sem o link no menu: rejeita
+   * com `SEI_ACAO_INDISPONIVEL`.
    */
-  acompanhamentos(sinal?: AbortSignal): Promise<ListaExterna>;
+  acompanhamentos(sinal?: AbortSignal, aoParcial?: (l: ListaExterna) => void): Promise<ListaExterna>;
   // Fase 2 · B
   /**
    * Favorita (`favoritar: true`) ou desfavorita o processo no módulo Favoritos do SEI Pro, com o código do próprio

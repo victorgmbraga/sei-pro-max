@@ -19,10 +19,12 @@ Mudanças deste fork. O histórico do SEI Pro original está nas releases do ups
 - Copiar sem área de transferência (página sem HTTPS) mostra o aviso de falha em vez de lançar exceção.
 - Corrigido: **"Acompanhamento especial" não mostrava nenhum processo no SEI real**. A visão filtrava a caixa por um
   campo que só a demonstração preenchia (a linha do Controle não diz se o processo está em acompanhamento). Agora
-  ela lista a **primeira página da tela de Acompanhamento Especial do SEI** (um GET do link do menu, só ao abrir a
-  visão), com uma coluna "Acompanhamento" (grupo e observação, também no painel e na dica do ícone) e o total que o
-  SEI informa na navegação. Com mais de uma página, um aviso diz quantos foram lidos e "Ver todos no SEI" abre a tela
-  nativa. Lido da tela real anonimizada do SEI 5.0.4; ler as demais páginas espera a captura do POST de paginação.
+  ela lista **todas as páginas da tela de Acompanhamento Especial do SEI** (só ao abrir a visão: um GET do link do
+  menu e o POST de "próxima página" para cada uma das outras, duas por vez; a lista aparece na primeira e cresce), com
+  uma coluna "Acompanhamento" (grupo e observação, também no painel e na dica do ícone) e o total que o SEI informa na
+  navegação. O SEI lembra a última página vista; no fim, o SEI volta à página em que estava. Página que falha deixa a
+  lista incompleta, com aviso, "Ler de novo" e "Ver todos no SEI"; sair da visão no meio interrompe. Lido de quatro
+  telas reais anonimizadas do SEI 5.0.4 (páginas 1, 2, 3 e 14 de 14).
 - Cabeçalho da tabela: títulos de coluna estreita cortam em vez de sobrepor o da coluna ao lado.
 - Corrigido (build.15): a marca de seleção da lista compacta usava a mesma classe do logo do cabeçalho, que ficou
   espremido numa caixa de 14 px, sem o nome "SEI Pro Max". O e2e da demonstração passou a conferir o logo.

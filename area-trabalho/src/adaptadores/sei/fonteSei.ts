@@ -24,6 +24,7 @@ import { listarOpcoes } from '../../../../sei-nucleo/src/dominio/opcoes';
 import { lerOpcoesAcompanhamento } from '../../../../sei-nucleo/src/dominio/painelProcesso';
 import { concluirProcesso, consultarDaArvore, reabrirProcesso } from '../../../../sei-nucleo/src/dominio/processo';
 import { enviarProcesso } from '../../../../sei-nucleo/src/dominio/tramitacao';
+import { Formulario } from '../../../../sei-nucleo/src/formulario/formulario';
 import { linkDoMenu } from '../../../../sei-nucleo/src/links/links';
 import { lerContexto, Sei } from '../../../../sei-nucleo/src/sei';
 import { ErroSei } from '../../../../sei-nucleo/src/sessao/erros';
@@ -36,7 +37,7 @@ import type { LeituraTabela, Processo } from '../../dominio/processos';
 import { fetchSoDaOrigem, linkMesmaOrigem } from '../../seguranca/urls';
 import type { ContextoSessao, DestinoNativo, FonteDados, ResultadoLista, SondasPagina } from '../fonte';
 import { lerFavoritos, lerHistorico } from './externos';
-import { itensDoAcompanhamento, lerAcompanhamentos } from './acompanhamento';
+import { lerAcompanhamentos, lerTodasAsPaginas } from './acompanhamento';
 import { criarFavoritador } from './favoritar'; // Fase 2 · B
 import { andamentoDe, conteudoDe, dadosDe, detalheDe } from './mapear';
 import { criarCacheLimitado, criarLimitador } from './cache';
@@ -357,12 +358,28 @@ export function criarFonteSei(dep: DependenciasFonteSei): FonteDados {
 
     sondas: () => sondarPagina(dep.doc, linkNativo),
 
-    // Acompanhamento Especial: o link do menu do SEI (o mesmo do clique do usuário), um GET, a primeira página.
-    async acompanhamentos(sinal) {
+    // Acompanhamento Especial: o link do menu do SEI (o mesmo do clique do usuário), um GET; as demais páginas pelo
+    // formulário que essa tela entregou, só com a página trocada.
+    async acompanhamentos(sinal, aoParcial) {
       const link = linkNativo('acompanhamento');
       if (!link) throw new ErroSei('SEI_ACAO_INDISPONIVEL', 'Esta tela do SEI não oferece o link do Acompanhamento Especial no menu.');
-      const pagina = await limitar(() => sei.http.obter(link, { sinal }));
-      return itensDoAcompanhamento(lerAcompanhamentos(pagina.doc, pagina.url));
+      const tela = await limitar(() => sei.http.obter(link, { sinal }));
+      const postar = (n: number, s?: AbortSignal) =>
+        limitar(() =>
+          Formulario.de(tela, '#frmAcompanhamentoLista', sei.http)
+            .definir({ hdnInfraPaginaAtual: String(n), hdnInfraItemId: '', hdnInfraItensSelecionados: '' })
+            .enviar({ sinal: s, operacao: 'ler o Acompanhamento Especial' }),
+        );
+      return lerTodasAsPaginas({
+        primeira: lerAcompanhamentos(tela.doc, tela.url),
+        pedir: async (n) => {
+          const p = await postar(n, sinal);
+          return lerAcompanhamentos(p.doc, p.url);
+        },
+        restaurar: (n) => postar(n),
+        ...(aoParcial ? { aoParcial } : {}),
+        ...(sinal ? { sinal } : {}),
+      });
     },
 
     async externos(qual: Exclude<OrigemExterna, 'monitorados'>): Promise<ItemExterno[]> {

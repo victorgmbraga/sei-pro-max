@@ -78,7 +78,7 @@ export const ROTEIRO: readonly BlocoRoteiro[] = [
         confira: 'Adicione um marcador com texto (a linha mostra a cor certa) e retire. Diagnóstico: “marcadores pronto N (com cor N)”.',
       },
       { n: 10, titulo: 'Atribuir', confira: 'Atribua o processo a você e depois remova a atribuição.' },
-      { n: 11, titulo: 'Acompanhamento especial', confira: 'Inclua o processo num grupo; depois, já acompanhado, abra a ação de novo e mude o grupo. “Acompanhamento especial” na navegação lista os processos aqui, com grupo e observação, e o total igual ao da tela do SEI.' },
+      { n: 11, titulo: 'Acompanhamento especial', confira: 'Inclua o processo num grupo; depois, já acompanhado, abra a ação de novo e mude o grupo. “Acompanhamento especial” na navegação lista aqui todos os processos (o último da tela do SEI também), com grupo e observação; a tela do SEI depois abre na página em que estava.' },
       {
         n: 12,
         titulo: 'Quadro',

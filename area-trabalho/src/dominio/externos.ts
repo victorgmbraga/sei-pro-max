@@ -33,6 +33,8 @@ export interface ListaExterna {
   total: number;
   /** Registros lidos (o SEI entrega uma página por vez). Menor que `total`: a lista está incompleta. */
   lidos: number;
+  /** Por que a leitura parou antes do fim: uma página falhou, ou a lista passa do limite de páginas lidas. */
+  motivo?: 'falha' | 'limite';
 }
 
 /** Processo do acompanhamento especial: a observação vem da lista do SEI e fica só em memória. */

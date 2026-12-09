@@ -8,7 +8,7 @@ import { useMemo, useState } from 'preact/hooks';
 import { DESTINO_DO_BLOCO } from '../../adaptadores/fonte';
 import { ESTADOS_BLOCO, filtrarBlocos, TIPOS_BLOCO, type Bloco, type ItemDoBloco, type TipoBloco, type UnidadeDoBloco } from '../../dominio/blocos';
 import { useStore } from '../../estado/store';
-import { Alerta, Botao, Carregando, Selo, Vazio } from '../componentes/basicos';
+import { Alerta, AvisoPaginacao, Botao, Carregando, Selo, Vazio } from '../componentes/basicos';
 import { useWorkspace } from '../contexto';
 import { numero, plural } from '../formato';
 import { I } from '../icones';
@@ -79,8 +79,6 @@ export function Blocos({ tipo }: { tipo: TipoBloco }) {
 
   const lendo = !!blocos?.lendo;
   const parcial = blocos?.estado === 'pronto' && !lendo && blocos.total !== undefined && blocos.lidos !== undefined && blocos.lidos < blocos.total;
-  const porque =
-    blocos?.motivo === 'falha' ? 'A leitura de uma das páginas falhou.' : blocos?.motivo === 'limite' ? 'Listas tão longas não são lidas inteiras aqui.' : 'A lista mudou no SEI durante a leitura.';
 
   return (
     <div class="sm-pagina sm-blocos">
@@ -99,30 +97,18 @@ export function Blocos({ tipo }: { tipo: TipoBloco }) {
         Os blocos da unidade, como a tela do SEI os lista (com o filtro de estado que ela guarda). A seta mostra os {nomes.itens} do bloco.{' '}
         {tipo === 'assinatura' ? 'Assinar, disponibilizar e concluir continuam no SEI' : 'As ações do bloco continuam no SEI'}: o número abre o bloco lá.
       </p>
-      {lendo && (
-        <Alerta tom="info">
-          Lendo as demais páginas dos {nomes.menu} no SEI ({numero(blocos.lidos ?? 0)} de {numero(blocos.total ?? 0)}).
-        </Alerta>
-      )}
-      {parcial && (
-        <Alerta
-          tom="aviso"
-          acoes={
-            <>
-              {blocos.motivo !== 'limite' && (
-                <Botao pequeno icone="recarregar" onClick={reler}>
-                  Ler de novo
-                </Botao>
-              )}
-              <Botao pequeno icone="voltar" onClick={abrirNoSei}>
-                Ver todos no SEI
-              </Botao>
-            </>
-          }
-        >
-          O SEI informa {plural(blocos.total!, 'bloco', 'blocos')}; aqui estão {numero(blocos.lidos!)}. {porque}
-        </Alerta>
-      )}
+      <AvisoPaginacao
+        lendo={lendo}
+        parcial={parcial}
+        lidos={blocos?.lidos}
+        total={blocos?.total}
+        motivo={blocos?.motivo}
+        textoLendo={`Lendo as demais páginas dos ${nomes.menu} no SEI`}
+        singular="bloco"
+        pluralRotulo="blocos"
+        aoReler={reler}
+        aoAbrirNoSei={abrirNoSei}
+      />
       {todos.length > 0 && (
         <div class="filtros">
           <label class="sm-so-leitor" for="sm-blocos-busca">

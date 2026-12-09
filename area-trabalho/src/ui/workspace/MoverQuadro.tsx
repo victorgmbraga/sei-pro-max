@@ -9,10 +9,11 @@
  *   o mouse ou arrastar por cima) e o diálogo abre quando as ações chegam.
  */
 import type { ComponentChildren } from 'preact';
-import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useState } from 'preact/hooks';
 import { ROTULO_ACAO } from '../../dominio/acoes';
 import type { Processo } from '../../dominio/processos';
 import { useStore } from '../../estado/store';
+import { useMenuSuspenso } from '../componentes/basicos';
 import { useWorkspace } from '../contexto';
 import { acoesDoProcesso } from '../formularioAcao';
 import { I } from '../icones';
@@ -103,10 +104,13 @@ export function MenuMover({
   aoAbrir: (abrir: boolean) => void;
   aoEscolher: (d: ColunaDestino, botao: HTMLElement | null) => void;
 }) {
-  const ancora = useRef<HTMLDivElement>(null);
-  const botao = useRef<HTMLButtonElement>(null);
-  const lista = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ top?: number; bottom?: number; left: number } | null>(null);
+  const { ancora, botao, lista, teclas } = useMenuSuspenso({
+    aberto,
+    aoFechar: () => aoAbrir(false),
+    pronto: aberto && !!pos,
+    seletorItens: '[role="menuitem"]',
+  });
 
   useLayoutEffect(() => {
     if (!aberto || !botao.current) return;
@@ -115,39 +119,6 @@ export function MenuMover({
     const left = Math.max(8, Math.min(r.right - largura, window.innerWidth - largura - 8));
     setPos(r.bottom + 300 > window.innerHeight ? { bottom: window.innerHeight - r.top + 4, left } : { top: r.bottom + 4, left });
   }, [aberto]);
-
-  useEffect(() => {
-    if (!aberto) return;
-    const fora = (e: Event) => {
-      if (!e.composedPath().includes(ancora.current!)) aoAbrir(false);
-    };
-    const raiz = ancora.current?.getRootNode() as Document | ShadowRoot;
-    raiz.addEventListener('mousedown', fora as EventListener, true);
-    return () => raiz.removeEventListener('mousedown', fora as EventListener, true);
-  }, [aberto]);
-
-  useEffect(() => {
-    if (aberto && pos) lista.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
-  }, [aberto, pos]);
-
-  const fechar = () => {
-    aoAbrir(false);
-    botao.current?.focus();
-  };
-  const teclas = (e: KeyboardEvent) => {
-    const itens = [...(lista.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [])];
-    const i = itens.indexOf(e.target as HTMLElement);
-    if (e.key === 'Escape') fechar();
-    else if (e.key === 'ArrowDown') itens[(i + 1) % itens.length]?.focus();
-    else if (e.key === 'ArrowUp') itens[(i - 1 + itens.length) % itens.length]?.focus();
-    else if (e.key === 'Home') itens[0]?.focus();
-    else if (e.key === 'End') itens[itens.length - 1]?.focus();
-    else if (e.key === 'Tab') return aoAbrir(false);
-    else return;
-    // As teclas do menu não acionam os atalhos do workspace.
-    e.preventDefault();
-    e.stopPropagation();
-  };
 
   let corpo: ComponentChildren;
   if (!destinos.length) corpo = <p class="sm-menu-vazio sm-suave">Nenhuma outra coluna corresponde a uma ação.</p>;

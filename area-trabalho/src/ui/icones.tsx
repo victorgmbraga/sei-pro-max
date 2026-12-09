@@ -25,7 +25,6 @@ const TRACOS = {
   fechar: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
   direita: '<path d="m9 18 6-6-6-6"/>',
   baixo: '<path d="m6 9 6 6 6-6"/>',
-  esquerda: '<path d="m15 18-6-6 6-6"/>',
   cima: '<path d="m18 15-6-6-6 6"/>',
   tabela: '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/><path d="M9 3v18"/>',
   lista: '<line x1="8" x2="21" y1="6" y2="6"/><line x1="8" x2="21" y1="12" y2="12"/><line x1="8" x2="21" y1="18" y2="18"/><line x1="3" x2="3.01" y1="6" y2="6"/><line x1="3" x2="3.01" y1="12" y2="12"/><line x1="3" x2="3.01" y1="18" y2="18"/>',

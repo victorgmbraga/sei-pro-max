@@ -7,14 +7,25 @@
  *    de icones do Lucide, ISC), que as licencas pedem em toda copia.
  * Os bundles saem em ASCII puro (como os demais pacotes do SEI Pro); os avisos ficam no arquivo acima.
  */
-import { build } from 'esbuild';
+import { build, transform } from 'esbuild';
 import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
 const raiz = (p) => fileURLToPath(new URL(p, import.meta.url));
+const minificar = !process.env.SEI_PRO_MAX_DEV;
+const cssMinificado = {
+  name: 'css-minificado',
+  setup(b) {
+    b.onLoad({ filter: /\.css$/ }, async ({ path }) => {
+      const bruto = await readFile(path, 'utf8');
+      const { code } = await transform(bruto, { loader: 'css', minify: minificar, charset: 'ascii' });
+      return { contents: code, loader: 'text' };
+    });
+  },
+};
 const comum = {
   bundle: true,
-  minify: process.env.SEI_PRO_MAX_DEV ? false : true,
+  minify: minificar,
   sourcemap: false,
   format: 'iife',
   target: ['chrome116', 'firefox115'],
@@ -22,7 +33,7 @@ const comum = {
   legalComments: 'none',
   jsx: 'automatic',
   jsxImportSource: 'preact',
-  loader: { '.css': 'text' },
+  plugins: [cssMinificado],
   logLevel: 'warning',
   // Fase 2 · B: o repositório do módulo Favoritos (importado sem cópia) usa `fractional-indexing` via sei-comum; o
   // pacote vem do node_modules daqui (o CI só instala este módulo). O alias `@comum` vem do tsconfig de cada módulo.

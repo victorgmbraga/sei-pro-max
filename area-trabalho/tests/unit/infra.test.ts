@@ -4,7 +4,7 @@ import { areaMemoria } from '../../../sei-comum/src/armazenamento/area';
 import { criarCacheLimitado, criarLimitador } from '../../src/adaptadores/sei/cache';
 import { chavePreferencias, criarArmazemPreferencias, LIMITES, normalizar, preferenciasPadrao } from '../../src/persistencia/preferencias';
 import { codigoDoErro, mensagemParaUsuario, registrarFalha, sessaoExpirada } from '../../src/seguranca/registro';
-import { fetchSoDaOrigem, linkDaExtensao, linkMesmaOrigem } from '../../src/seguranca/urls';
+import { fetchSoDaOrigem, linkMesmaOrigem } from '../../src/seguranca/urls';
 import { colunasQueCabem, FIXAS } from '../../src/ui/colunas';
 import { calcularJanela } from '../../src/ui/virtual';
 
@@ -33,10 +33,6 @@ describe('links (segurança)', () => {
     for (const fora of ['https://outro.exemplo.com/sei/controlador.php?acao=x', '//outro.exemplo.com/x', 'http://sei.exemplo.gov.br/sei/x', 'javascript:alert(1)', 'data:text/html,x'])
       await expect(f(fora)).rejects.toMatchObject({ codigo: 'SEI_RESPOSTA_INESPERADA' });
     expect(saiu).toEqual(['https://sei.exemplo.gov.br/sei/controlador.php?acao=x', 'https://sei.exemplo.gov.br/sei/y']);
-  });
-  it('linkDaExtensao só aceita a própria origem', () => {
-    expect(linkDaExtensao('../html/x.html', 'chrome-extension://abc/js/y.js')).toBe('chrome-extension://abc/html/x.html');
-    expect(linkDaExtensao('https://mal.exemplo/x', 'chrome-extension://abc/js/y.js')).toBeUndefined();
   });
 });
 
@@ -70,8 +66,7 @@ describe('preferências', () => {
     expect(p.larguraPainel).toBe(LIMITES.painel.min);
     expect(p.colunas).toEqual(['tipo']);
     expect(p.visaoInicial).toBe(preferenciasPadrao().visaoInicial);
-    // Visão nativa (leva à interface original) não pode ser a inicial: abriria o SEI sozinha. Acompanhamento e blocos
-    // são listas lidas do SEI.
+    // Acompanhamento e blocos são listas lidas do SEI e podem ser a visão inicial.
     expect(normalizar({ visaoInicial: 'monitorados' }).visaoInicial).toBe('monitorados');
     expect(normalizar({ visaoInicial: 'blocos' }).visaoInicial).toBe('blocos');
   });
@@ -162,5 +157,40 @@ describe('interface pura', () => {
     // Acompanhamento especial: grupo e observação são a última coluna a sair.
     expect(colunasQueCabem(['acompanhamento', ...todas] as const, FIXAS + 180 + 160)).toEqual(['acompanhamento', 'especificacao']);
     expect(colunasQueCabem(['acompanhamento', ...todas] as const, FIXAS + 200)).toEqual(['acompanhamento']);
+  });
+});
+
+describe('empacotar (enxugamento do pacote)', () => {
+  it('mantém .woff2 e descarta fontes legadas, ícones de outros órgãos e arquivos da demonstração', async () => {
+    const caminho = new URL('../../scripts/empacotar.mjs', import.meta.url).href;
+    const { incluirNoPacote, limparRecursosAcessiveis } = (await import(caminho)) as {
+      incluirNoPacote: (rel: string) => boolean;
+      limparRecursosAcessiveis: (r: string[]) => string[];
+    };
+    expect(incluirNoPacote('webfonts/pro/fa-solid-900.woff2')).toBe(true);
+    expect(incluirNoPacote('webfonts/fa-brands-400.woff2')).toBe(true);
+    expect(incluirNoPacote('webfonts/pro')).toBe(true);
+    for (const fora of [
+      'webfonts/pro/fa-solid-900.svg',
+      'webfonts/pro/fa-solid-900.eot',
+      'webfonts/pro/fa-solid-900.ttf',
+      'webfonts/pro/fa-solid-900.woff',
+      'icons/antt',
+      'icons/antt/icon-128.png',
+      'icons/antaq/icon-48.png',
+      'icons/cfq/icon-16.png',
+      'icons/conab/icon-32.png',
+      'js/area-trabalho/demo.js',
+      'html/area-trabalho-demo.html',
+      'manifest_firefox.json',
+    ]) {
+      expect(incluirNoPacote(fora), fora).toBe(false);
+    }
+    for (const dentro of ['manifest.json', 'js/init_area_trabalho.js', 'js/area-trabalho/LICENCAS-TERCEIROS.txt', 'icons/lab/icon-32.png', 'icons/menu/item.png']) {
+      expect(incluirNoPacote(dentro), dentro).toBe(true);
+    }
+    expect(
+      limparRecursosAcessiveis(['webfonts/pro/fa-solid-900.svg', 'webfonts/pro/fa-solid-900.woff2', 'webfonts/fa-brands-400.eot', 'icons/lab/icon-32.png']),
+    ).toEqual(['webfonts/pro/fa-solid-900.woff2', 'icons/lab/icon-32.png']);
   });
 });

@@ -3,8 +3,7 @@ import { areaMemoria } from '../../../sei-comum/src/armazenamento/area';
 import { criarFonteDemo } from '../../src/adaptadores/demo/fonteDemo';
 import { dadosDemo, gerarDemo, htmlDoDocumento, protocoloDemo } from '../../src/adaptadores/demo/gerador';
 import { consultar } from '../../src/dominio/consulta';
-import { criarWorkspace, MAX_ABAS, VISOES_NATIVAS } from '../../src/estado/workspace';
-import { VISOES } from '../../src/dominio/visoes';
+import { criarWorkspace, MAX_ABAS } from '../../src/estado/workspace';
 import { chavePreferencias, criarArmazemPreferencias } from '../../src/persistencia/preferencias';
 import { ErroSei } from '../../../sei-nucleo/src/sessao/erros';
 
@@ -425,8 +424,23 @@ describe('workspace', () => {
     expect(leituras).toBe(2);
   });
 
-  it('toda visão nativa sabe qual link do menu do SEI seguir', () => {
-    expect(VISOES.filter((v) => v.tipo === 'nativo').map((v) => v.id).sort()).toEqual(Object.keys(VISOES_NATIVAS).sort());
+  it('encerrar cancela leituras de listas paginadas em curso (acompanhamento e blocos)', async () => {
+    const { ws, fonte } = montar();
+    const sinais: AbortSignal[] = [];
+    fonte.acompanhamentos = (sinal) =>
+      new Promise(() => {
+        if (sinal) sinais.push(sinal);
+      });
+    fonte.blocos = (_tipo, sinal) =>
+      new Promise(() => {
+        if (sinal) sinais.push(sinal);
+      });
+    ws.carregarExternos('monitorados');
+    ws.carregarBlocos('assinatura');
+    expect(sinais).toHaveLength(2);
+    expect(sinais.every((s) => !s.aborted)).toBe(true);
+    await ws.encerrar();
+    expect(sinais.every((s) => s.aborted)).toBe(true);
   });
 
   it('copiar sem área de transferência (página sem HTTPS) avisa, sem exceção', async () => {

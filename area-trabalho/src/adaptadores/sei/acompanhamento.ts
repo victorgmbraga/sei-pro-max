@@ -12,11 +12,10 @@
  * só `hdnInfraPaginaAtual` trocado (o mesmo do clique em "próxima página"; capturas p1, p2 e p13). No fim, um POST da
  * página em que a pessoa estava devolve o SEI a ela.
  */
-import { normalizarTexto } from '../../../../sei-comum/src/texto';
 import { ErroSei } from '../../../../sei-nucleo/src/sessao/erros';
 import type { ItemExterno, ListaExterna } from '../../dominio/externos';
 import { linkMesmaOrigem } from '../../seguranca/urls';
-import { lerPaginas, MAX_PAGINAS, paginacaoDe, totalDaLegenda, type LeituraDePaginas, type PaginaLida } from './paginas';
+import { colunasPorCabecalho, lerPaginas, MAX_PAGINAS, paginacaoDe, textoDe, totalDaLegenda, type LeituraDePaginas, type PaginaLida } from './paginas';
 
 export interface LinhaAcompanhamento {
   /** Id do acompanhamento (valor da caixa de seleção da linha). */
@@ -38,8 +37,6 @@ export interface LinhaAcompanhamento {
 export type LeituraAcompanhamento = PaginaLida<LinhaAcompanhamento>;
 export { MAX_PAGINAS };
 
-const texto = (el: Element | null | undefined): string => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
-
 /** Colunas que o leitor usa, pelo texto normalizado do cabeçalho. */
 const COLUNAS = { processo: 'processo', usuario: 'usuario', data: 'data', grupo: 'grupo', observacao: 'observacao' } as const;
 
@@ -50,22 +47,16 @@ export function lerAcompanhamentos(doc: Document, urlTela: string): LeituraAcomp
     if (doc.querySelector('#frmAcompanhamentoLista')) return { linhas: [], total: 0, pagina: 0, ultimaPagina: 0 };
     throw new ErroSei('SEI_VERSAO_NAO_SUPORTADA', 'A tela do Acompanhamento Especial não veio no formato esperado.');
   }
-  const linhasTabela = [...tabela.querySelectorAll('tr')];
-  const cabecalho = linhasTabela.find((tr) => tr.querySelector('th'));
-  const indice: Partial<Record<keyof typeof COLUNAS, number>> = {};
-  [...(cabecalho?.children ?? [])].forEach((th, i) => {
-    const nome = normalizarTexto(texto(th));
-    for (const [chave, rotulo] of Object.entries(COLUNAS) as Array<[keyof typeof COLUNAS, string]>) if (nome === rotulo) indice[chave] = i;
-  });
+  const indice = colunasPorCabecalho(tabela, COLUNAS);
   if (indice.processo === undefined) throw new ErroSei('SEI_VERSAO_NAO_SUPORTADA', 'A tela do Acompanhamento Especial não trouxe a coluna Processo.');
 
   const linhas: LinhaAcompanhamento[] = [];
-  for (const tr of linhasTabela) {
+  for (const tr of tabela.querySelectorAll('tr')) {
     const celulas = [...tr.children].filter((c) => c.tagName === 'TD');
     if (!celulas.length) continue;
     const celula = (k: keyof typeof COLUNAS) => (indice[k] === undefined ? undefined : celulas[indice[k]]);
     const cProcesso = celula('processo');
-    const protocolo = texto(cProcesso);
+    const protocolo = textoDe(cProcesso);
     if (!protocolo) continue;
     const ancora = cProcesso?.querySelector('a[href*="acao=procedimento_trabalhar"]');
     const link = linkMesmaOrigem(ancora?.getAttribute('href'), urlTela);
@@ -77,10 +68,10 @@ export function lerAcompanhamentos(doc: Document, urlTela: string): LeituraAcomp
       protocolo,
       ...(link ? { link } : {}),
       tipo: (ancora?.getAttribute('title') ?? '').trim(),
-      usuario: { sigla: texto(celula('usuario')), nome: (sigla?.getAttribute('title') ?? '').trim() },
-      data: texto(celula('data')),
-      grupo: texto(celula('grupo')),
-      observacao: texto(celula('observacao')),
+      usuario: { sigla: textoDe(celula('usuario')), nome: (sigla?.getAttribute('title') ?? '').trim() },
+      data: textoDe(celula('data')),
+      grupo: textoDe(celula('grupo')),
+      observacao: textoDe(celula('observacao')),
     });
   }
   return { linhas, total: totalDaLegenda(tabela, linhas.length), ...paginacaoDe(doc) };

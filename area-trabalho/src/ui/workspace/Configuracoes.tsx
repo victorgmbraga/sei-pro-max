@@ -85,7 +85,7 @@ export function Configuracoes() {
         </div>
         <Campo titulo="Visão inicial" ajuda="O que abre primeiro ao entrar no SEI Pro Max.">
           <select class="sm-entrada" value={p.visaoInicial} onChange={(e) => ws.mudarPrefs({ visaoInicial: (e.currentTarget as HTMLSelectElement).value as typeof p.visaoInicial })} aria-label="Visão inicial">
-            {VISOES.filter((v) => v.tipo !== 'nativo').map((v) => (
+            {VISOES.map((v) => (
               <option key={v.id} value={v.id}>
                 {v.rotulo}
               </option>

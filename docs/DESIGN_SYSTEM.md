@@ -11,7 +11,7 @@ Arquivo: `area-trabalho/src/ui/estilos/tokens.css`. Todos com prefixo `--sm-`, d
 | Grupo | Tokens |
 |---|---|
 | Tipografia | `--sm-fonte` (fontes do sistema), `--sm-fonte-mono`, `--sm-texto-xs`…`--sm-texto-2xl` (11–24 px), `--sm-peso-*` |
-| Espaçamento | `--sm-e-1`…`--sm-e-9` (escala de 2 a 32 px) |
+| Espaçamento | `--sm-e-2`…`--sm-e-9` (escala de 4 a 32 px) |
 | Raios e sombras | `--sm-raio-sm/md/lg/total`, `--sm-sombra-1/2/3` |
 | Superfícies | `--sm-fundo`, `--sm-superficie`, `--sm-superficie-2`, `--sm-elevada`, `--sm-borda`, `--sm-borda-forte` |
 | Texto | `--sm-texto`, `--sm-texto-suave`, `--sm-texto-fraco` |

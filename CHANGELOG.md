@@ -44,6 +44,14 @@ Mudanças deste fork. O histórico do SEI Pro original está nas releases do ups
 - Script de captura: **várias telas de uma vez** (`TELAS`, as ações dos itens do menu). Lê cada tela pelo link do
   próprio menu, só por GET (e as páginas, com `PAGINAS`); nas listas de blocos abre também um bloco com dois itens
   ou mais; um arquivo por tela, todos com os mesmos fictícios; o que faltou sai como aviso no console.
+- **Limpeza e enxugamento do SEI Pro Max (sem alterar o upstream):** removidos os resíduos de visões `nativo`
+  (`VISOES_NATIVAS`), `visaoDoBloco`, `linkDaExtensao`, `.sm-termos`, `.sm-nav-item .externo`, `--sm-e-1` e o ícone
+  `esquerda`; unificados o hook de menu suspenso (`useMenuSuspenso`), os avisos de paginação (`AvisoPaginacao`), a
+  leitura de telas paginadas em `fonteSei.ts`/`paginas.ts` e o carregamento/cancelamento em `workspace.ts` (com
+  `encerrar()` passando a abortar também leituras paginadas em curso). O build (`build.mjs`) passa a minificar o CSS
+  embutido, e o pacote gerado por `empacotar.mjs` deixa de incluir formatos legados de webfonts (`.svg`, `.eot`,
+  `.ttf`, `.woff`, mantendo `.woff2` e limpando `web_accessible_resources`), ícones de outros órgãos (`antt`, `antaq`,
+  `cfq`, `conab`) e os arquivos da página de demonstração (46,7 MB → 29,4 MB descompactado; ~10,4 MB no `.zip`).
 - Cabeçalho da tabela: títulos de coluna estreita cortam em vez de sobrepor o da coluna ao lado.
 - Corrigido (build.15): a marca de seleção da lista compacta usava a mesma classe do logo do cabeçalho, que ficou
   espremido numa caixa de 14 px, sem o nome "SEI Pro Max". O e2e da demonstração passou a conferir o logo.

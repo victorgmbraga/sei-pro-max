@@ -83,7 +83,7 @@ jobs:
       - name: Testes de ponta a ponta (pacote)
         env:
           SEI_PRO_MAX_EXTENSAO: build/sei-pro-max-extensao
-        run: npx playwright test
+        run: npx playwright test tests/e2e/extensao.spec.ts
 
       - name: Rastros dos testes que falharam
         if: failure()

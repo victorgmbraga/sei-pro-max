@@ -14,25 +14,12 @@
  *   reunião, Seq., Processo, Tipo e Anotações (`rel_bloco_reuniao_protocolo_listar.html`, 1 processo; o
  *   `rel_bloco_protocolo_listar.html` do upstream, de um bloco interno, tem as mesmas colunas).
  */
-import { normalizarTexto } from '../../../../sei-comum/src/texto';
 import { ErroSei } from '../../../../sei-nucleo/src/sessao/erros';
 import type { Bloco, ItemDoBloco, ItensDoBloco, ListaBlocos, TipoBloco, UnidadeDoBloco } from '../../dominio/blocos';
 import { linkMesmaOrigem } from '../../seguranca/urls';
-import { lerPaginas, paginacaoDe, totalDaLegenda, type LeituraDePaginas, type PaginaLida } from './paginas';
+import { colunasPorCabecalho, lerPaginas, paginacaoDe, textoDe, totalDaLegenda, type LeituraDePaginas, type PaginaLida } from './paginas';
 
-const texto = (el: Element | null | undefined): string => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
-const unidade = (a: Element): UnidadeDoBloco => ({ sigla: texto(a), nome: (a.getAttribute('title') ?? '').trim() });
-
-/** Índice de cada coluna pelo texto normalizado do cabeçalho. */
-function colunas<K extends string>(tabela: Element, rotulos: Readonly<Record<K, string>>): Partial<Record<K, number>> {
-  const indice: Partial<Record<K, number>> = {};
-  const cabecalho = [...tabela.querySelectorAll('tr')].find((tr) => tr.querySelector('th'));
-  [...(cabecalho?.children ?? [])].forEach((th, i) => {
-    const nome = normalizarTexto(texto(th));
-    for (const [chave, rotulo] of Object.entries(rotulos) as Array<[K, string]>) if (nome === rotulo) indice[chave] = i;
-  });
-  return indice;
-}
+const unidade = (a: Element): UnidadeDoBloco => ({ sigla: textoDe(a), nome: (a.getAttribute('title') ?? '').trim() });
 
 const COLUNAS = {
   numero: 'numero',
@@ -51,7 +38,7 @@ export function lerListaDeBlocos(doc: Document, urlTela: string): PaginaLida<Blo
     if (doc.querySelector('#frmBlocoLista')) return { linhas: [], total: 0, pagina: 0, ultimaPagina: 0 };
     throw new ErroSei('SEI_VERSAO_NAO_SUPORTADA', 'A tela dos blocos não veio no formato esperado.');
   }
-  const indice = colunas(tabela, COLUNAS);
+  const indice = colunasPorCabecalho(tabela, COLUNAS);
   if (indice.numero === undefined || indice.estado === undefined) {
     throw new ErroSei('SEI_VERSAO_NAO_SUPORTADA', 'A tela dos blocos não trouxe as colunas Número e Estado.');
   }
@@ -62,7 +49,7 @@ export function lerListaDeBlocos(doc: Document, urlTela: string): PaginaLida<Blo
     if (!celulas.length) continue;
     const celula = (k: keyof typeof COLUNAS) => (indice[k] === undefined ? undefined : celulas[indice[k]]);
     const cNumero = celula('numero');
-    const numero = texto(cNumero);
+    const numero = textoDe(cNumero);
     if (!numero) continue;
     const ancora = cNumero?.querySelector('a[href*="acao=rel_bloco_protocolo_listar"]');
     const link = linkMesmaOrigem(ancora?.getAttribute('href'), urlTela);
@@ -70,12 +57,12 @@ export function lerListaDeBlocos(doc: Document, urlTela: string): PaginaLida<Blo
     linhas.push({
       id: tr.querySelector('input[type="checkbox"]')?.getAttribute('value') || numero,
       numero,
-      estado: texto(celula('estado')),
-      descricao: texto(celula('descricao')),
-      geradora: geradora ? unidade(geradora) : { sigla: texto(celula('geradora')), nome: '' },
+      estado: textoDe(celula('estado')),
+      descricao: textoDe(celula('descricao')),
+      geradora: geradora ? unidade(geradora) : { sigla: textoDe(celula('geradora')), nome: '' },
       disponibilizado: [...(celula('disponibilizacao')?.querySelectorAll('a.ancoraSigla') ?? [])].map(unidade),
-      grupo: texto(celula('grupo')),
-      atribuido: texto(celula('atribuicao')),
+      grupo: textoDe(celula('grupo')),
+      atribuido: textoDe(celula('atribuicao')),
       ...(link ? { link } : {}),
     });
   }
@@ -114,7 +101,7 @@ export function lerItensDoBloco(doc: Document, urlTela: string, tipo: TipoBloco)
     if (doc.querySelector('#frmRelBlocoProtocoloLista')) return { itens: [], total: 0 };
     throw new ErroSei('SEI_VERSAO_NAO_SUPORTADA', 'A tela do bloco não veio no formato esperado.');
   }
-  const indice = colunas(tabela, COLUNAS_ITENS);
+  const indice = colunasPorCabecalho(tabela, COLUNAS_ITENS);
   if (indice.processo === undefined || (tipo === 'assinatura' && indice.documento === undefined)) {
     throw new ErroSei('SEI_VERSAO_NAO_SUPORTADA', tipo === 'assinatura' ? 'A tela do bloco não trouxe as colunas Processo e Documento.' : 'A tela do bloco não trouxe a coluna Processo.');
   }
@@ -130,18 +117,18 @@ export function lerItensDoBloco(doc: Document, urlTela: string, tipo: TipoBloco)
     const idProcesso = params?.get('id_procedimento') ?? '';
     if (!idProcesso) continue;
     const item: ItemDoBloco = {
-      seq: texto(celula('seq')),
-      processo: { id: idProcesso, protocolo: texto(cProcesso), ...(link ? { link } : {}) },
-      tipo: texto(celula('tipo')),
+      seq: textoDe(celula('seq')),
+      processo: { id: idProcesso, protocolo: textoDe(cProcesso), ...(link ? { link } : {}) },
+      tipo: textoDe(celula('tipo')),
       anotacoes: linhasDe(celula('anotacoes')),
     };
     if (tipo === 'assinatura') {
-      const numero = texto(celula('documento'));
+      const numero = textoDe(celula('documento'));
       const id = params?.get('id_documento') || (tr.querySelector('input[type="checkbox"]')?.getAttribute('value') ?? '').split('-')[0] || '';
       if (!numero || !id) continue;
       const cAssinaturas = celula('assinaturas');
-      const nomes = [...(cAssinaturas?.querySelectorAll('.divRotuloItemCelula') ?? [])].map(texto).filter(Boolean);
-      item.documento = { id, numero, assinaturas: nomes.length || !cAssinaturas ? nomes : texto(cAssinaturas) ? [texto(cAssinaturas)] : [] };
+      const nomes = [...(cAssinaturas?.querySelectorAll('.divRotuloItemCelula') ?? [])].map(textoDe).filter(Boolean);
+      item.documento = { id, numero, assinaturas: nomes.length || !cAssinaturas ? nomes : textoDe(cAssinaturas) ? [textoDe(cAssinaturas)] : [] };
     }
     itens.push(item);
   }

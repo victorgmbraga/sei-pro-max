@@ -39,6 +39,7 @@ import { DESTINO_DO_BLOCO, type ContextoSessao, type DestinoNativo, type FonteDa
 import { lerFavoritos, lerHistorico } from './externos';
 import { lerAcompanhamentos, lerTodasAsPaginas } from './acompanhamento';
 import { lerItensDoBloco, lerListaDeBlocos, lerTodosOsBlocos } from './blocos';
+import type { PaginaLida } from './paginas';
 import { TIPOS_BLOCO } from '../../dominio/blocos';
 import { criarFavoritador } from './favoritar'; // Fase 2 · B
 import { andamentoDe, conteudoDe, dadosDe, detalheDe } from './mapear';
@@ -262,6 +263,44 @@ export function criarFonteSei(dep: DependenciasFonteSei): FonteDados {
     }
   }
 
+  /** Lê uma tela de lista paginada do SEI (GET do link do menu + POSTs de paginação do formulário). */
+  async function lerTelaPaginada<L, R>(o: {
+    destino: Exclude<DestinoNativo, 'trocarUnidade'>;
+    semLink: string;
+    formulario: string;
+    operacao: string;
+    ler: (doc: Document, url: string) => PaginaLida<L>;
+    juntar: (args: {
+      primeira: PaginaLida<L>;
+      pedir: (n: number) => Promise<PaginaLida<L>>;
+      restaurar: (n: number) => Promise<unknown>;
+      aoParcial?: (r: R) => void;
+      sinal?: AbortSignal;
+    }) => Promise<R>;
+    sinal?: AbortSignal;
+    aoParcial?: (r: R) => void;
+  }): Promise<R> {
+    const link = linkNativo(o.destino);
+    if (!link) throw new ErroSei('SEI_ACAO_INDISPONIVEL', o.semLink);
+    const tela = await limitar(() => sei.http.obter(link, { sinal: o.sinal }));
+    const postar = (n: number, s?: AbortSignal) =>
+      limitar(() =>
+        Formulario.de(tela, o.formulario, sei.http)
+          .definir({ hdnInfraPaginaAtual: String(n), hdnInfraItemId: '', hdnInfraItensSelecionados: '' })
+          .enviar({ sinal: s, operacao: o.operacao }),
+      );
+    return o.juntar({
+      primeira: o.ler(tela.doc, tela.url),
+      pedir: async (n) => {
+        const p = await postar(n, o.sinal);
+        return o.ler(p.doc, p.url);
+      },
+      restaurar: (n) => postar(n),
+      ...(o.aoParcial ? { aoParcial: o.aoParcial } : {}),
+      ...(o.sinal ? { sinal: o.sinal } : {}),
+    });
+  }
+
   return {
     contexto: () => contexto,
 
@@ -362,52 +401,30 @@ export function criarFonteSei(dep: DependenciasFonteSei): FonteDados {
 
     sondas: () => sondarPagina(dep.doc, linkNativo),
 
-    // Acompanhamento Especial: o link do menu do SEI (o mesmo do clique do usuário), um GET; as demais páginas pelo
-    // formulário que essa tela entregou, só com a página trocada.
-    async acompanhamentos(sinal, aoParcial) {
-      const link = linkNativo('acompanhamento');
-      if (!link) throw new ErroSei('SEI_ACAO_INDISPONIVEL', 'Esta tela do SEI não oferece o link do Acompanhamento Especial no menu.');
-      const tela = await limitar(() => sei.http.obter(link, { sinal }));
-      const postar = (n: number, s?: AbortSignal) =>
-        limitar(() =>
-          Formulario.de(tela, '#frmAcompanhamentoLista', sei.http)
-            .definir({ hdnInfraPaginaAtual: String(n), hdnInfraItemId: '', hdnInfraItensSelecionados: '' })
-            .enviar({ sinal: s, operacao: 'ler o Acompanhamento Especial' }),
-        );
-      return lerTodasAsPaginas({
-        primeira: lerAcompanhamentos(tela.doc, tela.url),
-        pedir: async (n) => {
-          const p = await postar(n, sinal);
-          return lerAcompanhamentos(p.doc, p.url);
-        },
-        restaurar: (n) => postar(n),
-        ...(aoParcial ? { aoParcial } : {}),
+    // Acompanhamento Especial e Blocos: GET do link do menu + POSTs de paginação pelo formulário da tela.
+    acompanhamentos: (sinal, aoParcial) =>
+      lerTelaPaginada({
+        destino: 'acompanhamento',
+        semLink: 'Esta tela do SEI não oferece o link do Acompanhamento Especial no menu.',
+        formulario: '#frmAcompanhamentoLista',
+        operacao: 'ler o Acompanhamento Especial',
+        ler: lerAcompanhamentos,
+        juntar: lerTodasAsPaginas,
         ...(sinal ? { sinal } : {}),
-      });
-    },
+        ...(aoParcial ? { aoParcial } : {}),
+      }),
 
-    // Blocos de Assinatura: o mesmo caminho do acompanhamento (link do menu, GET; páginas pelo formulário da tela).
-    async blocos(tipo, sinal, aoParcial) {
-      const link = linkNativo(DESTINO_DO_BLOCO[tipo]);
-      if (!link) throw new ErroSei('SEI_ACAO_INDISPONIVEL', `Esta tela do SEI não oferece o link dos ${TIPOS_BLOCO[tipo].menu} no menu.`);
-      const tela = await limitar(() => sei.http.obter(link, { sinal }));
-      const postar = (n: number, s?: AbortSignal) =>
-        limitar(() =>
-          Formulario.de(tela, '#frmBlocoLista', sei.http)
-            .definir({ hdnInfraPaginaAtual: String(n), hdnInfraItemId: '', hdnInfraItensSelecionados: '' })
-            .enviar({ sinal: s, operacao: `ler os ${TIPOS_BLOCO[tipo].menu}` }),
-        );
-      return lerTodosOsBlocos({
-        primeira: lerListaDeBlocos(tela.doc, tela.url),
-        pedir: async (n) => {
-          const p = await postar(n, sinal);
-          return lerListaDeBlocos(p.doc, p.url);
-        },
-        restaurar: (n) => postar(n),
-        ...(aoParcial ? { aoParcial } : {}),
+    blocos: (tipo, sinal, aoParcial) =>
+      lerTelaPaginada({
+        destino: DESTINO_DO_BLOCO[tipo] as Exclude<DestinoNativo, 'trocarUnidade'>,
+        semLink: `Esta tela do SEI não oferece o link dos ${TIPOS_BLOCO[tipo].menu} no menu.`,
+        formulario: '#frmBlocoLista',
+        operacao: `ler os ${TIPOS_BLOCO[tipo].menu}`,
+        ler: lerListaDeBlocos,
+        juntar: lerTodosOsBlocos,
         ...(sinal ? { sinal } : {}),
-      });
-    },
+        ...(aoParcial ? { aoParcial } : {}),
+      }),
 
     // Itens do bloco: o link do número que a lista do SEI entregou (validado de novo aqui), um GET.
     async itensDoBloco(tipo, bloco, sinal) {

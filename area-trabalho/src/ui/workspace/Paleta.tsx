@@ -104,7 +104,7 @@ export function Paleta() {
     // Fase 2 · B, com as teclas configuradas (integração).
     base.push(...comandosB.processo.map((c) => ({ ...c, tecla: teclasConfig[c.id === 'b:nota' ? 'nota' : 'favoritar'] })));
     for (const v of [...VISOES, VISAO_CONFIGURACOES]) {
-      base.push({ id: `v:${v.id}`, grupo: 'Ir para', rotulo: v.rotulo, sub: v.tipo === 'nativo' ? 'interface original' : undefined, icone: v.icone, chaves: `${v.rotulo} ${v.dica}`, executar: () => { ws.definirVisao(v.id); fechar(); } });
+      base.push({ id: `v:${v.id}`, grupo: 'Ir para', rotulo: v.rotulo, icone: v.icone, chaves: `${v.rotulo} ${v.dica}`, executar: () => { ws.definirVisao(v.id); fechar(); } });
     }
     for (const f of s.filtros) {
       base.push({ id: `f:${f.id}`, grupo: 'Filtros salvos', rotulo: f.nome, sub: f.busca, icone: 'filtro', chaves: `${f.nome} ${f.busca}`, executar: () => ws.aplicarFiltro(f.id) });

@@ -14,9 +14,35 @@
  */
 import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { dirname, join, relative, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
+/**
+ * O que fica fora do pacote instalável (sem mexer no `dist/` do upstream):
+ * - manifestos de outras marcas (`manifest_*.json`);
+ * - formatos legados de webfonts (`.svg`, `.eot`, `.ttf`, `.woff`): Chromium moderno só usa `.woff2`;
+ * - ícones de outros órgãos (`antt`, `antaq`, `cfq`, `conab`), não referenciados pelo SEI Pro Lab/Max;
+ * - página de demonstração (`demo.js` e `area-trabalho-demo.html`), usada só nos testes e no dev local.
+ */
+const FONTE_LEGADA = /^webfonts\/.*\.(svg|eot|ttf|woff)$/i;
+const ICONE_ORGAO = /^icons\/(antt|antaq|cfq|conab)(?:\/|$)/;
+const SOMENTE_DEV = new Set(['js/area-trabalho/demo.js', 'html/area-trabalho-demo.html']);
+
+export function incluirNoPacote(caminhoRelativo) {
+  const rel = caminhoRelativo.replaceAll('\\', '/');
+  if (!rel) return true;
+  if (/^manifest_[^/]*\.json$/.test(rel)) return false;
+  if (FONTE_LEGADA.test(rel)) return false;
+  if (ICONE_ORGAO.test(rel)) return false;
+  if (SOMENTE_DEV.has(rel)) return false;
+  return true;
+}
+
+export function limparRecursosAcessiveis(recursos) {
+  return recursos.filter((r) => !FONTE_LEGADA.test(r));
+}
+
+function empacotar() {
 const AQUI = dirname(fileURLToPath(import.meta.url));
 const RAIZ = resolve(AQUI, '../..');
 const DIST = join(RAIZ, 'dist');
@@ -30,7 +56,7 @@ if (build && !/^[0-9A-Za-z.+-]{1,40}$/.test(build)) {
 }
 const rotulo = build ? `${versaoProMax}-${build}` : versaoProMax;
 
-for (const f of ['manifest.json', 'js/init_area_trabalho.js', 'js/area-trabalho/demo.js', 'html/area-trabalho-demo.html']) {
+for (const f of ['manifest.json', 'js/init_area_trabalho.js', 'js/area-trabalho/LICENCAS-TERCEIROS.txt']) {
   if (!existsSync(join(DIST, f))) {
     console.error(`Falta dist/${f}: rode "npm run build" em area-trabalho/ antes.`);
     process.exit(1);
@@ -46,7 +72,7 @@ for (const t of TAMANHOS) {
 }
 
 rmSync(PASTA, { recursive: true, force: true });
-cpSync(DIST, PASTA, { recursive: true, filter: (origem) => !/[\\/]manifest_[^\\/]*\.json$/.test(origem) });
+cpSync(DIST, PASTA, { recursive: true, filter: (origem) => incluirNoPacote(relative(DIST, origem)) });
 for (const f of ['LICENSE.txt', 'CREDITOS.md']) cpSync(join(RAIZ, f), join(PASTA, f));
 
 const caminhoManifesto = join(PASTA, 'manifest.json');
@@ -68,8 +94,12 @@ if (m.action) m.action.default_title = 'SEI Pro Max';
 // páginas do SEI; o novo de 32 px entra ao lado do antigo nos recursos acessíveis.
 cpSync(ICONES, join(PASTA, 'icons/max'), { recursive: true });
 m.icons = Object.fromEntries(TAMANHOS.map((t) => [t, `icons/max/icon-${t}.png`]));
-for (const w of m.web_accessible_resources ?? [])
-  if (w.resources?.includes('icons/lab/icon-32.png')) w.resources.push('icons/max/icon-32.png');
+for (const w of m.web_accessible_resources ?? []) {
+  if (Array.isArray(w.resources)) {
+    w.resources = limparRecursosAcessiveis(w.resources);
+    if (w.resources.includes('icons/lab/icon-32.png')) w.resources.push('icons/max/icon-32.png');
+  }
+}
 writeFileSync(caminhoManifesto, `${JSON.stringify(m, null, 2)}\n`);
 
 const zip = join(SAIDA, `sei-pro-max-${rotulo}.zip`);
@@ -90,3 +120,8 @@ console.log(`SEI Pro Max: ${PASTA}`);
 console.log(zipado ? `SEI Pro Max: ${zip}` : 'SEI Pro Max: sem "zip" nem "7z" no sistema; o .zip não foi gerado (a pasta basta).');
 console.log('Instale pelo modo desenvolvedor (brave://extensions ou chrome://extensions > "Carregar sem compactação").');
 console.log('Não instale junto com o SEI Pro da loja: as duas extensões agiriam na mesma tela.');
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+  empacotar();
+}

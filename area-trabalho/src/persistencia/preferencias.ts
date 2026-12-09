@@ -104,8 +104,7 @@ export function preferenciasPadrao(): Preferencias {
 
 const AGRUPAMENTOS: readonly AgruparPor[] = ['nenhum', 'responsavel', 'tipo', 'marcador', 'prazo', 'grupo', 'anotacao', 'acompanhamento', 'retorno'];
 const CAMPOS_ORDEM: readonly CampoOrdem[] = ['protocolo', 'tipo', 'responsavel', 'marcador', 'prazo', 'caixa', 'parado', 'novo'];
-// Visão nativa leva ao SEI: não pode ser a inicial nem a de um filtro salvo (abriria a interface original sozinha).
-const IDS_VISAO = new Set<string>(VISOES.filter((v) => v.tipo !== 'nativo').map((v) => v.id));
+const IDS_VISAO = new Set<string>(VISOES.map((v) => v.id));
 
 const umDe = <T extends string>(v: unknown, opcoes: readonly T[], padrao: T): T => (opcoes.includes(v as T) ? (v as T) : padrao);
 const limitar = (v: unknown, min: number, max: number, padrao: number): number =>

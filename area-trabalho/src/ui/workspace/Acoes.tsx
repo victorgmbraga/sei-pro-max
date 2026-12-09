@@ -16,7 +16,7 @@ import type { DetalheProcesso } from '../../dominio/detalhe';
 import type { Processo } from '../../dominio/processos';
 import { useStore } from '../../estado/store';
 import type { EstadoAcao, Remoto } from '../../estado/workspace';
-import { Alerta, Botao, BotaoIcone, Carregando, Marcador } from '../componentes/basicos';
+import { Alerta, Botao, BotaoIcone, Carregando, Marcador, useMenuSuspenso } from '../componentes/basicos';
 import { useWorkspace } from '../contexto';
 import {
   ACOES_DE_REGISTRO,
@@ -88,37 +88,12 @@ export function MenuAcoes({ p, detalhe }: { p: Processo; detalhe?: DetalheProces
   const acoes = useAcoes();
   const tipos = acoesDoProcesso(p, detalhe);
   const [aberto, setAberto] = useState(false);
-  const ancora = useRef<HTMLDivElement>(null);
-  const botao = useRef<HTMLButtonElement>(null);
-  const lista = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!aberto) return;
-    const fora = (e: Event) => {
-      if (!e.composedPath().includes(ancora.current!)) setAberto(false);
-    };
-    const raiz = ancora.current?.getRootNode() as Document | ShadowRoot;
-    raiz.addEventListener('mousedown', fora as EventListener, true);
-    lista.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
-    return () => raiz.removeEventListener('mousedown', fora as EventListener, true);
-  }, [aberto]);
+  const { ancora, botao, lista, teclas } = useMenuSuspenso({
+    aberto,
+    aoFechar: () => setAberto(false),
+    seletorItens: '[role="menuitem"]',
+  });
   if (!tipos.length) return null;
-  const fechar = () => {
-    setAberto(false);
-    botao.current?.focus();
-  };
-  const teclas = (e: KeyboardEvent) => {
-    const itens = [...(lista.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [])];
-    const i = itens.indexOf(e.target as HTMLElement);
-    if (e.key === 'Escape') fechar();
-    else if (e.key === 'ArrowDown') itens[(i + 1) % itens.length]?.focus();
-    else if (e.key === 'ArrowUp') itens[(i - 1 + itens.length) % itens.length]?.focus();
-    else if (e.key === 'Home') itens[0]?.focus();
-    else if (e.key === 'End') itens[itens.length - 1]?.focus();
-    else if (e.key === 'Tab') return setAberto(false);
-    else return;
-    e.preventDefault();
-    e.stopPropagation();
-  };
   let registro = false;
   return (
     <div class="sm-menu-ancora" ref={ancora}>

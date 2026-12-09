@@ -16,7 +16,6 @@ function Item({ v, atual, n, aoEscolher, novos = 0 }: { v: DefinicaoVisao; atual
         <I n={v.icone} t={16} />
         <span class="rotulo">{v.rotulo}</span>
         {n !== undefined && n > 0 && <span class="n">{numero(n)}</span>}
-        {v.tipo === 'nativo' && <I n="externo" t={12} classe="externo" />}
       </button>
       <SeloNovosNav visao={v.id} n={novos} /> {/* Fase 2 · C */}
     </li>

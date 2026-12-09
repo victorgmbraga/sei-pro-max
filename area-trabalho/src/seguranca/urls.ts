@@ -28,17 +28,6 @@ export function linkMesmaOrigem(link: string | undefined | null, base: string): 
   return u.href;
 }
 
-/** Link de página da própria extensão (demonstração): só `chrome-extension://` / `moz-extension://` do mesmo id. */
-export function linkDaExtensao(link: string, base: string): string | undefined {
-  try {
-    const u = new URL(link, base);
-    const b = new URL(base);
-    return /^(chrome|moz)-extension:$/.test(u.protocol) && u.origin === b.origin ? u.href : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
 /**
  * `fetch` que só fala com a origem do SEI. O núcleo segue links e formulários das telas do SEI; se uma tela trouxesse
  * endereço de outro servidor, a requisição sairia do navegador (sem cookies, mas com o que estiver no endereço ou no

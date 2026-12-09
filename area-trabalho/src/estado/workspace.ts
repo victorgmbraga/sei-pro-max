@@ -48,13 +48,10 @@ export interface Remoto<T> {
 }
 
 /**
- * Lista externa carregada e quanto a origem diz ter. No acompanhamento: `lendo` enquanto chegam as demais páginas do
- * SEI (os `dados` já valem); no fim, `lidos` < `total` diz que ficou incompleta e `motivo`, por quê.
+ * Lista paginada lida do SEI (acompanhamento especial ou blocos): `lendo` enquanto chegam as demais páginas
+ * (os `dados` já valem); no fim, `lidos` < `total` diz que ficou incompleta e `motivo`, por quê.
  */
-export type RemotoExterno = Remoto<ItemExterno[]> & { total?: number; lidos?: number; lendo?: boolean; motivo?: 'falha' | 'limite' };
-
-/** Blocos de assinatura lidos do SEI, como o acompanhamento: `lendo` enquanto chegam as demais páginas. */
-export type RemotoBlocos = Remoto<Bloco[]> & { total?: number; lidos?: number; lendo?: boolean; motivo?: 'falha' | 'limite' };
+export type RemotoPaginado<T> = Remoto<T> & { total?: number; lidos?: number; lendo?: boolean; motivo?: 'falha' | 'limite' };
 
 export interface EstadoCarga {
   estado: 'ocioso' | 'carregando' | 'pronto' | 'erro';
@@ -130,9 +127,9 @@ export interface EstadoWorkspace {
   documento: Readonly<Record<string, string | null>>;
   /** Tela cheia do processo: o painel ocupa a área da lista e da navegação. */
   leitorMaximizado: boolean;
-  externos: Readonly<Partial<Record<OrigemExterna, RemotoExterno>>>;
+  externos: Readonly<Partial<Record<OrigemExterna, RemotoPaginado<ItemExterno[]>>>>;
   /** Blocos da unidade (só leitura), por tipo, lidos ao abrir a visão; só em memória nesta aba. */
-  blocos: Readonly<Partial<Record<TipoBloco, RemotoBlocos>>>;
+  blocos: Readonly<Partial<Record<TipoBloco, RemotoPaginado<Bloco[]>>>>;
   /** Itens de cada bloco aberto na lista (chave `tipo:id`), lidos só quando a pessoa abre o bloco. */
   itensBloco: Readonly<Record<string, Remoto<ItensDoBloco>>>;
   localizando: Remoto<null> | null;
@@ -261,9 +258,6 @@ export interface Workspace {
 const processosDasLinhas = (linhas: readonly LinhaLista[]): string[] =>
   linhas.flatMap((l) => (l.tipo === 'processo' ? [l.processo.id] : []));
 
-/** Visões que levam a uma tela do SEI: o link sai do menu do próprio SEI; `nome` é o do menu, para o aviso. */
-export const VISOES_NATIVAS: Partial<Record<IdVisao, { destino: DestinoNativo; nome: string }>> = {};
-
 export function criarWorkspace(fonte: FonteDados, armazem: ArmazemPreferencias, o: OpcoesWorkspace): Workspace {
   const agora = o.agora ?? (() => Date.now());
   const hoje = o.hoje ?? (() => hojeISO());
@@ -314,10 +308,8 @@ export function criarWorkspace(fonte: FonteDados, armazem: ArmazemPreferencias, 
   });
 
   let cargaAtual: AbortController | null = null;
-  /** Leitura em curso das páginas do acompanhamento especial (uma por vez). */
-  let leituraAcompanhamento: AbortController | null = null;
-  /** Leitura em curso das páginas de cada lista de blocos (uma por tipo). */
-  const leiturasBlocos = new Map<TipoBloco, AbortController>();
+  /** Leituras em curso das listas paginadas do SEI (`monitorados`, `bloco:<tipo>`), fora das leituras do painel. */
+  const leiturasLista = new Map<string, AbortController>();
   const leituras = new Map<string, AbortController>();
   let avisoSeq = 0;
   let relogioAviso: ReturnType<typeof setTimeout> | null = null;
@@ -405,80 +397,80 @@ export function criarWorkspace(fonte: FonteDados, armazem: ArmazemPreferencias, 
     store.set({ porId, foraDaCaixa });
   }
 
-  function carregarDetalhe(id: string, forcar = false) {
+  type CampoProcesso = 'detalhes' | 'andamentos' | 'dados';
+  type ValorProcesso<K extends CampoProcesso> = EstadoWorkspace[K][string] extends Remoto<infer T> ? T : never;
+
+  function carregarDoProcesso<K extends CampoProcesso>(
+    campo: K,
+    id: string,
+    op: {
+      forcar: boolean;
+      chave: string;
+      onde: string;
+      metrica: 'detalhe' | 'tramitacoes' | 'dados';
+      manterDados?: boolean;
+      ler: (p: Processo, sinal: AbortSignal) => Promise<ValorProcesso<K>>;
+      aoLer?: (dados: ValorProcesso<K>) => void;
+    },
+  ) {
     const s = store.get();
     const p = s.porId.get(id);
     if (!p) return;
-    const atual = s.detalhes[id];
-    if (!forcar && atual && (atual.estado === 'carregando' || (atual.estado === 'pronto' && agora() - (atual.quando ?? 0) < VALIDADE_MS))) return;
-    const sinal = novaLeitura(`detalhe:${id}`);
-    store.set({ detalhes: { ...store.get().detalhes, [id]: { estado: 'carregando', ...(atual?.dados ? { dados: atual.dados } : {}) } } });
-    fonte
-      .detalhe(p, sinal)
+    const atual = s[campo][id] as Remoto<ValorProcesso<K>> | undefined;
+    if (!op.forcar && atual && (atual.estado === 'carregando' || (atual.estado === 'pronto' && agora() - (atual.quando ?? 0) < VALIDADE_MS))) return;
+    const chave = `${op.chave}:${id}`;
+    const sinal = novaLeitura(chave);
+    const gravar = (r: Remoto<ValorProcesso<K>>) => store.set({ [campo]: { ...store.get()[campo], [id]: r } } as Partial<EstadoWorkspace>);
+    gravar({ estado: 'carregando', ...(op.manterDados && atual?.dados ? { dados: atual.dados } : {}) });
+    op.ler(p, sinal)
       .then((dados) => {
         if (sinal.aborted) return;
-        contarLeitura('detalhe', 'pronto');
-        store.set({ detalhes: { ...store.get().detalhes, [id]: { estado: 'pronto', dados, quando: agora() } } });
-        // Primeiro documento assinado/mais recente? O SEI abre o processo sem documento: aqui também.
+        contarLeitura(op.metrica, 'pronto');
+        op.aoLer?.(dados);
+        gravar({ estado: 'pronto', dados, quando: agora() });
       })
       .catch((e) => {
         if (sinal.aborted) return;
-        const f = falhou('detalhe', e);
-        contarLeitura('detalhe', f.codigo);
-        store.set({ detalhes: { ...store.get().detalhes, [id]: { estado: 'erro', ...f } } });
+        const f = falhou(op.onde, e);
+        contarLeitura(op.metrica, f.codigo);
+        gravar({ estado: 'erro', ...f });
       })
       .finally(() => {
-        if (leituras.get(`detalhe:${id}`)?.signal === sinal) leituras.delete(`detalhe:${id}`);
+        if (leituras.get(chave)?.signal === sinal) leituras.delete(chave);
       });
   }
 
-  function carregarAndamentos(id: string, forcar = false) {
-    const s = store.get();
-    const p = s.porId.get(id);
-    if (!p) return;
-    const atual = s.andamentos[id];
-    if (!forcar && atual && (atual.estado === 'carregando' || (atual.estado === 'pronto' && agora() - (atual.quando ?? 0) < VALIDADE_MS))) return;
-    const sinal = novaLeitura(`andamentos:${id}`);
-    store.set({ andamentos: { ...store.get().andamentos, [id]: { estado: 'carregando' } } });
-    fonte
-      .andamentos(p, sinal)
-      .then((dados) => {
-        if (sinal.aborted) return;
-        contarLeitura('tramitacoes', 'pronto');
-        store.set({ andamentos: { ...store.get().andamentos, [id]: { estado: 'pronto', dados, quando: agora() } } });
-      })
-      .catch((e) => {
-        if (sinal.aborted) return;
-        const f = falhou('andamentos', e);
-        contarLeitura('tramitacoes', f.codigo);
-        store.set({ andamentos: { ...store.get().andamentos, [id]: { estado: 'erro', ...f } } });
-      });
-  }
+  const carregarDetalhe = (id: string, forcar = false) =>
+    carregarDoProcesso('detalhes', id, { forcar, chave: 'detalhe', onde: 'detalhe', metrica: 'detalhe', manterDados: true, ler: (p, sinal) => fonte.detalhe(p, sinal) });
 
-  function carregarDados(id: string, forcar = false) {
-    const s = store.get();
-    const p = s.porId.get(id);
-    if (!p) return;
-    const atual = s.dados[id];
-    if (!forcar && atual && (atual.estado === 'carregando' || (atual.estado === 'pronto' && agora() - (atual.quando ?? 0) < VALIDADE_MS))) return;
-    const sinal = novaLeitura(`dados:${id}`);
-    store.set({ dados: { ...store.get().dados, [id]: { estado: 'carregando', ...(atual?.dados ? { dados: atual.dados } : {}) } } });
-    fonte
-      .dados(p, sinal)
-      .then((dados) => {
-        if (sinal.aborted) return;
-        contarLeitura('dados', 'pronto');
-        contarCamposDados(dados);
-        store.set({ dados: { ...store.get().dados, [id]: { estado: 'pronto', dados, quando: agora() } } });
+  const carregarAndamentos = (id: string, forcar = false) =>
+    carregarDoProcesso('andamentos', id, { forcar, chave: 'andamentos', onde: 'andamentos', metrica: 'tramitacoes', ler: (p, sinal) => fonte.andamentos(p, sinal) });
+
+  const carregarDados = (id: string, forcar = false) =>
+    carregarDoProcesso('dados', id, { forcar, chave: 'dados', onde: 'dados', metrica: 'dados', manterDados: true, ler: (p, sinal) => fonte.dados(p, sinal), aoLer: contarCamposDados });
+
+  /** Dispara a leitura de uma lista paginada do SEI (`monitorados`, `bloco:<tipo>`), cancelando leitura anterior da mesma chave. */
+  function lerListaPaginada<T>(
+    chave: string,
+    pedir: (sinal: AbortSignal, aoParcial: (p: T) => void) => Promise<T>,
+    aoResultado: (valor: T, lendo: boolean) => void,
+    aoErro: (e: unknown) => void,
+  ) {
+    leiturasLista.get(chave)?.abort();
+    const controle = new AbortController();
+    leiturasLista.set(chave, controle);
+    const daVez = () => leiturasLista.get(chave) === controle && !controle.signal.aborted;
+    pedir(controle.signal, (parcial) => {
+      if (daVez()) aoResultado(parcial, true);
+    })
+      .then((lista) => {
+        if (daVez()) aoResultado(lista, false);
       })
       .catch((e) => {
-        if (sinal.aborted) return;
-        const f = falhou('dados', e);
-        contarLeitura('dados', f.codigo);
-        store.set({ dados: { ...store.get().dados, [id]: { estado: 'erro', ...f } } });
+        if (daVez()) aoErro(e);
       })
       .finally(() => {
-        if (leituras.get(`dados:${id}`)?.signal === sinal) leituras.delete(`dados:${id}`);
+        if (leiturasLista.get(chave) === controle) leiturasLista.delete(chave);
       });
   }
 
@@ -629,26 +621,20 @@ export function criarWorkspace(fonte: FonteDados, armazem: ArmazemPreferencias, 
 
     definirVisao(id) {
       const def = definicaoDe(id);
-      if (def.tipo === 'nativo') {
-        const nativa = VISOES_NATIVAS[id];
-        if (nativa) ws.abrirTelaDoSei(nativa.destino, nativa.nome);
-        else avisar(`Esta tela do SEI não oferece o link de ${def.rotulo} no menu.`, 'erro');
-        return;
-      }
-      // Saindo do acompanhamento no meio da leitura: para (o SEI volta à página em que estava) e relê na próxima vez.
-      if (id !== 'monitorados' && leituraAcompanhamento) {
-        leituraAcompanhamento.abort();
-        leituraAcompanhamento = null;
-        const { monitorados: _, ...outros } = store.get().externos;
-        store.set({ externos: outros });
-      }
-      // O mesmo para as listas de blocos.
-      for (const [tipo, controle] of leiturasBlocos) {
-        if (def.bloco === tipo) continue;
+      // Saindo de uma lista paginada do SEI no meio da leitura: para (o SEI volta à página em que estava) e relê na próxima vez.
+      const chaveAtiva = id === 'monitorados' ? 'monitorados' : def.bloco ? `bloco:${def.bloco}` : null;
+      for (const [chave, controle] of [...leiturasLista]) {
+        if (chave === chaveAtiva) continue;
         controle.abort();
-        leiturasBlocos.delete(tipo);
-        const { [tipo]: _, ...outros } = store.get().blocos;
-        store.set({ blocos: outros });
+        leiturasLista.delete(chave);
+        if (chave === 'monitorados') {
+          const { monitorados: _, ...outros } = store.get().externos;
+          store.set({ externos: outros });
+        } else if (chave.startsWith('bloco:')) {
+          const tipo = chave.slice(6) as TipoBloco;
+          const { [tipo]: _, ...outros } = store.get().blocos;
+          store.set({ blocos: outros });
+        }
       }
       if (def.tipo === 'externa') ws.carregarExternos(id as OrigemExterna);
       if (def.bloco) ws.carregarBlocos(def.bloco);
@@ -941,23 +927,12 @@ export function criarWorkspace(fonte: FonteDados, armazem: ArmazemPreferencias, 
       // Acompanhamento especial: as páginas da tela do SEI, mostradas à medida que chegam; uma leitura por vez, que
       // para ao sair da visão. Favoritos e Histórico: os módulos do SEI Pro.
       if (qual === 'monitorados') {
-        leituraAcompanhamento?.abort();
-        const controle = new AbortController();
-        leituraAcompanhamento = controle;
-        const daVez = () => leituraAcompanhamento === controle && !controle.signal.aborted;
-        fonte
-          .acompanhamentos(controle.signal, (parcial) => {
-            if (daVez()) mostrar(parcial, true);
-          })
-          .then((lista) => {
-            if (daVez()) mostrar(lista, false);
-          })
-          .catch((e) => {
-            if (daVez()) store.set({ externos: { ...store.get().externos, [qual]: { estado: 'erro', ...falhou('externos', e) } } });
-          })
-          .finally(() => {
-            if (leituraAcompanhamento === controle) leituraAcompanhamento = null;
-          });
+        lerListaPaginada(
+          'monitorados',
+          (sinal, aoParcial) => fonte.acompanhamentos(sinal, aoParcial),
+          mostrar,
+          (e) => store.set({ externos: { ...store.get().externos, [qual]: { estado: 'erro', ...falhou('externos', e) } } }),
+        );
         return;
       }
       fonte
@@ -971,29 +946,18 @@ export function criarWorkspace(fonte: FonteDados, armazem: ArmazemPreferencias, 
     carregarBlocos(tipo, forcar = false) {
       const atual = store.get().blocos[tipo];
       if (!forcar && atual && atual.estado !== 'erro') return;
-      leiturasBlocos.get(tipo)?.abort();
-      const controle = new AbortController();
-      leiturasBlocos.set(tipo, controle);
-      const daVez = () => leiturasBlocos.get(tipo) === controle && !controle.signal.aborted;
-      const definir = (r: RemotoBlocos) => store.set({ blocos: { ...store.get().blocos, [tipo]: r } });
+      const definir = (r: RemotoPaginado<Bloco[]>) => store.set({ blocos: { ...store.get().blocos, [tipo]: r } });
       const mostrar = ({ blocos, total, lidos, motivo }: ListaBlocos, lendo: boolean) =>
         definir({ estado: 'pronto', dados: blocos, quando: agora(), total, lidos, ...(lendo ? { lendo } : {}), ...(motivo ? { motivo } : {}) });
       // Relida a lista, os itens lidos antes podem ter mudado (assinados no SEI): leem de novo ao abrir.
       const itensBloco = Object.fromEntries(Object.entries(store.get().itensBloco).filter(([k]) => !k.startsWith(`${tipo}:`)));
       store.set({ blocos: { ...store.get().blocos, [tipo]: { estado: 'carregando' } }, itensBloco });
-      fonte
-        .blocos(tipo, controle.signal, (parcial) => {
-          if (daVez()) mostrar(parcial, true);
-        })
-        .then((lista) => {
-          if (daVez()) mostrar(lista, false);
-        })
-        .catch((e) => {
-          if (daVez()) definir({ estado: 'erro', ...falhou('blocos', e) });
-        })
-        .finally(() => {
-          if (leiturasBlocos.get(tipo) === controle) leiturasBlocos.delete(tipo);
-        });
+      lerListaPaginada(
+        `bloco:${tipo}`,
+        (sinal, aoParcial) => fonte.blocos(tipo, sinal, aoParcial),
+        mostrar,
+        (e) => definir({ estado: 'erro', ...falhou('blocos', e) }),
+      );
     },
 
     carregarItensDoBloco(tipo, idBloco, forcar = false) {
@@ -1101,6 +1065,8 @@ export function criarWorkspace(fonte: FonteDados, armazem: ArmazemPreferencias, 
 
     async encerrar() {
       cargaAtual?.abort();
+      for (const controle of leiturasLista.values()) controle.abort();
+      leiturasLista.clear();
       for (const chave of [...leituras.keys()]) cancelarLeitura(chave);
       if (relogioAviso) clearTimeout(relogioAviso);
       locais.encerrar(); // Fase 2 · B

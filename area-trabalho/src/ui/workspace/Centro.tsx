@@ -5,7 +5,7 @@ import { facetasDe, ROTULO_AGRUPAR, type AgruparPor } from '../../dominio/proces
 import { definicaoDe } from '../../dominio/visoes';
 import { useStore } from '../../estado/store';
 import type { OrigemExterna } from '../../dominio/externos';
-import { Alerta, Botao, BotaoIcone, Carregando, MenuEscolha, Vazio } from '../componentes/basicos';
+import { Alerta, AvisoPaginacao, Botao, BotaoIcone, Carregando, MenuEscolha, Vazio } from '../componentes/basicos';
 import { useDerivados, useWorkspace } from '../contexto';
 import { numero, plural } from '../formato';
 import { I } from '../icones';
@@ -234,42 +234,21 @@ function CorpoLista() {
   }
   const lendo = acompanhamento && !!externo?.lendo;
   const parcial = acompanhamento && !lendo && externo?.total !== undefined && externo.lidos !== undefined && externo.lidos < externo.total;
-  const porque =
-    externo?.motivo === 'falha'
-      ? 'A leitura de uma das páginas falhou.'
-      : externo?.motivo === 'limite'
-        ? 'Listas tão longas não são lidas inteiras aqui.'
-        : 'A lista mudou no SEI durante a leitura.';
   return (
     <>
-      {lendo && (
-        <div style={{ padding: '8px 16px 0' }}>
-          <Alerta tom="info">
-            Lendo as demais páginas do Acompanhamento Especial no SEI ({numero(externo.lidos ?? 0)} de {numero(externo.total ?? 0)}).
-          </Alerta>
-        </div>
-      )}
-      {parcial && (
-        <div style={{ padding: '8px 16px 0' }}>
-          <Alerta
-            tom="aviso"
-            acoes={
-              <>
-                {externo.motivo !== 'limite' && (
-                  <Botao pequeno icone="recarregar" onClick={() => ws.carregarExternos('monitorados', true)}>
-                    Ler de novo
-                  </Botao>
-                )}
-                <Botao pequeno icone="voltar" onClick={abrirNoSei}>
-                  Ver todos no SEI
-                </Botao>
-              </>
-            }
-          >
-            O SEI informa {plural(externo.total!, 'acompanhamento', 'acompanhamentos')}; aqui estão {numero(externo.lidos!)}. {porque}
-          </Alerta>
-        </div>
-      )}
+      <AvisoPaginacao
+        lendo={lendo}
+        parcial={parcial}
+        lidos={externo?.lidos}
+        total={externo?.total}
+        motivo={externo?.motivo}
+        textoLendo="Lendo as demais páginas do Acompanhamento Especial no SEI"
+        singular="acompanhamento"
+        pluralRotulo="acompanhamentos"
+        aoReler={() => ws.carregarExternos('monitorados', true)}
+        aoAbrirNoSei={abrirNoSei}
+        estilo={{ padding: '8px 16px 0' }}
+      />
       {s.modo === 'quadro' ? <Quadro /> : <Lista />}
     </>
   );

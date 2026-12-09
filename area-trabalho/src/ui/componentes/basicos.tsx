@@ -1,6 +1,7 @@
 /** Componentes básicos do design system do SEI Pro Max. Só tokens (ver estilos/tokens.css). */
 import type { ComponentChildren, JSX } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { numero, plural } from '../formato';
 import { I, type Icone } from '../icones';
 
 type BotaoProps = JSX.ButtonHTMLAttributes<HTMLButtonElement> & {
@@ -94,6 +95,120 @@ export function Alerta({ tom = 'info', icone, children, acoes }: { tom?: 'info' 
   );
 }
 
+/** Avisos de carga progressiva e lista parcial das telas paginadas do SEI (acompanhamento e blocos). */
+export function AvisoPaginacao({
+  lendo,
+  parcial,
+  lidos = 0,
+  total = 0,
+  motivo,
+  textoLendo,
+  singular,
+  pluralRotulo,
+  aoReler,
+  aoAbrirNoSei,
+  estilo,
+}: {
+  lendo: boolean;
+  parcial: boolean;
+  lidos?: number;
+  total?: number;
+  motivo?: 'falha' | 'limite';
+  textoLendo: string;
+  singular: string;
+  pluralRotulo: string;
+  aoReler: () => void;
+  aoAbrirNoSei: () => void;
+  estilo?: JSX.CSSProperties;
+}) {
+  if (!lendo && !parcial) return null;
+  const porque =
+    motivo === 'falha'
+      ? 'A leitura de uma das páginas falhou.'
+      : motivo === 'limite'
+        ? 'Listas tão longas não são lidas inteiras aqui.'
+        : 'A lista mudou no SEI durante a leitura.';
+  const conteudo = lendo ? (
+    <Alerta tom="info">
+      {textoLendo} ({numero(lidos)} de {numero(total)}).
+    </Alerta>
+  ) : (
+    <Alerta
+      tom="aviso"
+      acoes={
+        <>
+          {motivo !== 'limite' && (
+            <Botao pequeno icone="recarregar" onClick={aoReler}>
+              Ler de novo
+            </Botao>
+          )}
+          <Botao pequeno icone="voltar" onClick={aoAbrirNoSei}>
+            Ver todos no SEI
+          </Botao>
+        </>
+      }
+    >
+      O SEI informa {plural(total, singular, pluralRotulo)}; aqui estão {numero(lidos)}. {porque}
+    </Alerta>
+  );
+  return estilo ? <div style={estilo}>{conteudo}</div> : conteudo;
+}
+
+/** Mecânica compartilhada dos menus suspensos no Shadow DOM: clique fora, foco inicial e navegação por teclado. */
+export function useMenuSuspenso({
+  aberto,
+  aoFechar,
+  pronto = aberto,
+  seletorItens = '[role^="menuitem"]',
+  seletorInicial,
+}: {
+  aberto: boolean;
+  aoFechar: () => void;
+  pronto?: boolean;
+  seletorItens?: string;
+  seletorInicial?: string;
+}) {
+  const ancora = useRef<HTMLDivElement>(null);
+  const botao = useRef<HTMLButtonElement>(null);
+  const lista = useRef<HTMLDivElement>(null);
+  const aoFecharRef = useRef(aoFechar);
+  aoFecharRef.current = aoFechar;
+  useEffect(() => {
+    if (!aberto) return;
+    const fora = (e: Event) => {
+      if (!e.composedPath().includes(ancora.current!)) aoFecharRef.current();
+    };
+    const raiz = ancora.current?.getRootNode() as Document | ShadowRoot;
+    raiz.addEventListener('mousedown', fora as EventListener, true);
+    return () => raiz.removeEventListener('mousedown', fora as EventListener, true);
+  }, [aberto]);
+  useEffect(() => {
+    if (!pronto) return;
+    const primeiro =
+      (seletorInicial ? lista.current?.querySelector<HTMLElement>(seletorInicial) : null) ??
+      lista.current?.querySelector<HTMLElement>(seletorItens);
+    primeiro?.focus();
+  }, [pronto]);
+  const fechar = () => {
+    aoFecharRef.current();
+    botao.current?.focus();
+  };
+  const teclas = (e: KeyboardEvent) => {
+    const itens = [...(lista.current?.querySelectorAll<HTMLElement>(seletorItens) ?? [])];
+    const i = itens.indexOf(e.target as HTMLElement);
+    if (e.key === 'Escape') fechar();
+    else if (e.key === 'ArrowDown') itens[(i + 1) % itens.length]?.focus();
+    else if (e.key === 'ArrowUp') itens[(i - 1 + itens.length) % itens.length]?.focus();
+    else if (e.key === 'Home') itens[0]?.focus();
+    else if (e.key === 'End') itens[itens.length - 1]?.focus();
+    else if (e.key === 'Tab') return aoFecharRef.current();
+    else return;
+    e.preventDefault();
+    e.stopPropagation();
+  };
+  return { ancora, botao, lista, fechar, teclas };
+}
+
 export interface OpcaoMenu<T extends string> {
   valor: T;
   rotulo: string;
@@ -127,39 +242,11 @@ export function MenuEscolha<T extends string>({
   marcados?: ReadonlySet<string>;
 }) {
   const [aberto, setAberto] = useState(false);
-  const ancora = useRef<HTMLDivElement>(null);
-  const botao = useRef<HTMLButtonElement>(null);
-  const lista = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!aberto) return;
-    const fora = (e: Event) => {
-      if (!e.composedPath().includes(ancora.current!)) setAberto(false);
-    };
-    const raiz = ancora.current?.getRootNode() as Document | ShadowRoot;
-    raiz.addEventListener('mousedown', fora as EventListener, true);
-    const primeiro = lista.current?.querySelector<HTMLElement>('[aria-checked="true"]') ?? lista.current?.querySelector<HTMLElement>('[role^="menuitem"]');
-    primeiro?.focus();
-    return () => raiz.removeEventListener('mousedown', fora as EventListener, true);
-  }, [aberto]);
-  const fechar = () => {
-    setAberto(false);
-    botao.current?.focus();
-  };
-  const teclas = (e: KeyboardEvent) => {
-    const itens = [...(lista.current?.querySelectorAll<HTMLElement>('[role^="menuitem"]') ?? [])];
-    const i = itens.indexOf(e.target as HTMLElement);
-    if (e.key === 'Escape') {
-      e.preventDefault();
-      e.stopPropagation();
-      fechar();
-    } else if (e.key === 'ArrowDown') {
-      e.preventDefault();
-      itens[(i + 1) % itens.length]?.focus();
-    } else if (e.key === 'ArrowUp') {
-      e.preventDefault();
-      itens[(i - 1 + itens.length) % itens.length]?.focus();
-    } else if (e.key === 'Tab') setAberto(false);
-  };
+  const { ancora, botao, lista, fechar, teclas } = useMenuSuspenso({
+    aberto,
+    aoFechar: () => setAberto(false),
+    seletorInicial: '[aria-checked="true"]',
+  });
   return (
     <div class="sm-menu-ancora" ref={ancora}>
       <button type="button" ref={botao} class="sm-botao pequeno fantasma" aria-haspopup="menu" aria-expanded={aberto} onClick={() => setAberto(!aberto)}>

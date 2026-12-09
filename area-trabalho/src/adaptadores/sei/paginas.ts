@@ -7,6 +7,7 @@
  * demais páginas são o POST do formulário da tela com só `hdnInfraPaginaAtual` trocado, o mesmo do clique em "próxima
  * página": leitura, sem gravar nada. No fim, um POST da página em que a pessoa estava devolve o SEI a ela.
  */
+import { normalizarTexto } from '../../../../sei-comum/src/texto';
 import { ErroSei } from '../../../../sei-nucleo/src/sessao/erros';
 
 /** Uma página lida de uma lista do SEI. */
@@ -23,8 +24,19 @@ export interface PaginaLida<L> {
 /** Acima disso a lista não é lida inteira (2.000 linhas com 50 por página): a tela avisa e manda à do SEI. */
 export const MAX_PAGINAS = 40;
 
-const texto = (el: Element | null | undefined): string => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
+export const textoDe = (el: Element | null | undefined): string => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
 const inteiro = (v: string | null | undefined): number | undefined => (v && /^\d+$/.test(v.trim()) ? Number(v) : undefined);
+
+/** Índice de cada coluna pelo texto normalizado do cabeçalho da tabela. */
+export function colunasPorCabecalho<K extends string>(tabela: Element, rotulos: Readonly<Record<K, string>>): Partial<Record<K, number>> {
+  const indice: Partial<Record<K, number>> = {};
+  const cabecalho = [...tabela.querySelectorAll('tr')].find((tr) => tr.querySelector('th'));
+  [...(cabecalho?.children ?? [])].forEach((th, i) => {
+    const nome = normalizarTexto(textoDe(th));
+    for (const [chave, rotulo] of Object.entries(rotulos) as Array<[K, string]>) if (nome === rotulo) indice[chave] = i;
+  });
+  return indice;
+}
 
 /** Página atual e última, pelos campos da infra (lista "Escolher Página" e saltos `infraAcaoPaginar('=', n)`). */
 export function paginacaoDe(doc: Document): { pagina: number; ultimaPagina: number } {
@@ -36,7 +48,7 @@ export function paginacaoDe(doc: Document): { pagina: number; ultimaPagina: numb
 
 /** Total da legenda da tabela ("Lista de Blocos (311 registros - 1 a 50):"); sem ele, as linhas da página. */
 export function totalDaLegenda(tabela: Element, linhas: number): number {
-  const total = Number(/\((\d+)\s+registros?\b/i.exec(texto(tabela.querySelector('caption')))?.[1] ?? Number.NaN);
+  const total = Number(/\((\d+)\s+registros?\b/i.exec(textoDe(tabela.querySelector('caption')))?.[1] ?? Number.NaN);
   return Number.isFinite(total) ? Math.max(total, linhas) : linhas;
 }
 

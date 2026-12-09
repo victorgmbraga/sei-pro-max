@@ -43,7 +43,7 @@ export interface DefinicaoVisao {
   rotulo: string;
   icone: NomeIcone;
   /** `lista`: recorte da caixa; `externa`: lista de outra origem (favoritos e histórico do SEI Pro, acompanhamento do SEI). */
-  tipo: 'painel' | 'lista' | 'externa' | 'blocos' | 'nativo' | 'pesquisa' | 'configuracoes';
+  tipo: 'painel' | 'lista' | 'externa' | 'blocos' | 'pesquisa' | 'configuracoes';
   /** Visões `blocos`: qual lista de blocos do SEI. */
   bloco?: TipoBloco;
   dica: string;
@@ -58,7 +58,7 @@ export const VISOES: DefinicaoVisao[] = [
   { id: 'pendencias', rotulo: 'Pendências', icone: 'alerta', tipo: 'lista', dica: 'Não visualizados, documentos novos, prazos vencendo, retornos atrasados e anotações prioritárias', secao: 'trabalho' },
   { id: 'prazos', rotulo: 'Prazos', icone: 'relogio', tipo: 'lista', dica: 'Processos com prazo ou retorno programado, do mais urgente ao mais distante', secao: 'trabalho' },
   // Externa: a linha da caixa não diz se o processo está no acompanhamento; a lista vem da tela própria do SEI
-  // (`acompanhamento_listar`), lida pelo link do menu. Só a primeira página (ver docs/COMPATIBILITY.md).
+  // (`acompanhamento_listar`), lida pelo link do menu (ver docs/COMPATIBILITY.md).
   { id: 'monitorados', rotulo: 'Acompanhamento especial', icone: 'olho', tipo: 'externa', dica: 'Processos no acompanhamento especial da unidade, da tela do SEI', secao: 'trabalho' },
   { id: 'favoritos', rotulo: 'Favoritos', icone: 'estrela', tipo: 'externa', dica: 'Favoritos do SEI Pro', secao: 'ferramentas' },
   { id: 'historico', rotulo: 'Histórico', icone: 'historico', tipo: 'externa', dica: 'Processos visitados, do Histórico do SEI Pro (somente leitura)', secao: 'ferramentas' },
@@ -189,6 +189,3 @@ export function contagemDaVisao(id: IdVisao, c: Contagens): number | undefined {
       return undefined;
   }
 }
-
-/** A visão de cada tipo de bloco. */
-export const visaoDoBloco = (tipo: TipoBloco): IdVisao => VISOES.find((v) => v.bloco === tipo)!.id;

@@ -35,6 +35,9 @@ Mudanças deste fork. O histórico do SEI Pro original está nas releases do ups
   (`adaptadores/sei/paginas.ts`) passou a ser comum ao acompanhamento e aos blocos.
 - Script de captura (`anonimizar-tela.js`): mantém os rótulos do menu do SEI (antes "Blocos" e "Grupos" viravam
   "Texto NN") e a dica fixa "Assinatura" do ícone de cada assinatura.
+- Script de captura: **várias telas de uma vez** (`TELAS`, as ações dos itens do menu). Lê cada tela pelo link do
+  próprio menu, só por GET (e as páginas, com `PAGINAS`); nas listas de blocos abre também um bloco com dois itens
+  ou mais; um arquivo por tela, todos com os mesmos fictícios; o que faltou sai como aviso no console.
 - Cabeçalho da tabela: títulos de coluna estreita cortam em vez de sobrepor o da coluna ao lado.
 - Corrigido (build.15): a marca de seleção da lista compacta usava a mesma classe do logo do cabeçalho, que ficou
   espremido numa caixa de 14 px, sem o nome "SEI Pro Max". O e2e da demonstração passou a conferir o logo.

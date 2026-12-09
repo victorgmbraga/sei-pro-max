@@ -205,7 +205,7 @@ test('lista com páginas: se o SEI devolve outra página, nada é salvo', async 
   const { posts, downloads, retorno, console: log } = await capturarPaginas(page, '[0, 1]', () => 0);
   expect(posts).toHaveLength(2); // a página pedida e a volta à 1ª
   expect(retorno).toBeUndefined();
-  expect(log()).toContain('A página 2 não veio (o SEI devolveu a página 1). Nada foi salvo.');
+  expect(log()).toContain('a página 2 não veio (o SEI devolveu a página 1). Nada foi salvo.');
   await page.waitForTimeout(300);
   expect(downloads).toHaveLength(0);
 });
@@ -335,4 +335,71 @@ test('o SEI lembrava a 2ª página: o arquivo leva o número dela, a 1ª vem por
   const relida = readFileSync((await downloads[0]!.path())!, 'utf8');
   expect(relida).toContain('Lista de Acompanhamentos (5 registros - 3 a 4):');
   expect(relida.split('\n')[1]).toMatch(/^<!DOCTYPE/); // a relida é GET: sem a linha do POST
+});
+
+// ---- Várias telas de uma vez (TELAS): pelos links do menu, mesmos fictícios em todos os arquivos. ----
+
+/** Uma tela de lista mínima, com o menu do SEI 5 (atributo `link`) e uma tabela com o nome de quem aparece nela. */
+const telaDoLote = (acao: string, linhas: string) => `<!DOCTYPE html>
+<html lang="pt-br"><head><meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1"><title>SEI - ${acao}</title></head>
+<body>
+<a id="lnkUsuarioSistema" title="Joana D'Ávila Lima - joana.lima/SEAD">Joana D'Ávila Lima</a>
+<div id="divInfraSidebarMenu"><ul id="infraMenu">
+<li><a id="linkMenu1" link="procedimento_controlar" href="controlador.php?acao=procedimento_controlar&infra_hash=${H('a1')}"><span>Controle de Processos</span></a></li>
+<li><a id="linkMenu5" class="infraAnchorMenu" href="#infraSubMenu5"><span>Blocos</span></a><ul id="infraSubMenu5">
+<li><a id="linkMenu7" link="bloco_interno_listar" href="controlador.php?acao=bloco_interno_listar&infra_item_menu=7&infra_hash=${H('b7')}"><span>Internos</span></a></li></ul></li>
+<li><a id="linkMenu9" link="retorno_programado_listar" href="controlador.php?acao=retorno_programado_listar&infra_item_menu=9&infra_hash=${H('c9')}"><span>Retorno Programado</span></a></li>
+</ul></div>
+<table class="infraTable"><caption class="infraCaption">Lista:</caption><tr><th>Número</th><th>Descrição</th></tr>${linhas}</table>
+<input type="hidden" id="hdnInfraPrefixoCookie" name="hdnInfraPrefixoCookie" value="SEAD_SEI_joana_lima">
+</body></html>`;
+
+test('várias telas de uma vez: os links do menu, um bloco com dois itens, os mesmos fictícios e aviso do que faltou', async ({ page }) => {
+  const origem = 'https://sei.orgao-teste.gov.br';
+  const gets: string[] = [];
+  const posts: string[] = [];
+  const bloco = (id: string) => `<a href="controlador.php?acao=rel_bloco_protocolo_listar&id_bloco=${id}&infra_hash=${H('d' + id.slice(-1))}">${id}</a>`;
+  const telas: Record<string, string> = {
+    procedimento_controlar: telaDoLote('procedimento_controlar', ''),
+    bloco_interno_listar: telaDoLote('bloco_interno_listar', `<tr><td>${bloco('71')}</td><td>Reforma do prédio da Joana</td></tr><tr><td>${bloco('72')}</td><td>Contratos TI</td></tr>`),
+    retorno_programado_listar: telaDoLote('retorno_programado_listar', '<tr><td>12345.000777/2026-01</td><td>Contratos TI</td></tr>'),
+  };
+  await page.route(`${origem}/**`, (r) => {
+    const u = new URL(r.request().url());
+    if (r.request().method() === 'POST') posts.push(u.href);
+    else gets.push(u.href);
+    const acao = u.searchParams.get('acao') ?? '';
+    let html = telas[acao] ?? '<html><body>outra</body></html>';
+    if (acao === 'rel_bloco_protocolo_listar') {
+      // O bloco 71 tem um processo; o 72, dois: o script fica com o 72.
+      const n = u.searchParams.get('id_bloco') === '71' ? 1 : 2;
+      html = telaDoLote('rel_bloco_protocolo_listar', Array.from({ length: n }, (_, i) => `<tr><td>12345.00077${i}/2026-0${i}</td><td>Ofício para Joana</td></tr>`).join(''));
+    }
+    return r.fulfill({ status: 200, headers: { 'Content-Type': 'text/html; charset=iso-8859-1' }, body: Buffer.from(html, 'latin1') });
+  });
+  const downloads: Array<{ nome: string; caminho: Promise<string | null> }> = [];
+  page.on('download', (d) => downloads.push({ nome: d.suggestedFilename(), caminho: d.path() }));
+  const log: string[] = [];
+  page.on('console', (m) => log.push(m.text()));
+  await page.goto(`${origem}/sei/controlador.php?acao=procedimento_controlar&infra_hash=${H('a1')}`);
+  gets.length = 0;
+  const script = SCRIPT.replace('const TELAS = [];', "const TELAS = ['bloco_interno_listar', 'bloco_reuniao_listar', 'retorno_programado_listar'];");
+  const retorno = (await page.evaluate(script)) as { arquivos: { nome: string; linhas: number }[]; sobras: string[]; avisos: string[] };
+  expect(retorno.arquivos.map((a) => a.nome)).toEqual(['bloco_interno_listar.html', 'rel_bloco_protocolo_listar_bloco_interno_listar.html', 'retorno_programado_listar.html']);
+  expect(retorno.sobras).toEqual([]);
+  expect(retorno.avisos).toEqual(['bloco_reuniao_listar: não está no menu desta tela; não foi lida.']);
+  // Só GETs, e só dos links que o SEI entregou (o menu e os números dos blocos), com o hash deles.
+  expect(posts).toEqual([]);
+  expect(gets.map((g) => new URL(g).searchParams.get('acao'))).toEqual(['bloco_interno_listar', 'rel_bloco_protocolo_listar', 'rel_bloco_protocolo_listar', 'retorno_programado_listar']);
+  expect(gets[1]).toContain(`infra_hash=${H('d1')}`);
+  await expect.poll(() => downloads.length).toBe(3);
+  const arquivos = await Promise.all(downloads.map(async (d) => readFileSync((await d.caminho)!, 'utf8')));
+  const tudo = arquivos.join('\n');
+  for (const original of ['Joana', 'SEAD', 'Contratos TI', '12345.000777/2026-01', 'orgao-teste']) expect(tudo, original).not.toContain(original);
+  // O mesmo texto vira o mesmo fictício em telas diferentes.
+  const ficticio = /<td>(Descrição \d+)<\/td><\/tr><\/tbody><\/table>/.exec(arquivos[0]!)?.[1];
+  expect(ficticio).toBeTruthy();
+  expect(arquivos[2]).toContain(`<td>${ficticio}</td>`);
+  expect(arquivos[1]).toContain('id_bloco=72');
+  expect(log.join('\n')).toContain('Telas: bloco_interno_listar, rel_bloco_protocolo_listar, retorno_programado_listar');
 });

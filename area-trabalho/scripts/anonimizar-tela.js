@@ -12,6 +12,14 @@
 // O SEI lembra a última página vista: a tela relida pode ser outra (o arquivo leva o número dela), e no
 // fim um último POST devolve o SEI a essa página.
 //
+// Várias telas de uma vez: com TELAS = ['bloco_interno_listar', 'retorno_programado_listar', ...] (as ações dos
+// itens do menu; no SEI 5 cada item traz a sua no atributo `link`), lê cada tela pelo link que o menu da tela
+// aberta traz, uma por vez (com PAGINAS, também as páginas de cada uma), e salva um arquivo por tela, todas com os
+// mesmos fictícios. Nas listas de blocos (`bloco_*_listar`), abre também um bloco: entre os cinco primeiros, o
+// primeiro com dois itens ou mais (rel_bloco_protocolo_listar_<lista>.html). Tela que não está no menu ou não vem
+// como esperado fica de fora, com aviso no console; as outras são salvas. O navegador pode pedir para permitir
+// vários downloads.
+//
 // Troca: hashes de sessão (64 hexadecimais), números de processo (o mesmo número vira sempre o mesmo
 // fictício), e-mails, o endereço do SEI, o login (prefixo do cookie), nomes, unidade, grupos,
 // observações, dicas e campos preenchidos. Mantém rótulos do SEI (cabeçalhos, botões, menu), valores que
@@ -20,52 +28,59 @@
 (async () => {
   // Páginas da lista: [0] = só a tela aberta. [0, 1, 'ultima'] = também a 2ª e a última (ver acima).
   const PAGINAS = [0];
+  // Várias telas de uma vez: as ações dos itens do menu do SEI (o `link="..."` de cada item), lidas pelo link que o
+  // próprio menu traz, uma por vez. Vazio = só a tela aberta. Nas listas de blocos, abre também um bloco (o primeiro,
+  // entre os cinco primeiros, com pelo menos dois itens): o mesmo GET do clique no número.
+  const TELAS = [];
   const HOST = 'sei.exemplo.gov.br';
   const ZEROS = '0'.repeat(64);
-  const acao = new URLSearchParams(location.search).get('acao') || 'tela';
+  const acaoAberta = new URLSearchParams(location.search).get('acao') || 'tela';
+  const lote = TELAS.length > 0;
+  const avisos = [];
 
   const decodificar = async (resp) => {
     const charset = /charset=([\w-]+)/i.exec(resp.headers.get('content-type') || '')?.[1] || 'iso-8859-1';
     return new TextDecoder(charset).decode(await resp.arrayBuffer());
   };
-  const resp = await fetch(location.href, { credentials: 'same-origin', cache: 'no-store' });
-  if (!resp.ok || !resp.url.includes('acao=' + acao)) {
-    console.error('Não consegui reler a tela (a sessão pode ter expirado). Nada foi salvo.');
-    return;
-  }
-  const bruto = await decodificar(resp);
-  const capturas = [{ pagina: 0, url: location.href, bruto }];
-
-  // Demais páginas: o formulário da tela relida, com os campos que o navegador mandaria (como no
-  // sei-nucleo, formulario.ts), só com a página trocada; corpo em ISO-8859-1, como o SEI espera. O SEI
-  // lembra a última página vista: a relida pode não ser a 1ª, e no fim o SEI volta a ela.
-  const atualDe = (html) => new DOMParser().parseFromString(html, 'text/html').querySelector('[name="hdnInfraPaginaAtual"]')?.getAttribute('value');
-  const doc0 = new DOMParser().parseFromString(bruto, 'text/html');
-  const form = [...doc0.querySelectorAll('form')].find((f) => f.querySelector('[name="hdnInfraPaginaAtual"]'));
-  const action = form && new URL(form.getAttribute('action') || '', resp.url);
-  const paginada = !!form && action.origin === location.origin;
-  const inicial = paginada ? Number(atualDe(bruto)) || 0 : 0;
-  capturas[0].pagina = inicial;
+  const analisar = (html) => new DOMParser().parseFromString(html, 'text/html');
+  const atualDe = (html) => analisar(html).querySelector('[name="hdnInfraPaginaAtual"]')?.getAttribute('value');
   const modoPaginas = PAGINAS.some((p) => p !== 0);
-  if (modoPaginas && !paginada) console.log('Esta tela não tem lista com páginas: só ela é salva.');
-  if (modoPaginas && paginada) {
+
+  // Uma tela: o GET do endereço (como um F5 ou o clique no menu) e, no modo de páginas, as demais pelo formulário da
+  // própria tela, só com a página trocada; corpo em ISO-8859-1, como o SEI espera (como no sei-nucleo, formulario.ts).
+  // O SEI lembra a última página vista: a relida pode não ser a 1ª, e no fim o SEI volta a ela.
+  // Devolve as capturas ou, se algo não veio como esperado, `{ erro }` (e nada desta tela é salvo).
+  const lerTela = async (url, acao, nome = acao) => {
+    const resp = await fetch(url, { credentials: 'same-origin', cache: 'no-store' });
+    if (!resp.ok || new URL(resp.url).origin !== location.origin || !resp.url.includes('acao=' + acao)) {
+      return { erro: `Não consegui ler a tela ${acao} (a sessão pode ter expirado).` };
+    }
+    const bruto = await decodificar(resp);
+    const doc0 = analisar(bruto);
+    const form = [...doc0.querySelectorAll('form')].find((f) => f.querySelector('[name="hdnInfraPaginaAtual"]'));
+    const action = form && new URL(form.getAttribute('action') || '', resp.url);
+    const paginada = !!form && action.origin === location.origin;
+    const inicial = paginada ? Number(atualDe(bruto)) || 0 : 0;
+    const capturas = [{ acao, nome, pagina: inicial, inicial, url, bruto }];
+    if (modoPaginas && !paginada) console.log(`${acao}: esta tela não tem lista com páginas; só ela é salva.`);
+    if (!modoPaginas || !paginada) return { capturas };
     const ultima = Math.max(inicial, ...[...bruto.matchAll(/infraAcaoPaginar\(\s*['"]=['"]\s*,\s*(\d+)/g)].map((m) => Number(m[1])));
     const pedidas = [...new Set(PAGINAS.map((p) => (p === 'ultima' ? ultima : p)))].filter((p) => p >= 0 && p <= ultima && p !== inicial);
     const campos = [];
     for (const el of form.querySelectorAll('input, select, textarea')) {
-      const nome = el.getAttribute('name');
-      if (!nome || el.hasAttribute('disabled')) continue;
+      const n = el.getAttribute('name');
+      if (!n || el.hasAttribute('disabled')) continue;
       const tipo = (el.getAttribute('type') || 'text').toLowerCase();
       if (el.tagName === 'INPUT') {
         if (['submit', 'button', 'image', 'reset', 'file'].includes(tipo)) continue;
         if ((tipo === 'checkbox' || tipo === 'radio') && !el.hasAttribute('checked')) continue;
-        campos.push([nome, el.getAttribute('value') ?? (tipo === 'checkbox' || tipo === 'radio' ? 'on' : '')]);
-      } else if (el.tagName === 'TEXTAREA') campos.push([nome, el.textContent]);
+        campos.push([n, el.getAttribute('value') ?? (tipo === 'checkbox' || tipo === 'radio' ? 'on' : '')]);
+      } else if (el.tagName === 'TEXTAREA') campos.push([n, el.textContent]);
       else {
         const ops = [...el.querySelectorAll('option')];
         const marcadas = ops.filter((o) => o.hasAttribute('selected'));
         const escolhidas = marcadas.length ? marcadas : !el.hasAttribute('multiple') && ops.length ? [ops[0]] : [];
-        for (const o of escolhidas) campos.push([nome, o.getAttribute('value') ?? o.textContent.trim()]);
+        for (const o of escolhidas) campos.push([n, o.getAttribute('value') ?? o.textContent.trim()]);
       }
     }
     const latin1 = (v) => [...v].map((c) => (c === ' ' ? '+' : /[A-Za-z0-9\-_.*]/.test(c) ? c : c.charCodeAt(0) > 0xff ? '' : '%' + c.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0'))).join('');
@@ -81,14 +96,66 @@
       const b = await postar(p);
       const atual = atualDe(b);
       if (atual !== String(p)) {
-        erro = `A página ${p + 1} não veio (o SEI devolveu ${atual == null ? 'outra tela' : 'a página ' + (Number(atual) + 1)}). Nada foi salvo.`;
+        erro = `${acao}: a página ${p + 1} não veio (o SEI devolveu ${atual == null ? 'outra tela' : 'a página ' + (Number(atual) + 1)}).`;
         break;
       }
-      capturas.push({ pagina: p, url: action.href, bruto: b, post: true });
+      capturas.push({ acao, nome, pagina: p, inicial, url: action.href, bruto: b, post: true });
     }
     if (pedidas.length) await postar(inicial).catch(() => '');
-    if (erro) {
-      console.error(erro);
+    return erro ? { erro } : { capturas };
+  };
+
+  // Um bloco da lista: os links do número que a própria lista traz; o primeiro com pelo menos dois itens.
+  const LISTAS_DE_BLOCOS = /^bloco_\w+_listar$/;
+  const linhasDe = (html) => Math.max(0, ...[...analisar(html).querySelectorAll('table')].map((t) => t.querySelectorAll('tr:has(td)').length));
+  const lerUmBloco = async (lista) => {
+    const doc = analisar(lista.bruto);
+    const links = [...new Set([...doc.querySelectorAll('table a[href*="acao=rel_bloco_protocolo_listar"]')].map((a) => new URL(a.getAttribute('href'), lista.url).href))]
+      .filter((u) => new URL(u).origin === location.origin)
+      .slice(0, 5);
+    let melhor = null;
+    for (const u of links) {
+      const r = await lerTela(u, 'rel_bloco_protocolo_listar', `rel_bloco_protocolo_listar_${lista.acao}`);
+      if (r.erro) continue;
+      const n = linhasDe(r.capturas[0].bruto);
+      if (!melhor || n > melhor.n) melhor = { n, capturas: r.capturas.slice(0, 1) };
+      if (n >= 2) break;
+    }
+    if (!melhor) avisos.push(`${lista.acao}: nenhum bloco aberto (a lista não tem blocos ou o link não respondeu).`);
+    else if (melhor.n < 2) avisos.push(`${lista.acao}: nenhum dos ${links.length} primeiros blocos tem dois itens; foi o de ${melhor.n}.`);
+    return melhor ? melhor.capturas : [];
+  };
+
+  const capturas = [];
+  if (!lote) {
+    const r = await lerTela(location.href, acaoAberta);
+    if (r.erro) {
+      console.error(r.erro + ' Nada foi salvo.');
+      return;
+    }
+    capturas.push(...r.capturas);
+  } else {
+    // Só links do menu desta tela (os que o SEI entregou), um por ação.
+    const doMenu = (a) => {
+      const el = [...document.querySelectorAll('#infraMenu a[href*="acao="]')].find((x) => x.getAttribute('link') === a || new URL(x.getAttribute('href'), location.href).searchParams.get('acao') === a);
+      return el && new URL(el.getAttribute('href'), location.href).href;
+    };
+    for (const a of TELAS) {
+      const url = doMenu(a);
+      if (!url) {
+        avisos.push(`${a}: não está no menu desta tela; não foi lida.`);
+        continue;
+      }
+      const r = await lerTela(url, a);
+      if (r.erro) {
+        avisos.push(r.erro + ' Nada desta tela foi salvo.');
+        continue;
+      }
+      capturas.push(...r.capturas);
+      if (LISTAS_DE_BLOCOS.test(a)) capturas.push(...(await lerUmBloco(r.capturas[0])));
+    }
+    if (!capturas.length) {
+      console.error('Nenhuma tela foi lida. Nada foi salvo.\n' + avisos.join('\n'));
       return;
     }
   }
@@ -264,13 +331,13 @@
 
   // 4. Arquivos finais, em UTF-8, com a URL de origem anonimizada na primeira linha (e, nas páginas
   // lidas por POST, o campo trocado na segunda).
-  const arquivos = capturas.map(({ pagina, url, bruto: b, doc, post }) => {
+  const arquivos = capturas.map(({ nome: base, pagina, inicial, url, bruto: b, doc, post }) => {
     for (const m of doc.querySelectorAll('meta[http-equiv="Content-Type" i]')) m.setAttribute('content', 'text/html; charset=utf-8');
     for (const m of doc.querySelectorAll('meta[charset]')) m.setAttribute('charset', 'utf-8');
     const doctype = /^\s*(<!DOCTYPE[^>]*>)/i.exec(b)?.[1] || '<!DOCTYPE html>';
     const nota = post ? `<!-- post: hdnInfraPaginaAtual=${pagina} (os demais campos: os do formulário da página relida, a ${inicial}) -->\n` : '';
     const final = limparTexto(`<!-- url: ${url} -->\n${nota}${doctype}\n${aplicar(doc.documentElement.outerHTML)}\n`);
-    return { nome: pagina ? `${acao}_p${pagina}.html` : `${acao}.html`, linhas: doc.querySelectorAll('table tr:has(td)').length, final };
+    return { nome: pagina ? `${base}_p${pagina}.html` : `${base}.html`, linhas: doc.querySelectorAll('table tr:has(td)').length, final };
   });
 
   // Sobra: original ainda no arquivo, sem estar colado em outra letra ("ação" dentro de "Observação" não é sobra;
@@ -278,7 +345,9 @@
   const tudo = arquivos.map((a) => a.final).join('\n');
   const sobras = [...trocas.keys(), ...protocolos.keys(), ...emails.keys(), ...(ehIp || location.hostname === HOST ? [] : [location.hostname])]
     .filter((o) => o.length >= 4 && !valoresFalsos.has(o) && !ficticios.has(o) && new RegExp(`(?<!\\p{L})${escapar(o)}(?!\\p{L})`, 'u').test(tudo));
-  for (const { nome, final } of arquivos) {
+  // Vários arquivos: um de cada vez (o navegador pode pedir para permitir vários downloads).
+  for (const [i, { nome, final }] of arquivos.entries()) {
+    if (i) await new Promise((r) => setTimeout(r, 300));
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([final], { type: 'text/html;charset=utf-8' }));
     a.download = nome;
@@ -288,9 +357,11 @@
   }
 
   const lista = arquivos.map((a) => `${a.nome} (${a.linhas} linhas de tabela)`).join(', ');
-  console.log(`${arquivos.length > 1 ? 'Arquivos salvos' : 'Arquivo salvo'} em Downloads: ${lista}.\nTela: ${acao} · ${protocolos.size} números de processo, ${emails.size} e-mails e ${trocas.size} textos trocados por fictícios.`);
+  const telas = [...new Set(capturas.map((c) => c.acao))].join(', ');
+  console.log(`${arquivos.length > 1 ? 'Arquivos salvos' : 'Arquivo salvo'} em Downloads: ${lista}.\n${telas.includes(',') ? 'Telas' : 'Tela'}: ${telas} · ${protocolos.size} números de processo, ${emails.size} e-mails e ${trocas.size} textos trocados por fictícios.`);
+  if (avisos.length) console.warn('Telas que ficaram de fora ou incompletas:\n' + avisos.join('\n'));
   if (sobras.length) console.warn('ATENÇÃO, não envie ainda: estes textos originais continuam no arquivo:\n' + sobras.join('\n'));
   console.log('Textos mantidos como estavam (rótulos do SEI). Confira se nenhum é dado seu ou de processo:\n' + [...mantidos].join('\n'));
   const [{ nome, linhas }] = arquivos;
-  return { nome, linhas, arquivos: arquivos.map(({ nome: n, linhas: l }) => ({ nome: n, linhas: l })), protocolos: protocolos.size, emails: emails.size, trocas: trocas.size, sobras };
+  return { nome, linhas, arquivos: arquivos.map(({ nome: n, linhas: l }) => ({ nome: n, linhas: l })), protocolos: protocolos.size, emails: emails.size, trocas: trocas.size, sobras, avisos };
 })();

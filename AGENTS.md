@@ -21,7 +21,7 @@ trabalho em três colunas sobre a interface original. Leia antes de mudar algo:
 6. **Testes só com dado fictício ou anonimizado.**
 7. **Não declarar pronto sem testar**; separar "testado" de "precisa de SEI real".
 8. **Não fazer push, publicar ou distribuir** sem autorização. O remoto `upstream` tem push desligado.
-9. Mudanças fora de `area-trabalho/` só quando inevitáveis, aditivas e registradas em `docs/UPSTREAM.md`.
+9. Mudanças fora de `area-trabalho/` só quando inevitáveis e registradas em `docs/UPSTREAM.md`.
 
 ## Fluxo
 
@@ -32,7 +32,6 @@ npm run tipos && npm run verificar     # tipos + unidade
 npm run e2e                            # build + ponta a ponta (Chromium com a extensão real)
 ```
 
-Mudou o schema de opções? `cd opcoes-pagina && npm run verificar && npm run build:rapido`.
-
-Os demais módulos TS (uma pasta por função) têm `package.json` próprio; os `dist/js/init_*.js` são gerados, nunca
-editados à mão. Código em pt-BR (nomes, comentários, mensagens), como no restante do projeto.
+O repositório mantém apenas `area-trabalho/`, os 7 módulos upstream importados por ele (`sei-nucleo`, `sei-comum`,
+`grade-controle`, `favoritos`, `prazos`, `historico`, `anotacoes-controle`) e `dist/`. Os `dist/js/init_*.js` são
+gerados, nunca editados à mão. Código em pt-BR (nomes, comentários, mensagens), como no restante do projeto.

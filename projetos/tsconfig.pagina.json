@@ -1,8 +1,0 @@
-{
-  "extends": "./tsconfig.json",
-  "compilerOptions": {
-    "noUncheckedIndexedAccess": false
-  },
-  "include": ["src/pagina/**/*.ts", "tests/pagina/**/*.ts"],
-  "exclude": []
-}

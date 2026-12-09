@@ -19,12 +19,6 @@
     "paths": {
       "@nucleo/*": [
         "./src/*"
-      ],
-      "@tarjar/*": [
-        "../ferramentas-pdf/src/lib/*"
-      ],
-      "@/*": [
-        "../ferramentas-pdf/src/*"
       ]
     }
   },

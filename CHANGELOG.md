@@ -52,6 +52,13 @@ Mudanças deste fork. O histórico do SEI Pro original está nas releases do ups
   embutido, e o pacote gerado por `empacotar.mjs` deixa de incluir formatos legados de webfonts (`.svg`, `.eot`,
   `.ttf`, `.woff`, mantendo `.woff2` e limpando `web_accessible_resources`), ícones de outros órgãos (`antt`, `antaq`,
   `cfq`, `conab`) e os arquivos da página de demonstração (46,7 MB → 29,4 MB descompactado; ~10,4 MB no `.zip`).
+- **Enxugamento do repositório (Nível 3):** removidos do fork o site Jekyll e suas mídias/exemplos (`img/`, `pages/`,
+  `_includes/`, `_layouts/`, `_data/`, `_og/`, `assets/`, `skills-exemplo/`, `fluxos-exemplo/`, `bibliotecas/`,
+  `index.html`, `_config.yml`, `funcionalidades.json`, `.github/workflows/pages.yml`), planos/specs históricos do
+  upstream (`docs/superpowers/`, `docs/base-conhecimento/`), os 24 módulos TS/PHP não importados pelo `area-trabalho/`,
+  17 fixtures órfãs em `sei-nucleo/tests/fixtures/sei41/` e a ponte `sei-nucleo/src/privacidade/anonimizar.ts` (que
+  dependia de `ferramentas-pdf`). Mantidos `area-trabalho/`, os 7 módulos upstream importados, `dist/` e as licenças/créditos.
+  `README.md`, `CREDITOS.md`, `AGENTS.md` e `docs/UPSTREAM.md` atualizados.
 - Cabeçalho da tabela: títulos de coluna estreita cortam em vez de sobrepor o da coluna ao lado.
 - Corrigido (build.15): a marca de seleção da lista compacta usava a mesma classe do logo do cabeçalho, que ficou
   espremido numa caixa de 14 px, sem o nome "SEI Pro Max". O e2e da demonstração passou a conferir o logo.

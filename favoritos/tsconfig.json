@@ -16,9 +16,7 @@
     "paths": {
       "@favoritos/*": ["./src/*"],
       "@comum/*": ["../sei-comum/src/*"],
-      "@nucleo/*": ["../sei-nucleo/src/*"],
-      "@tarjar/*": ["../ferramentas-pdf/src/lib/*"],
-      "@/*": ["../ferramentas-pdf/src/*"]
+      "@nucleo/*": ["../sei-nucleo/src/*"]
     }
   },
   "include": ["src/**/*.ts", "tests/**/*.ts"]

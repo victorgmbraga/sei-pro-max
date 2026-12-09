@@ -46,7 +46,7 @@ export function limparFalhas(): void {
 /** Mensagem para o usuário (na tela, nunca no console). Erros do SEI já vêm em português. */
 export function mensagemParaUsuario(e: unknown): string {
   if (ehErroSei(e)) {
-    if (e.codigo === 'SEI_SESSAO_EXPIRADA') return 'Sua sessão do SEI terminou. Volte à interface original e entre novamente.';
+    if (e.codigo === 'SEI_SESSAO_EXPIRADA') return 'Sua sessão do SEI terminou. Volte à interface original e entre de novo.';
     return e.message;
   }
   if (e instanceof DOMException && e.name === 'AbortError') return 'Operação cancelada.';

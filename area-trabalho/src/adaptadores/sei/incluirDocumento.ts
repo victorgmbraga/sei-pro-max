@@ -35,9 +35,9 @@ export function validarIncluirDocumento(a: IncluirDocumento): void {
   if ((a.nomeArvore ?? '').length > LIMITE_DOCUMENTO.nomeArvore) throw invalido(`O nome na árvore passa de ${LIMITE_DOCUMENTO.nomeArvore} caracteres.`);
   if ((a.numero ?? '').length > LIMITE_DOCUMENTO.numero) throw invalido(`O número passa de ${LIMITE_DOCUMENTO.numero} caracteres.`);
   if (a.nivel !== 'publico' && a.nivel !== 'restrito') throw invalido('Escolha o nível de acesso: público ou restrito.');
-  if (a.nivel === 'restrito' && !a.hipotese?.id) throw invalido('Documento restrito exige hipótese legal. Escolha a hipótese na lista.');
+  if (a.nivel === 'restrito' && !a.hipotese?.id) throw invalido('Documento restrito exige hipótese legal: escolha a hipótese na lista.');
   const modelo = numeroDoModelo(a.documentoModelo);
-  if (modelo && !/^\d{1,20}$/.test(modelo)) throw invalido('O documento modelo é o número SEI de um documento (só algarismos).');
+  if (modelo && !/^\d{1,20}$/.test(modelo)) throw invalido('Documento modelo: informe o número SEI do documento (só algarismos).');
 }
 
 /** O que o painel mostra do documento novo: o que o núcleo devolve e, no fim, o que o usuário escolheu e o núcleo não lista. */
@@ -78,9 +78,9 @@ export async function incluirDocumentoNoSei(sei: Sei, referencia: string, a: Inc
     // Na mesma tela da criação: o id escolhido precisa continuar com o mesmo nome (a lista pode ter mudado).
     conferirTipos: (tipos) => {
       const t = tipos.find((x) => x.id === a.tipoDocumento.id);
-      if (!t) throw new ErroSei('SEI_ACAO_INDISPONIVEL', `O tipo "${a.tipoDocumento.nome}" não está disponível para esta unidade neste processo.`);
+      if (!t) throw new ErroSei('SEI_ACAO_INDISPONIVEL', `O tipo “${a.tipoDocumento.nome}” não está disponível para esta unidade neste processo.`);
       if (normalizarTexto(t.nome) !== normalizarTexto(a.tipoDocumento.nome)) {
-        throw new ErroSei('ARGUMENTO_INVALIDO', `A lista de tipos do SEI mudou ("${a.tipoDocumento.nome}" agora é "${t.nome}"). Escolha o tipo de novo.`);
+        throw new ErroSei('ARGUMENTO_INVALIDO', `A lista de tipos do SEI mudou (“${a.tipoDocumento.nome}” agora é “${t.nome}”). Escolha o tipo de novo.`);
       }
     },
     acompanharCadastro: (f) => {

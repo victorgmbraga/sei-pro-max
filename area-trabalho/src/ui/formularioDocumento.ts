@@ -55,10 +55,10 @@ export function montarIncluirDocumento(v: ValoresDocumento, opcoes: Partial<Reco
   let hipotese: OpcaoAcao | undefined;
   if (v.nivel === 'restrito') {
     hipotese = opcoes.hipoteses_legais?.find((h) => h.id === v.hipoteseId);
-    if (!hipotese) return { erro: 'Documento restrito exige hipótese legal: escolha a hipótese.', campo: 'hipotese' };
+    if (!hipotese) return { erro: 'Documento restrito exige hipótese legal: escolha a hipótese na lista.', campo: 'hipotese' };
   }
   const modelo = soNumero(v.documentoModelo);
-  if (modelo && !/^\d{1,20}$/.test(modelo)) return { erro: 'Documento modelo: informe o número SEI (só algarismos).', campo: 'documentoModelo' };
+  if (modelo && !/^\d{1,20}$/.test(modelo)) return { erro: 'Documento modelo: informe o número SEI do documento (só algarismos).', campo: 'documentoModelo' };
   return {
     acao: {
       tipo: 'incluirDocumento',

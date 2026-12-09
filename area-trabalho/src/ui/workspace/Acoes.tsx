@@ -933,7 +933,7 @@ export function DialogoAcao({ dialogo, aoFechar }: { dialogo: DialogoAberto; aoF
         data-fase={fase}
         onKeyDown={teclas}
       >
-        <header>
+        <div class="sm-dialogo-cab">
           <div class="titulos">
             <h2 id={tituloId}>
               <I n={ICONE_ACAO[tipo]} t={17} />
@@ -942,7 +942,7 @@ export function DialogoAcao({ dialogo, aoFechar }: { dialogo: DialogoAberto; aoF
             <span class="sm-mono sm-suave">{p.protocolo}</span>
           </div>
           {!gravando && <BotaoIcone icone="fechar" rotulo="Fechar (Esc)" onClick={fechar} />}
-        </header>
+        </div>
         <div class="sm-dialogo-corpo">{corpo}</div>
         {rodape && <footer class="sm-dialogo-rodape">{rodape}</footer>}
       </div>

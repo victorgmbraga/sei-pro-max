@@ -55,7 +55,9 @@ demonstração com 1.200 processos fictícios. Parâmetros: `?n=3000` muda a qua
 Em **Configurações → Diagnóstico**, "Copiar diagnóstico" copia um resumo técnico do que o SEI Pro Max encontrou na tela
 (versões, estruturas, contagens, códigos de erro), sem número de processo ou documento, nomes, unidade nem endereço do
 SEI. "Ver o texto" mostra exatamente o que será copiado. Não mande prints do SEI real com dados de processos. Para
-testar as funções novas num SEI 5, siga o [roteiro](../docs/ROTEIRO-SEI5.md).
+testar as funções novas num SEI 5, siga o [roteiro](../docs/ROTEIRO-SEI5.md): os mesmos passos estão em
+**Configurações → Roteiro de teste no SEI 5**, onde cada um pode ser marcado como certo, errado ou não feito, e as
+marcações vão no diagnóstico.
 
 Foco atual: **SEI 5 ou mais novo** em **Brave, Chrome ou Edge**. SEI 4.x e Firefox ficam para depois.
 

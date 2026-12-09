@@ -371,6 +371,24 @@ describe('sigilo: nenhuma requisição', () => {
   });
 });
 
+describe('nada sai para outro servidor', () => {
+  it('formulário cujo action aponta para outro servidor: a gravação é recusada antes de sair', async () => {
+    // Variação da tela real de anotação: o `action` do formulário passa a apontar para outro servidor. (Links da árvore
+    // o núcleo já lê relativos; o `action` do formulário ele segue como vier.)
+    seiFalso();
+    const rede = globalThis.fetch;
+    vi.stubGlobal('fetch', async (e: string, i: RequestInit = {}) => {
+      const r = await rede(e, i);
+      if (!String(e).includes('acao=anotacao_registrar') || (i.method ?? 'GET') !== 'GET') return r;
+      const html = Buffer.from(await r.arrayBuffer()).toString('latin1').replace('action="controlador.php?acao=anotacao_registrar', 'action="https://outro.exemplo.com/sei/controlador.php?acao=anotacao_registrar');
+      return resposta(html, r.url);
+    });
+    await expect(fonte().executarAcao(p148265(), { tipo: 'anotacao', texto: 'Anotação fictícia', prioridade: false }, { aplicar: true })).rejects.toMatchObject({ codigo: 'SEI_RESPOSTA_INESPERADA' });
+    expect(pedidos.map((x) => new URL(x.url).origin)).toEqual(pedidos.map(() => BASE.origin));
+    expect(posts()).toEqual([]);
+  });
+});
+
 describe('fonte do SEI real: opcoesAcao', () => {
   it('usuários: da tela real de atribuição, sem a opção vazia', async () => {
     seiFalso();

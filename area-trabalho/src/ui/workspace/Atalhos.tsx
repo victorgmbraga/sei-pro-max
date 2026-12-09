@@ -41,14 +41,14 @@ export function SecaoAtalhos() {
     if (e.key === 'Escape') {
       cancelado.current = true;
       setCapturando(null);
-      setMensagem(`Alteração cancelada. "${desc}" continua com ${teclas[id]}.`);
+      setMensagem(`Alteração cancelada. “${desc}” continua com ${teclas[id]}.`);
       return;
     }
     const r = trocarTecla(escolhas, id, e);
     if ('motivo' in r) {
       setMensagem(
         r.motivo === 'conflito' && r.outro
-          ? `A tecla ${rotuloTecla(e.key)} já é de "${definicaoComando(r.outro).descricao}". Escolha outra ou altere aquela antes.`
+          ? `A tecla ${rotuloTecla(e.key)} já é de “${definicaoComando(r.outro).descricao}”. Escolha outra ou altere aquela antes.`
           : r.motivo === 'modificador'
             ? 'Use uma tecla sozinha, sem Ctrl, Alt ou ⌘. Pressione outra tecla, ou Esc para cancelar.'
             : 'Esta tecla não pode ser atalho (Esc, Tab, Enter, espaço e setas são reservadas). Pressione uma letra, um número ou um sinal.',
@@ -101,12 +101,12 @@ export function SecaoAtalhos() {
                   <Botao
                     pequeno
                     variante={emCaptura ? 'primario' : 'padrao'}
-                    aria-label={emCaptura ? `Pressione a nova tecla para ${c.descricao}; Esc cancela` : `Alterar a tecla de ${c.descricao}`}
+                    aria-label={emCaptura ? `Pressione uma tecla para ${c.descricao}; Esc cancela` : `Alterar a tecla de ${c.descricao}`}
                     aria-pressed={emCaptura}
                     onClick={() => {
                       cancelado.current = false;
                       setCapturando(emCaptura ? null : c.id);
-                      setMensagem(emCaptura ? '' : `Pressione a nova tecla para "${c.descricao}". Esc cancela.`);
+                      setMensagem(emCaptura ? '' : `Pressione a nova tecla para “${c.descricao}”. Esc cancela.`);
                     }}
                     onKeyDown={emCaptura ? capturar(c.id) : undefined}
                     onBlur={() => {
@@ -118,7 +118,7 @@ export function SecaoAtalhos() {
                   >
                     {emCaptura ? 'Pressione uma tecla…' : 'Alterar'}
                   </Botao>
-                  <Botao pequeno variante="fantasma" disabled={!alterado} aria-label={`Restaurar a tecla padrão de ${c.descricao}`} onClick={() => restaurar(c.id)}>
+                  <Botao pequeno variante="fantasma" disabled={!alterado} aria-label={`Restaurar padrão: ${c.descricao}`} onClick={() => restaurar(c.id)}>
                     Restaurar padrão
                   </Botao>
                 </td>

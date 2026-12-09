@@ -33,7 +33,7 @@ import { ROTULO_ACAO, type AcaoProcesso, type ResultadoAcao } from '../../domini
 import type { ItemExterno, OrigemExterna } from '../../dominio/externos';
 import { processoExterno } from '../../dominio/externos';
 import type { LeituraTabela, Processo } from '../../dominio/processos';
-import { linkMesmaOrigem } from '../../seguranca/urls';
+import { fetchSoDaOrigem, linkMesmaOrigem } from '../../seguranca/urls';
 import type { ContextoSessao, DestinoNativo, FonteDados, ResultadoLista, SondasPagina } from '../fonte';
 import { lerFavoritos, lerHistorico } from './externos';
 import { criarFavoritador } from './favoritar'; // Fase 2 · B
@@ -195,7 +195,7 @@ export interface DependenciasFonteSei {
 
 export function criarFonteSei(dep: DependenciasFonteSei): FonteDados {
   const viva = (): Pagina => paginaDe(dep.doc, dep.url);
-  const sei = new SeiDoPainel(dep.url, viva);
+  const sei = new SeiDoPainel(dep.url, viva, { fetch: fetchSoDaOrigem(dep.url) });
   const ctx = lerContexto(viva());
   const contexto: ContextoSessao = {
     host: ctx.host,

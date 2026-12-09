@@ -191,13 +191,14 @@
 .sm-item .protocolo { font-family: var(--sm-fonte-mono); font-size: 12px; }
 .sm-item.nao-visto .protocolo { font-weight: 700; }
 .sm-item .lado { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; flex: none; }
-.sm-item input[type="checkbox"] { margin-top: 3px; accent-color: var(--sm-acento); }
+.sm-marca { flex: none; display: inline-grid; place-items: center; width: 14px; height: 14px; margin-top: 3px; border: 1px solid var(--sm-texto-fraco); border-radius: 3px; background: var(--sm-superficie); color: var(--sm-acento-texto); cursor: pointer; }
+.sm-marca.marcada { background: var(--sm-acento); border-color: var(--sm-acento); }
 
 /* Quadro (Kanban) */
 .sm-quadro { flex: 1; min-height: 0; display: flex; gap: var(--sm-e-5); padding: var(--sm-e-5) var(--sm-e-6); overflow-x: auto; align-items: flex-start; }
 .sm-coluna { flex: none; width: 280px; max-height: 100%; display: flex; flex-direction: column; border-radius: var(--sm-raio-xl); background: var(--sm-superficie-2); border: 1px solid var(--sm-borda); }
-.sm-coluna header { display: flex; align-items: center; gap: var(--sm-e-3); padding: var(--sm-e-4) var(--sm-e-5); font-weight: var(--sm-peso-forte); font-size: var(--sm-texto-sm); }
-.sm-coluna header .n { color: var(--sm-texto-fraco); font-weight: var(--sm-peso-normal); margin-left: auto; }
+.sm-coluna-cab { display: flex; align-items: center; gap: var(--sm-e-3); padding: var(--sm-e-4) var(--sm-e-5); font-weight: var(--sm-peso-forte); font-size: var(--sm-texto-sm); }
+.sm-coluna-cab .n { color: var(--sm-texto-fraco); font-weight: var(--sm-peso-normal); margin-left: auto; }
 .sm-coluna .cartoes { overflow-y: auto; padding: 0 var(--sm-e-4) var(--sm-e-4); display: flex; flex-direction: column; gap: var(--sm-e-3); }
 .sm-cartao { display: flex; flex-direction: column; gap: var(--sm-e-2); padding: var(--sm-e-4) var(--sm-e-5); border: 1px solid var(--sm-borda); border-radius: var(--sm-raio-lg); background: var(--sm-superficie); cursor: pointer; text-align: left; box-shadow: var(--sm-sombra-1); width: 100%; }
 .sm-cartao:hover { border-color: var(--sm-borda-forte); }
@@ -317,6 +318,7 @@
 /* Configuracoes e pesquisa */
 .sm-pagina { flex: 1; overflow-y: auto; padding: var(--sm-e-6) var(--sm-e-8) var(--sm-e-9); }
 .sm-pagina > * { max-width: 760px; }
+.sm-pagina > h1 { margin: 0 0 var(--sm-e-6); font-size: var(--sm-texto-xl); font-weight: var(--sm-peso-forte); }
 .sm-pagina section { margin-bottom: var(--sm-e-8); }
 .sm-pagina h2 { margin: 0 0 var(--sm-e-2); font-size: var(--sm-texto-lg); font-weight: var(--sm-peso-forte); }
 .sm-pagina p.ajuda { margin: 0 0 var(--sm-e-5); color: var(--sm-texto-suave); font-size: var(--sm-texto-sm); }
@@ -357,7 +359,7 @@
 .sm-paleta footer { display: flex; gap: var(--sm-e-6); padding: var(--sm-e-3) var(--sm-e-5); border-top: 1px solid var(--sm-borda); color: var(--sm-texto-fraco); font-size: var(--sm-texto-xs); }
 .sm-paleta footer span { display: inline-flex; gap: var(--sm-e-2); align-items: center; }
 .sm-dialogo { width: min(560px, calc(100vw - 32px)); max-height: 76vh; overflow-y: auto; border-radius: var(--sm-raio-xl); border: 1px solid var(--sm-borda); background: var(--sm-elevada); box-shadow: var(--sm-sombra-3); padding: var(--sm-e-6) var(--sm-e-7); }
-.sm-dialogo header { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--sm-e-5); }
+.sm-dialogo-cab { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--sm-e-5); }
 .sm-dialogo h2 { margin: 0; font-size: var(--sm-texto-lg); }
 
 /* Ações do processo: menu e diálogo (formulário -> prévia -> confirmação) */
@@ -365,7 +367,7 @@
 .sm-veu-acao { padding-top: 8vh; }
 .sm-dialogo-acao { width: min(600px, calc(100vw - 32px)); max-height: 84vh; display: flex; flex-direction: column; padding: 0; overflow: hidden; }
 .sm-dialogo-acao:focus { outline: none; }
-.sm-dialogo-acao > header { flex: none; align-items: flex-start; margin: 0; padding: var(--sm-e-6) var(--sm-e-7) var(--sm-e-5); border-bottom: 1px solid var(--sm-borda); }
+.sm-dialogo-acao > .sm-dialogo-cab { flex: none; align-items: flex-start; margin: 0; padding: var(--sm-e-6) var(--sm-e-7) var(--sm-e-5); border-bottom: 1px solid var(--sm-borda); }
 .sm-dialogo-acao .titulos { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .sm-dialogo-acao h2 { display: flex; align-items: center; gap: var(--sm-e-3); }
 .sm-dialogo-acao .titulos .sm-mono { font-size: var(--sm-texto-sm); }
@@ -420,13 +422,13 @@
 @media (max-width: 760px) {
   .sm-veu-acao { padding-top: 4vh; }
   .sm-dialogo-acao { max-height: 92vh; }
-  .sm-dialogo-acao > header, .sm-dialogo-corpo, .sm-dialogo-rodape { padding-left: var(--sm-e-5); padding-right: var(--sm-e-5); }
+  .sm-dialogo-acao > .sm-dialogo-cab, .sm-dialogo-corpo, .sm-dialogo-rodape { padding-left: var(--sm-e-5); padding-right: var(--sm-e-5); }
 }
 
 /* Aviso flutuante (toast) */
 .sm-avisos { position: absolute; right: var(--sm-e-6); bottom: var(--sm-e-6); z-index: var(--sm-z-aviso); display: flex; flex-direction: column; gap: var(--sm-e-3); pointer-events: none; }
 .sm-aviso { pointer-events: auto; display: flex; align-items: center; gap: var(--sm-e-4); max-width: 420px; padding: var(--sm-e-4) var(--sm-e-5); border-radius: var(--sm-raio-lg); background: var(--sm-texto); color: var(--sm-fundo); box-shadow: var(--sm-sombra-2); font-size: var(--sm-texto-sm); }
-.sm-aviso.erro { background: var(--sm-perigo); color: #fff; }
+.sm-aviso.erro { background: var(--sm-perigo); color: var(--sm-acento-texto); }
 
 @media (max-width: 1100px) {
   .sm-painel:not(.tela-cheia) { position: absolute; top: 0; right: 0; bottom: 0; z-index: 9; box-shadow: var(--sm-sombra-3); max-width: 92vw; }
@@ -449,6 +451,8 @@
   .sm-marca .nome { display: none; }
 }
 @media (forced-colors: active) {
+  .sm-marca { border-color: CanvasText; }
+  .sm-marca.marcada { background: Highlight; border-color: Highlight; color: HighlightText; }
   .sm-linha[aria-selected="true"], .sm-item[aria-selected="true"] { outline: 2px solid Highlight; }
   .sm-previa td.depois { outline: 1px solid CanvasText; }
   .sm-nav-item[aria-current="page"] { outline: 2px solid Highlight; }
@@ -556,3 +560,12 @@
 @media (forced-colors: active) {
   .sm-doc-marcavel:has(.sm-marca-pdf:checked) { outline: 1px solid Highlight; }
 }
+
+/* Roteiro de teste no SEI 5 (Configurações) */
+.sm-roteiro > summary { cursor: pointer; padding: var(--sm-e-3) 0; font-size: var(--sm-texto-sm); font-weight: var(--sm-peso-medio); color: var(--sm-texto); }
+.sm-roteiro-bloco { display: flex; flex-direction: column; gap: var(--sm-e-4); margin: var(--sm-e-5) 0; }
+.sm-roteiro-bloco h3 { margin: 0; font-size: var(--sm-texto-md); font-weight: var(--sm-peso-forte); }
+.sm-passo { gap: var(--sm-e-3); }
+.sm-passo .ajuda { margin: 0; font-size: var(--sm-texto-sm); color: var(--sm-texto-suave); }
+.sm-passo input[type="radio"] { margin: 0; accent-color: var(--sm-acento); }
+

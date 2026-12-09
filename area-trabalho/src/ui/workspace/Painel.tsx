@@ -399,8 +399,9 @@ function Tramitacoes({ p }: { p: Processo }) {
       </div>
     );
   const itens = r.dados?.itens ?? [];
+  // Região rolável sem nada focável dentro: o tabIndex deixa rolar pelo teclado (setas, PgDn).
   return (
-    <div class="sm-rolagem" style={{ flex: 1 }}>
+    <div class="sm-rolagem" style={{ flex: 1 }} tabIndex={0} role="region" aria-label="Tramitações do processo">
       <div class="sm-fraco" style={{ padding: '12px 20px 0', fontSize: '12px' }}>
         Histórico resumido do SEI: {plural(itens.length, 'andamento', 'andamentos')}
         {r.dados && r.dados.total > itens.length ? ` de ${numero(r.dados.total)}` : ''}, do mais recente ao mais antigo.
@@ -636,8 +637,8 @@ function Detalhes({ p, detalhe }: { p: Processo; detalhe?: DetalheProcesso }) {
           </div>
           <p class="sm-fraco" style={{ fontSize: '12px', margin: '8px 0 0' }}>
             {acoesDoProcesso(p, detalhe).length
-              ? 'As ações do botão "Ações" (anotação, atribuição, marcador, andamento, envio...) mostram uma prévia antes de gravar. As demais ações de escrita são feitas na interface original ("Abrir no SEI").'
-              : 'Neste processo, as ações de escrita são feitas na interface original (botão "Abrir no SEI").'}
+              ? 'As ações do botão “Ações” (anotação, atribuição, marcador, andamento, envio…) mostram uma prévia antes de gravar. As demais ações de escrita são feitas na interface original (“Abrir no SEI”).'
+              : 'Neste processo, as ações de escrita são feitas na interface original (botão “Abrir no SEI”).'}
           </p>
         </section>
       )}

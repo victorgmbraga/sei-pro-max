@@ -4,7 +4,7 @@ import { areaMemoria } from '../../../sei-comum/src/armazenamento/area';
 import { criarCacheLimitado, criarLimitador } from '../../src/adaptadores/sei/cache';
 import { chavePreferencias, criarArmazemPreferencias, LIMITES, normalizar, preferenciasPadrao } from '../../src/persistencia/preferencias';
 import { codigoDoErro, mensagemParaUsuario, registrarFalha, sessaoExpirada } from '../../src/seguranca/registro';
-import { linkDaExtensao, linkMesmaOrigem } from '../../src/seguranca/urls';
+import { fetchSoDaOrigem, linkDaExtensao, linkMesmaOrigem } from '../../src/seguranca/urls';
 import { colunasQueCabem, FIXAS } from '../../src/ui/colunas';
 import { calcularJanela } from '../../src/ui/virtual';
 
@@ -21,6 +21,19 @@ describe('links (segurança)', () => {
       expect(linkMesmaOrigem(l as string, BASE)).toBeUndefined();
     },
   );
+  it('fetchSoDaOrigem: só deixa sair requisição para a origem do SEI', async () => {
+    const saiu: string[] = [];
+    const rede = (async (e: RequestInfo | URL) => {
+      saiu.push(String(e));
+      return new Response('ok');
+    }) as typeof fetch;
+    const f = fetchSoDaOrigem(BASE, rede);
+    await f('https://sei.exemplo.gov.br/sei/controlador.php?acao=x', { method: 'POST' });
+    await f(new URL('https://sei.exemplo.gov.br/sei/y'));
+    for (const fora of ['https://outro.exemplo.com/sei/controlador.php?acao=x', '//outro.exemplo.com/x', 'http://sei.exemplo.gov.br/sei/x', 'javascript:alert(1)', 'data:text/html,x'])
+      await expect(f(fora)).rejects.toMatchObject({ codigo: 'SEI_RESPOSTA_INESPERADA' });
+    expect(saiu).toEqual(['https://sei.exemplo.gov.br/sei/controlador.php?acao=x', 'https://sei.exemplo.gov.br/sei/y']);
+  });
   it('linkDaExtensao só aceita a própria origem', () => {
     expect(linkDaExtensao('../html/x.html', 'chrome-extension://abc/js/y.js')).toBe('chrome-extension://abc/html/x.html');
     expect(linkDaExtensao('https://mal.exemplo/x', 'chrome-extension://abc/js/y.js')).toBeUndefined();

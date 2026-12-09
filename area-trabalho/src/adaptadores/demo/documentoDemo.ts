@@ -62,7 +62,7 @@ export function planejarDocumentoDemo(p: Processo, a: IncluirDocumento, o: { num
   let hipotese: string | undefined;
   if (a.nivel === 'restrito') {
     const h = a.hipotese && HIPOTESES_DEMO.find((x) => x.id === a.hipotese!.id);
-    if (!h) throw invalido('Documento restrito exige hipótese legal. Escolha a hipótese na lista.');
+    if (!h) throw invalido('Documento restrito exige hipótese legal: escolha a hipótese na lista.');
     hipotese = h.nome;
   }
   const modelo = (a.documentoModelo ?? '').replace(/[\s.\-/]/g, '');

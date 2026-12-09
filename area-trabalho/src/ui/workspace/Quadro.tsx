@@ -78,7 +78,7 @@ export function Quadro() {
           const aceitaAqui = !!arrasto && arrasto.origem !== g.chave && !!acaoDaColuna(s.colunas, g.chave);
           const recusa = !!arrasto && arrasto.origem !== g.chave && !aceitaAqui;
           return (
-            <section
+            <div
               class={`sm-coluna${aceitaAqui ? ' aceita-soltar' : ''}${recusa ? ' recusa-soltar' : ''}${aceitaAqui && sobre === g.chave ? ' sobre' : ''}`}
               role="listitem"
               key={g.chave}
@@ -103,13 +103,13 @@ export function Quadro() {
                 soltar(g.chave);
               }}
             >
-              <header>
+              <div class="sm-coluna-cab">
                 <span class="sm-trunca" title={g.rotulo} style={{ color: g.tom === 'perigo' ? 'var(--sm-perigo)' : g.tom === 'aviso' ? 'var(--sm-aviso)' : undefined }}>
                   {g.rotulo}
                 </span>
                 {recusa && <span class="sm-nao-aceita">não aceita</span>}
                 <span class="n">{numero(g.itens.length)}</span>
-              </header>
+              </div>
               <div class="cartoes">
                 {g.itens.slice(0, limite).map((p) => {
                   const pr = prazoDe(p, ctx);
@@ -177,7 +177,7 @@ export function Quadro() {
                   </Botao>
                 )}
               </div>
-            </section>
+            </div>
           );
         })}
       </div>

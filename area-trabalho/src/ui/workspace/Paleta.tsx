@@ -159,7 +159,7 @@ export function Paleta() {
     const saida: Comando[] = [];
     const numero = pareceNumero(q);
     if (numero) {
-      saida.push({ id: 'localizar', grupo: 'Localizar no SEI', rotulo: `Localizar "${numero}" no SEI`, sub: 'processo ou documento, pela pesquisa rápida do SEI', icone: 'busca', chaves: '', executar: () => void ws.localizar(numero) });
+      saida.push({ id: 'localizar', grupo: 'Localizar no SEI', rotulo: `Localizar “${numero}” no SEI`, sub: 'processo ou documento, pela pesquisa rápida do SEI', icone: 'busca', chaves: '', executar: () => void ws.localizar(numero) });
     }
     // Comandos cujo NOME casa vêm antes dos processos; os que só casam pela descrição, depois. Prefixo antes de trecho.
     const peloNome = termo ? comandos.filter((c) => casa(normalizarTexto(c.rotulo))) : [];
@@ -280,10 +280,10 @@ export function Ajuda() {
   return (
     <div class="sm-veu" onMouseDown={(e) => { if (e.target === e.currentTarget) fechar(); }}>
       <div class="sm-dialogo" role="dialog" aria-modal="true" aria-labelledby="sm-ajuda-titulo" tabIndex={-1} ref={ref} onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fechar(); } }}>
-        <header>
+        <div class="sm-dialogo-cab">
           <h2 id="sm-ajuda-titulo">Atalhos de teclado</h2>
           <BotaoIcone icone="fechar" rotulo="Fechar" onClick={fechar} />
-        </header>
+        </div>
         <table class="sm-tabela-simples">
           <tbody>
             {atalhosDaAjuda(teclas).map(([teclasDaLinha, desc]) => (

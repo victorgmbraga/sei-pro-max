@@ -230,7 +230,7 @@ export function criarLocais(d: DependenciasLocais): Locais {
       ]);
       const mapa = aplicar(aplicar(lidas, pendentes), store.get().notas);
       pendentes = null;
-      store.set({ notas: mapa, notasCarregadas: true });
+      store.set({ notas: mapa, notasCarregadas: true, notasDisponiveis: notas.disponivel });
     },
     encerrar() {
       for (const p of paradas.splice(0)) p();

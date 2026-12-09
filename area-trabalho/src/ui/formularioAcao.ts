@@ -142,7 +142,7 @@ export function montarAcao(tipo: TipoAcao, v: ValoresAcao, opcoes: Partial<Recor
     case 'anotacao': {
       if (v.remover) return { acao: { tipo, texto: '', prioridade: false } };
       const texto = v.texto.trim();
-      if (!texto) return { erro: 'Escreva a anotação ou marque "Remover anotação".', campo: 'texto' };
+      if (!texto) return { erro: 'Escreva a anotação ou marque “Remover anotação”.', campo: 'texto' };
       if (texto.length > LIMITE.anotacao) return { erro: `A anotação passa de ${LIMITE.anotacao} caracteres.`, campo: 'texto' };
       return { acao: { tipo, texto, prioridade: v.prioridade } };
     }
@@ -155,7 +155,7 @@ export function montarAcao(tipo: TipoAcao, v: ValoresAcao, opcoes: Partial<Recor
     case 'atribuir': {
       if (v.remover) return { acao: { tipo, usuario: null } };
       const usuario = opcoes.usuarios?.find((u) => u.id === v.usuarioId);
-      if (!usuario) return { erro: 'Escolha a pessoa da unidade ou marque "Remover atribuição".', campo: 'usuario' };
+      if (!usuario) return { erro: 'Escolha a pessoa da unidade ou marque “Remover atribuição”.', campo: 'usuario' };
       return { acao: { tipo, usuario } };
     }
     case 'marcador': {
@@ -201,7 +201,7 @@ export function montarAcao(tipo: TipoAcao, v: ValoresAcao, opcoes: Partial<Recor
 export function avisoDeImpacto(a: AcaoProcesso): string | null {
   if (a.tipo === 'andamento') return 'O andamento fica registrado no histórico do processo e não pode ser apagado depois.';
   if (a.tipo === 'concluir') return 'O processo será concluído e sairá da caixa desta unidade. Para voltar, será preciso reabri-lo.';
-  if (a.tipo === 'enviar' && !a.manterAberto) return 'O processo sairá da caixa desta unidade. Para mantê-lo aqui também, marque "Manter aberto nesta unidade".';
+  if (a.tipo === 'enviar' && !a.manterAberto) return 'O processo sairá da caixa desta unidade. Para mantê-lo aqui também, marque “Manter aberto nesta unidade”.';
   return null;
 }
 

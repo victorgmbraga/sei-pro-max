@@ -145,5 +145,7 @@ describe('diagnóstico', () => {
     if (s.contexto.unidade.sigla) expect(texto).not.toMatch(new RegExp(`\\b${s.contexto.unidade.sigla.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`));
     expect(texto).toContain('#tblProcessosGerados sim');
     expect(texto).toMatch(/lidos na tela \d+/);
+    // Se o usuário e a unidade foram lidos (as notas e "novos" dependem disso), só como sim/não.
+    expect(texto).toContain(`Usuário identificado: ${s.contexto.usuario.login ? 'sim' : 'não'}; unidade identificada: ${s.contexto.unidade.id ? 'sim' : 'não'}`);
   });
 });

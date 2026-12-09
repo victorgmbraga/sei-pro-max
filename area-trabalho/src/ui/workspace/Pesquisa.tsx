@@ -16,6 +16,7 @@ export function Pesquisa() {
   const avancada = ws.fonte.linkNativo('pesquisa');
   return (
     <div class="sm-pagina">
+      <h1>Pesquisa</h1>
       <section>
         <h2>Localizar processo ou documento</h2>
         <p class="ajuda">

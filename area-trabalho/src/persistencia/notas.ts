@@ -8,6 +8,8 @@
  * - Limites: `LIMITES_NOTAS.texto` caracteres por nota e `LIMITES_NOTAS.quantidade` notas. Passou do limite: a nova
  *   é recusada com mensagem; nenhuma nota antiga é apagada sozinha.
  * - Processo sigiloso não tem nota (recusado aqui; a interface nem oferece).
+ * - Sem login identificado na tela do SEI, as notas ficam DESLIGADAS (`disponivel: false`): numa chave comum, a nota
+ *   de uma pessoa apareceria para outra que usasse o mesmo navegador. Nada é lido nem gravado.
  * - Tudo que é lido passa por `normalizarNota`: valor corrompido é ignorado. Texto vazio (ou só espaços) apaga a nota.
  */
 import type { Area } from '../../../sei-comum/src/armazenamento/area';
@@ -20,7 +22,10 @@ export interface NotaLocal {
   atualizadoEm: number;
 }
 
-export type CodigoErroNota = 'NOTA_SIGILOSO' | 'NOTA_LONGA' | 'NOTA_LIMITE' | 'NOTA_ID' | 'NOTA_ARMAZENAMENTO';
+export type CodigoErroNota = 'NOTA_SIGILOSO' | 'NOTA_LONGA' | 'NOTA_LIMITE' | 'NOTA_ID' | 'NOTA_ARMAZENAMENTO' | 'NOTA_USUARIO';
+
+/** Por que as notas estão desligadas (sem login identificado). Texto para o usuário. */
+export const NOTAS_SEM_USUARIO = 'Nota local desligada: o SEI Pro Max não identificou o seu usuário nesta tela do SEI, e sem isso a nota poderia aparecer para outra pessoa que use este navegador.';
 
 /** Recusa da nota. A mensagem é para o usuário e não cita o texto nem o processo. */
 export class ErroNota extends Error {
@@ -57,6 +62,8 @@ export function normalizarNota(bruto: unknown): NotaLocal | null {
 }
 
 export interface ArmazemNotas {
+  /** `false` quando o usuário não foi identificado: nada é lido nem gravado (ver `NOTAS_SEM_USUARIO`). */
+  readonly disponivel: boolean;
   /** Todas as notas desta instância e usuário (id do processo → nota). */
   carregar(): Promise<Map<string, NotaLocal>>;
   /**
@@ -72,6 +79,17 @@ export interface ArmazemNotas {
 }
 
 export function criarArmazemNotas(area: Area, host: string, login: string, agora: () => number = () => Date.now()): ArmazemNotas {
+  if (!login.trim())
+    return {
+      disponivel: false,
+      carregar: async () => new Map(),
+      salvar: async () => {
+        throw new ErroNota('NOTA_USUARIO', NOTAS_SEM_USUARIO);
+      },
+      apagar: async () => {},
+      apagarTodas: async () => 0,
+      aoMudar: () => () => {},
+    };
   const prefixo = prefixoNotas(host, login);
 
   async function chavesDasNotas(): Promise<string[]> {
@@ -96,6 +114,7 @@ export function criarArmazemNotas(area: Area, host: string, login: string, agora
     new ErroNota('NOTA_ARMAZENAMENTO', 'Não foi possível gravar a nota neste navegador (armazenamento cheio ou indisponível).');
 
   return {
+    disponivel: true,
     carregar: lerTodas,
 
     async salvar(p, texto) {

@@ -121,7 +121,7 @@ function Cartao({ idProcesso, alvo }: { idProcesso: string; alvo: Alvo }) {
         {!suporta ? (
           <span class="sm-fraco">{d.externo || d.formato === 'pdf' ? 'PDF e documento externo: a prévia mostra só os dados acima.' : 'Sem trecho para este documento.'}</span>
         ) : !ligada ? (
-          <span class="sm-fraco">Trecho do conteúdo: ligue "Prévia do conteúdo ao passar o mouse" em Configurações.</span>
+          <span class="sm-fraco">Trecho do conteúdo: ligue “Prévia do conteúdo ao passar o mouse” em Configurações.</span>
         ) : trecho.estado === 'pronto' ? (
           <p data-trecho="">{trecho.texto || 'Documento sem texto.'}</p>
         ) : trecho.estado === 'lendo' ? (

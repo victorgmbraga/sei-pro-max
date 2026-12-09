@@ -12,6 +12,7 @@ import { VISOES, type IdVisao } from '../dominio/visoes';
 import { normalizarAtalhos, type EscolhasAtalhos } from '../dominio/atalhos';
 import { MAX_CRITERIOS, type PorVisao } from '../dominio/filtrosVisao';
 import { normalizarPorVisao } from './porVisao';
+import { normalizarMarcas, type MarcasRoteiro } from '../dominio/roteiro';
 
 export type Tema = 'auto' | 'claro' | 'escuro';
 export type Densidade = 'confortavel' | 'compacta';
@@ -65,6 +66,8 @@ export interface Preferencias {
   // Fase 2 · C
   /** Ler um trecho do documento ao parar o mouse sobre ele na lista de documentos. Desligado por padrão. */
   previaConteudo: boolean;
+  /** Marcações do roteiro de teste no SEI 5 (`dominio/roteiro.ts`): só número do passo e certo/errado/não fiz. */
+  roteiro: MarcasRoteiro;
 }
 
 export const LIMITES = {
@@ -95,6 +98,7 @@ export function preferenciasPadrao(): Preferencias {
     porVisao: {},
     atalhos: {},
     previaConteudo: false, // Fase 2 · C
+    roteiro: {},
   };
 }
 
@@ -145,6 +149,7 @@ export function normalizar(bruto: unknown): Preferencias {
     porVisao: normalizarPorVisao(b.porVisao, { ordem: normalizarOrdem, agrupar: (v) => (AGRUPAMENTOS.includes(v as AgruparPor) ? (v as AgruparPor) : undefined) }),
     atalhos: normalizarAtalhos(b.atalhos),
     previaConteudo: b.previaConteudo === true, // Fase 2 · C
+    roteiro: normalizarMarcas(b.roteiro),
   };
 }
 

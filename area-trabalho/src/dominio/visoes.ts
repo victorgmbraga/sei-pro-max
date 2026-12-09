@@ -62,7 +62,7 @@ export const VISAO_CONFIGURACOES: DefinicaoVisao = {
   rotulo: 'Configurações',
   icone: 'engrenagem',
   tipo: 'configuracoes',
-  dica: 'Tema, densidade, colunas e privacidade',
+  dica: 'Tema, lista, atalhos, notas, privacidade e diagnóstico',
   secao: 'ferramentas',
 };
 

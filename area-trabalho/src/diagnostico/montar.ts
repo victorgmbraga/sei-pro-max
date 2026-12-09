@@ -10,6 +10,7 @@ import type { FonteDados } from '../adaptadores/fonte';
 import type { EstadoWorkspace } from '../estado/workspace';
 import type { FalhaRegistrada } from '../seguranca/registro';
 import { contadoresDaSessao } from './contadores';
+import { linhaRoteiro } from '../dominio/roteiro';
 
 export interface AmbienteDiagnostico {
   /** `version_name` (ou `version`) do manifesto. */
@@ -58,6 +59,8 @@ export function montarDiagnostico(s: EstadoWorkspace, fonte: FonteDados, falhas:
     if (sd.visaoControle) l.push(`Visão do Controle: ${identificador(sd.visaoControle)}`);
     l.push(`Contagens: ${Object.entries(sd.contagens).map(([k, v]) => `${k} ${v}`).join(', ') || '—'}`);
     l.push(`Links do menu: ${Object.entries(sd.linksMenu).map(([k, v]) => `${k} ${sim(v)}`).join(', ') || '—'}`);
+    // Só se foi lido, nunca o valor (as notas locais e "novos" dependem disso para separar por usuário e unidade).
+    l.push(`Usuário identificado: ${sim(!!c.usuario.login.trim())}; unidade identificada: ${sim(!!c.unidade.id.trim())}`);
   }
 
   const cg = s.carga;
@@ -116,7 +119,7 @@ export function montarDiagnostico(s: EstadoWorkspace, fonte: FonteDados, falhas:
   const ext = Object.entries(s.externos);
   if (ext.length) l.push(`Favoritos/Histórico do SEI Pro: ${ext.map(([k, r]) => `${k} ${r?.estado === 'erro' ? `erro ${identificador(r.codigo ?? '')}` : `${r?.estado} ${r?.dados?.length ?? 0}`}`).join(', ')}`);
   // Fase 2 · B: só contagens. O texto das notas locais nunca entra aqui.
-  l.push(`Notas locais: ${s.notasCarregadas ? s.notas.size : 'não carregadas'}; favoritos (estrelas) ${s.favoritos.size}`);
+  l.push(`Notas locais: ${!s.notasDisponiveis ? 'desligadas (usuário não identificado)' : s.notasCarregadas ? s.notas.size : 'não carregadas'}; favoritos (estrelas) ${s.favoritos.size}`);
 
   const cs = contadoresDaSessao();
   const lidas = (m: ReadonlyMap<string, number>) => [...m].map(([k, n]) => `${identificador(k)} ${n}`).join(', ') || '—';
@@ -142,6 +145,10 @@ export function montarDiagnostico(s: EstadoWorkspace, fonte: FonteDados, falhas:
   l.push('', '## Preferências');
   l.push(`Visão atual ${s.visao}; visão inicial ${p.visaoInicial}; modo ${p.modoLista}; densidade ${p.densidade}; tema ${p.tema}; abrir automaticamente ${sim(p.abrirAutomaticamente)}`);
   l.push(`Colunas: ${p.colunas.join(', ') || '—'}; filtros salvos ${p.filtrosSalvos.length}`);
+
+  // Roteiro de teste no SEI 5: só número do passo e a marcação (Configurações → Roteiro de teste).
+  const roteiro = linhaRoteiro(p.roteiro);
+  if (roteiro) l.push('', '## Roteiro de teste (docs/ROTEIRO-SEI5.md)', roteiro);
 
   l.push('', `## Falhas registradas nesta aba (${falhas.length}; só códigos)`);
   for (const f of falhas) l.push(`+${minutosSegundos(f.t)} ${identificador(f.onde)}: ${identificador(f.codigo)}`);

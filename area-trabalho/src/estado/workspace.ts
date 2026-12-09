@@ -133,6 +133,8 @@ export interface EstadoWorkspace {
   /** Notas locais (só neste navegador), por id do processo. */
   notas: ReadonlyMap<string, NotaLocal>;
   notasCarregadas: boolean;
+  /** `false`: sem usuário identificado, as notas locais ficam desligadas (`NOTAS_SEM_USUARIO`). */
+  notasDisponiveis: boolean;
   /** Ids dos processos favoritos (módulo Favoritos do SEI Pro). */
   favoritos: ReadonlySet<string>;
   /** Ids com favoritar/desfavoritar em curso. */
@@ -277,6 +279,7 @@ export function criarWorkspace(fonte: FonteDados, armazem: ArmazemPreferencias, 
     // Fase 2 · B
     notas: new Map(),
     notasCarregadas: false,
+    notasDisponiveis: true,
     favoritos: new Set(),
     favoritando: new Set(),
     focarNota: null,
@@ -899,7 +902,7 @@ export function criarWorkspace(fonte: FonteDados, armazem: ArmazemPreferencias, 
       if (!limpo || !s.busca.trim()) return;
       const filtro = { id: `f${agora().toString(36)}`, nome: limpo, visao: s.visao, busca: s.busca.trim() };
       mudarPrefs({ filtrosSalvos: [...s.prefs.filtrosSalvos.filter((f) => f.nome !== limpo), filtro].slice(-LIMITES.filtros) });
-      avisar(`Filtro "${limpo}" salvo.`, 'ok');
+      avisar(`Filtro “${limpo}” salvo.`, 'ok');
     },
 
     aplicarFiltro(id) {
@@ -915,7 +918,8 @@ export function criarWorkspace(fonte: FonteDados, armazem: ArmazemPreferencias, 
     },
 
     restaurarPadroes() {
-      const p = preferenciasPadrao();
+      // As marcações do roteiro de teste não são preferência: continuam.
+      const p = { ...preferenciasPadrao(), roteiro: store.get().prefs.roteiro };
       store.set({ prefs: p, ordem: p.ordem, agrupar: p.agrupar });
       armazem.gravar(p);
       avisar('Preferências restauradas.', 'ok');

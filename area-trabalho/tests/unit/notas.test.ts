@@ -4,7 +4,7 @@ import { areaMemoria } from '../../../sei-comum/src/armazenamento/area';
 import { criarFonteDemo } from '../../src/adaptadores/demo/fonteDemo';
 import { montarDiagnostico } from '../../src/diagnostico/montar';
 import { criarWorkspace } from '../../src/estado/workspace';
-import { chaveNota, criarArmazemNotas, ErroNota, LIMITES_NOTAS, normalizarNota, prefixoNotas } from '../../src/persistencia/notas';
+import { chaveNota, criarArmazemNotas, ErroNota, LIMITES_NOTAS, normalizarNota, NOTAS_SEM_USUARIO, prefixoNotas } from '../../src/persistencia/notas';
 import { criarArmazemPreferencias } from '../../src/persistencia/preferencias';
 
 const HOST = 'sei.exemplo.gov.br';
@@ -87,6 +87,20 @@ describe('armazém de notas', () => {
     expect(await b.salvar(comum('3'), 'editada')).toMatchObject({ texto: 'editada' });
   });
 
+  it('sem login identificado: desligadas; não lê a chave comum nem grava nada', async () => {
+    // Uma nota numa chave sem usuário (de antes desta regra, ou de outra pessoa no mesmo navegador) não aparece.
+    const area = areaMemoria({ [chaveNota(HOST, '', '7')]: { texto: 'de alguém', atualizadoEm: 1 } });
+    for (const login of ['', '   ']) {
+      const a = criarArmazemNotas(area, HOST, login);
+      expect(a.disponivel).toBe(false);
+      expect((await a.carregar()).size).toBe(0);
+      await expect(a.salvar(comum('8'), 'x')).rejects.toMatchObject({ codigo: 'NOTA_USUARIO', message: NOTAS_SEM_USUARIO });
+      expect(await a.apagarTodas()).toBe(0);
+    }
+    expect(Object.keys(await area.obter(null))).toEqual([chaveNota(HOST, '', '7')]);
+    expect(criarArmazemNotas(area, HOST, 'u').disponivel).toBe(true);
+  });
+
   it('avisa mudanças feitas por outra aba (só deste SEI e usuário)', async () => {
     const area = areaMemoria();
     const a = criarArmazemNotas(area, HOST, 'u');
@@ -146,6 +160,26 @@ describe('notas no workspace', () => {
     expect(await ws.salvarNota(sig.id, 'não pode')).toBe(false);
     expect(ws.store.get().aviso?.tom).toBe('erro');
     expect(Object.keys(await area.obter(null)).some((k) => k.includes('/notas/'))).toBe(false);
+    await ws.encerrar();
+  });
+
+  it('sem usuário identificado: o workspace sabe que as notas estão desligadas e o diagnóstico diz', async () => {
+    const area = areaMemoria();
+    const fonte = criarFonteDemo({ quantidade: 20, latencia: 0, hoje: new Date(2026, 11, 7) });
+    const ctx = fonte.contexto();
+    const ws = criarWorkspace(fonte, criarArmazemPreferencias(area, ctx.host, '', 0), {
+      sairParaOriginal: () => {},
+      hoje: () => '2026-12-07',
+      notas: criarArmazemNotas(area, ctx.host, ''),
+    });
+    await ws.iniciar();
+    await ate(() => ws.store.get().notasCarregadas);
+    expect(ws.store.get().notasDisponiveis).toBe(false);
+    const p = fonte.base.processos.find((x) => !x.sigiloso)!;
+    expect(await ws.salvarNota(p.id, 'não grava')).toBe(false);
+    expect(ws.store.get().aviso?.texto).toBe(NOTAS_SEM_USUARIO);
+    expect(Object.keys(await area.obter(null)).some((k) => k.includes('/notas/'))).toBe(false);
+    expect(montarDiagnostico(ws.store.get(), fonte, [], { agora: new Date(2026, 11, 7) })).toContain('Notas locais: desligadas (usuário não identificado)');
     await ws.encerrar();
   });
 

@@ -15,7 +15,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'preact/hooks';
 import type { Processo } from '../../dominio/processos';
 import { useStore } from '../../estado/store';
-import { LIMITES_NOTAS } from '../../persistencia/notas';
+import { LIMITES_NOTAS, NOTAS_SEM_USUARIO } from '../../persistencia/notas';
 import { Botao, BotaoIcone } from '../componentes/basicos';
 import { useWorkspace } from '../contexto';
 import { numero } from '../formato';
@@ -46,7 +46,7 @@ function rascunhosDe(ws: object): Map<string, string> {
 
 export function NotaLocalProcesso({ p }: { p: Processo }) {
   const ws = useWorkspace();
-  const s = useStore(ws.store, (e) => ({ nota: e.notas.get(p.id), carregadas: e.notasCarregadas, focar: e.focarNota === p.id }));
+  const s = useStore(ws.store, (e) => ({ nota: e.notas.get(p.id), carregadas: e.notasCarregadas, disponivel: e.notasDisponiveis, focar: e.focarNota === p.id }));
   const rascunhos = rascunhosDe(ws);
   // `null`: sem edição (a área mostra a nota salva).
   const [rascunho, setRascunhoEstado] = useState<string | null>(() => rascunhos.get(p.id) ?? null);
@@ -77,6 +77,17 @@ export function NotaLocalProcesso({ p }: { p: Processo }) {
   }, [s.focar]);
 
   if (p.sigiloso) return null;
+  if (!s.disponivel)
+    return (
+      <section class="sm-secao sm-nota-local" aria-labelledby={`${id}-t`}>
+        <h3 id={`${id}-t`}>
+          <I n="caneta" t={13} /> Nota local
+        </h3>
+        <p class="sm-fraco" style={{ margin: 0, fontSize: 'var(--sm-texto-sm)' }}>
+          {NOTAS_SEM_USUARIO}
+        </p>
+      </section>
+    );
 
   const salvar = async () => {
     if (!alterado || excedido || salvando) return;
@@ -190,7 +201,7 @@ export function IndicadorNota({ id }: { id: string }) {
 
 export function SecaoNotasLocais() {
   const ws = useWorkspace();
-  const s = useStore(ws.store, (e) => ({ n: e.notas.size, carregadas: e.notasCarregadas }));
+  const s = useStore(ws.store, (e) => ({ n: e.notas.size, carregadas: e.notasCarregadas, disponivel: e.notasDisponiveis }));
   const [confirmando, setConfirmando] = useState(false);
   const confirmar = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -205,10 +216,11 @@ export function SecaoNotasLocais() {
         Notas pessoais por processo. Ficam só neste navegador, separadas por SEI e usuário; não vão para o SEI, para o diagnóstico nem para lugar nenhum. Limite de{' '}
         {numero(LIMITES_NOTAS.quantidade)} notas de até {numero(LIMITES_NOTAS.texto)} caracteres.
       </p>
+      {!s.disponivel && <p class="ajuda">{NOTAS_SEM_USUARIO}</p>}
       <div class="sm-campo">
         <div class="textos">
           <span>Notas locais: {s.carregadas ? numero(s.n) : '…'}</span>
-          <span>Para escrever: aba Detalhes do processo, ou "Nota local do processo" na paleta (Ctrl+K).</span>
+          <span>Para escrever: aba Detalhes do processo, ou “Nota local do processo” na paleta (Ctrl+K).</span>
         </div>
         {!confirmando && (
           <Botao icone="fechar" disabled={!s.n} onClick={() => setConfirmando(true)}>

@@ -447,7 +447,7 @@ test('atalhos configuráveis: trocar a tecla de um comando, usar a nova; a antig
   await secao.getByRole('button', { name: 'Alterar a tecla de Próximo processo' }).click();
   await expect(mensagem).toContainText('Pressione a nova tecla');
   await p.keyboard.press('k');
-  await expect(mensagem).toContainText('já é de "Processo anterior"');
+  await expect(mensagem).toContainText('já é de “Processo anterior”');
   // Esc cancela.
   await p.keyboard.press('Escape');
   await expect(mensagem).toContainText('Alteração cancelada');
@@ -483,7 +483,7 @@ test('atalhos configuráveis: trocar a tecla de um comando, usar a nova; a antig
   await expect(ws.getByRole('navigation').getByRole('button', { name: /Recebidos/ })).toContainText(/\d+/);
   await ws.getByRole('navigation').getByRole('button', { name: 'Configurações' }).click();
   await expect(secao.locator('tr[data-comando="proximo"] .sm-kbd')).toHaveText('U');
-  await secao.getByRole('button', { name: 'Restaurar a tecla padrão de Próximo processo' }).click();
+  await secao.getByRole('button', { name: 'Restaurar padrão: Próximo processo' }).click();
   await expect(secao.locator('tr[data-comando="proximo"] .sm-kbd')).toHaveText('J');
   expect(erros).toEqual([]);
 });
@@ -763,7 +763,7 @@ test('prévia do documento: cartão ao parar o mouse e ao focar pelo teclado; tr
   const cartao = ws.getByRole('tooltip');
   await expect(cartao).toBeVisible();
   await expect(cartao).toContainText('Número SEI');
-  await expect(cartao).toContainText('ligue "Prévia do conteúdo ao passar o mouse" em Configurações');
+  await expect(cartao).toContainText('ligue “Prévia do conteúdo ao passar o mouse” em Configurações');
   await expect(interno).toHaveAttribute('aria-describedby', 'sm-previa-doc');
   await p.waitForTimeout(900);
   expect(await leituras()).toBe(0);
@@ -991,7 +991,7 @@ async function quadroPorMarcador(p: Pagina, ws: ReturnType<typeof workspace>) {
   });
   expect(id).toBeTruthy();
   const destino = ws.locator('.sm-coluna').filter({ hasNot: ws.locator('[data-cartao="' + id + '"]') }).filter({ hasNotText: /^Sem marcador/ }).first();
-  const nome = (await destino.locator('header > span').first().textContent())!.trim();
+  const nome = (await destino.locator('.sm-coluna-cab > span').first().textContent())!.trim();
   const cartao = ws.locator(`[data-cartao="${id}"]`);
   const protocolo = (await cartao.locator('.protocolo').textContent())!.trim();
   return { id, cartao, destino, nome, protocolo };
@@ -1017,7 +1017,7 @@ test('quadro: arrastar um cartão para outra coluna de marcador abre "Marcador" 
   const dialogo = ws.getByRole('dialog', { name: 'Marcador' });
   await expect(dialogo).toBeVisible();
   // O diálogo é do processo do cartão arrastado.
-  await expect(dialogo.getByRole('banner')).toContainText(protocolo);
+  await expect(dialogo.locator('.sm-dialogo-cab')).toContainText(protocolo);
   await expect(dialogo.getByText(`Aberto pelo quadro para adicionar o marcador “${nome}”`)).toBeVisible();
   const seletor = dialogo.getByRole('combobox', { name: 'Marcador' });
   await expect(seletor.locator('option:checked')).toHaveText(nome);
@@ -1225,4 +1225,38 @@ test('PDF do processo (demonstração): cancelar durante a geração; sigiloso n
   await p.keyboard.press('Control+k');
   await p.keyboard.type('gerar pdf');
   await expect(ws.getByRole('dialog').getByRole('option', { name: /Gerar PDF do processo/ })).toHaveCount(0);
+});
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Roteiro de teste no SEI 5 nas Configurações
+
+test('roteiro de teste: marcar passos, o diagnóstico leva só número e marca, continua depois de recarregar, limpar', async ({ ext }) => {
+  const { p, ws, erros } = await abrirNaDemo(ext);
+  const configuracoes = () => ws.getByRole('navigation').getByRole('button', { name: 'Configurações' }).click();
+  await configuracoes();
+  const secao = ws.getByRole('region', { name: 'Roteiro de teste no SEI 5' });
+  await secao.getByText('Mostrar os 17 passos').click();
+  const passo = (n: number) => secao.locator(`fieldset[data-passo="${n}"]`);
+  await expect(secao.locator('fieldset')).toHaveCount(17);
+  await expect(passo(1).locator('legend')).toHaveText('1. Lista e novos');
+  await passo(1).getByRole('radio', { name: 'Certo' }).check();
+  await passo(3).getByRole('radio', { name: 'Errado' }).check();
+  await passo(8).getByRole('radio', { name: 'Não fiz' }).check();
+  await expect(secao.getByText('3 de 17 passos marcados')).toBeVisible();
+
+  await ws.getByRole('button', { name: 'Ver o texto' }).click();
+  const texto = ws.getByLabel('Texto do diagnóstico');
+  await expect(texto).toContainText('## Roteiro de teste (docs/ROTEIRO-SEI5.md)\ncerto 1; errado 3; não fiz 8; sem marca 2, 4–7, 9–17');
+
+  // Recarregar: as marcações voltam e a lista já vem aberta.
+  await p.reload();
+  await expect(ws.getByRole('navigation').getByRole('button', { name: /Recebidos/ })).toContainText(/\d+/);
+  await configuracoes();
+  await expect(passo(3).getByRole('radio', { name: 'Errado' })).toBeChecked();
+  await expect(passo(1).getByRole('radio', { name: 'Certo' })).toBeChecked();
+
+  await secao.getByRole('button', { name: 'Limpar marcações' }).click();
+  await expect(secao.getByText('Mostrar os 17 passos')).toBeVisible();
+  await expect(passo(1).getByRole('radio', { name: 'Certo' })).not.toBeChecked();
+  expect(erros).toEqual([]);
 });

@@ -15,6 +15,7 @@ import { SecaoAtalhos, useTeclas } from './Atalhos'; // Fase 2 · A
 import { SecaoFiltrosPorVisao } from './FiltrosVisao'; // Fase 2 · A
 import { SecaoNotasLocais } from './Locais'; // Fase 2 · B
 import { SecoesNovidadesPrevia } from './SecoesNovidadesPrevia'; // Fase 2 · C
+import { SecaoRoteiro } from './Roteiro';
 
 function Segmentado<T extends string>({ rotulo, valor, opcoes, aoMudar }: { rotulo: string; valor: T; opcoes: Array<[T, string]>; aoMudar: (v: T) => void }) {
   return (
@@ -52,6 +53,7 @@ export function Configuracoes() {
   const gerarDiagnostico = () => montarDiagnostico(ws.store.get(), ws.fonte, falhasRecentes(), ambienteAtual());
   return (
     <div class="sm-pagina">
+      <h1>Configurações</h1>
       <section>
         <h2>Aparência</h2>
         <p class="ajuda">Valem para este SEI e este usuário, neste navegador.</p>
@@ -128,11 +130,17 @@ export function Configuracoes() {
         </h2>
         <ul class="sm-suave" style={{ paddingLeft: '18px', fontSize: '13px', margin: 0, display: 'grid', gap: '4px' }}>
           <li>O SEI Pro Max lê o SEI com a sua sessão, no seu navegador. Nada é enviado a servidores externos e não há telemetria.</li>
-          <li>Ficam guardadas só as preferências desta tela (tema, colunas, larguras, filtros salvos, filtros por visão sem texto livre, atalhos), separadas por SEI e usuário.</li>
+          <li>
+            Ficam guardados neste navegador, separados por SEI e usuário: as preferências desta tela (tema, colunas, larguras, filtros salvos, filtros por visão sem texto livre,
+            atalhos), as notas locais que você salvar e, por unidade, o registro de “novos” (só o número interno de cada processo e quando ele foi visto).
+          </li>
           {/* Fase 2 · B */}
-          <li>Notas locais ficam só neste navegador, quando você as salva. Favoritar grava na lista do módulo Favoritos do SEI Pro, também só neste navegador.</li>
+          <li>Favoritar grava na lista do módulo Favoritos do SEI Pro, também só neste navegador.</li>
           <li>Documentos são exibidos direto do SEI, sem cópia. Lista, árvores e tramitações ficam só na memória da aba e somem ao fechá-la.</li>
-          <li>Processos sigilosos não são abertos no painel; as ações de escrita continuam na interface original.</li>
+          <li>
+            Processos sigilosos não são abertos no painel. As ações do botão “Ações” mostram a prévia do SEI e só gravam com o seu clique em “Confirmar e gravar no SEI”;
+            assinar e editar documentos continuam na interface original.
+          </li>
         </ul>
       </section>
       <section>
@@ -186,6 +194,7 @@ export function Configuracoes() {
           </pre>
         )}
       </section>
+      <SecaoRoteiro />
       <section style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
         <Botao icone="recarregar" onClick={() => ws.restaurarPadroes()}>
           Restaurar preferências

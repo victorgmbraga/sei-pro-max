@@ -15,6 +15,9 @@ primeiro bloco que der errado.
   "passo N: errado, a tela disse …" sem números de processo, nomes ou unidades.
 - Para os passos que leem as ações, deixe o processo **aberto no painel** ao copiar o diagnóstico: a linha "Ações
   oferecidas pela árvore" conta só os processos abertos.
+- Os passos também estão na extensão: **Configurações → Roteiro de teste no SEI 5**. Marque cada um (certo, errado,
+  não fiz) e o "Copiar diagnóstico" leva as marcações (só o número do passo e a marcação). Os títulos e a ordem são os
+  deste documento; um teste confere que os dois não se separam.
 
 ## Bloco A: só leitura
 
@@ -22,7 +25,8 @@ Abrir um processo registra a visualização no SEI, como na interface original. 
 
 1. **Lista e novos.** Abra o Controle de Processos. Feche e abra a página de novo depois de alguns minutos.
    No diagnóstico, "Idade" deve dizer `registros N, visita anterior sim`. Se disser `desligada`, a tela do SEI 5 não
-   deu o id da unidade, e o contador de novos fica desligado.
+   deu o id da unidade, e o contador de novos fica desligado. Confira também "Usuário identificado: sim; unidade
+   identificada: sim": sem usuário identificado, as notas locais ficam desligadas (passo 4).
 2. **Processo aberto.** Abra o processo de teste e passe pelas abas Documentos, Tramitações e Detalhes. No diagnóstico,
    "Ações oferecidas pela árvore" deve trazer `incluirDocumento`, `pdf`, `anotacao`, `marcador`, `atribuir`,
    `acompanhamento`, `andamento`, `enviar` e `concluir` (as que o SEI oferece a você nesse processo).

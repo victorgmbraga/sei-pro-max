@@ -156,6 +156,22 @@ A interface só conhece o contrato `FonteDados` (`src/adaptadores/fonte.ts`). H�
 - **Atalhos** `i` (incluir documento) e `p` (seleção para PDF) entram no registro `COMANDOS`; só abrem o formulário
   ou o modo, como o menu e a paleta.
 
+### 3.4 Antes dos testes no SEI 5 (08/12/2026)
+
+- **Só a origem do SEI** (`seguranca/urls.ts`): `fetchSoDaOrigem(base)` embrulha o `fetch` que o `fonteSei.ts` passa
+  ao `SeiDoPainel`; endereço fora da origem (outro host, outro esquema, `//host`, `javascript:`, `data:`) vira
+  `ErroSei('SEI_RESPOSTA_INESPERADA')` sem requisição. Teste em `acoes-sei.test.ts` ("nada sai para outro servidor").
+- **Notas sem usuário** (`persistencia/notas.ts`): `criarArmazemNotas` com login vazio devolve um armazém
+  `disponivel: false` (lê vazio, recusa gravar com `NOTA_USUARIO`); `EstadoWorkspace.notasDisponiveis` leva isso ao
+  painel, a Configurações e ao diagnóstico.
+- **Roteiro de teste** (`dominio/roteiro.ts`, `ui/workspace/Roteiro.tsx`): `ROTEIRO` (blocos e passos, com os mesmos
+  títulos do `docs/ROTEIRO-SEI5.md`; `tests/unit/roteiro.test.ts` falha se os dois divergirem), `prefs.roteiro`
+  (número do passo → `certo`/`errado`/`naoFiz`, normalizado na leitura) e `linhaRoteiro` para o diagnóstico (só
+  números e marcações, em faixas). Ao mudar o roteiro, mude o documento e o módulo juntos.
+- **Auditoria de acessibilidade** (`tests/e2e/acessibilidade.spec.ts`): `@axe-core/playwright` no host do Shadow DOM,
+  telas abertas pelo `__seiProMax.ws` da demonstração; a regra `target-size` fica de fora só com o menu de ações
+  aberto (o axe conta os alvos cobertos pelo menu).
+
 ## 4. O que não foi feito de propósito
 
 - **Escrita só com prévia e confirmação** (Entregas 2 e 3): anotação, andamento, atribuir, acompanhamento, marcador,

@@ -44,7 +44,13 @@ Não medidos: selos e marcadores sobre fundos tingidos (`-suave`). Pendente.
 Padrões de tela (em `ui/workspace/`):
 
 - **Grade da lista**: `role="grid"` com `aria-rowcount`, `aria-activedescendant` e `aria-sort` nos cabeçalhos. A lista
-  compacta é um `listbox`.
+  compacta é um `listbox`; a marca de seleção de cada item (`.sm-marca`) é só visual (`aria-hidden`), porque uma
+  opção não pode conter controles: o estado vai em `aria-selected` e o teclado usa `x`.
+- **Cabeçalhos de diálogo e de coluna do quadro**: `div` (`.sm-dialogo-cab`, `.sm-coluna-cab`), não `header`/`section`,
+  para não criar marcos (`banner`, `region`) dentro do Shadow DOM.
+- **Páginas** (Configurações, Pesquisa): um `h1` (`.sm-pagina > h1`); as seções usam `h2`.
+- **Região rolável sem foco próprio** (tramitações): `tabIndex={0}`, `role="region"` e `aria-label`, para o teclado
+  chegar ao conteúdo.
 - **Abas**: `tablist`/`tab`/`tabpanel`, navegação por setas.
 - **Paleta**: diálogo com `combobox` e `listbox`.
 - **Avisos**: `role="status"`/`alert`.
@@ -117,6 +123,15 @@ fica fora, como na WCAG. **Nenhum abaixo do mínimo AA** (4,5:1; 3:1 para texto 
 
 Com 4,55:1 no escuro, o número do documento marcado está no limite: ao mudar `--sm-acento-suave` ou `--sm-texto-fraco`
 do tema escuro, meça de novo.
+
+## Auditoria automática (08/12/2026)
+
+`tests/e2e/acessibilidade.spec.ts` roda o axe-core (WCAG 2.0/2.1/2.2 A e AA e boas práticas) em 26 telas da
+demonstração, nos dois temas: lista, painel (documentos, prévia, leitor, tramitações, detalhes, PDF), tela cheia,
+ações (menu, formulário, prévia), incluir documento, paleta, ajuda, lista compacta, quadro (colunas, mover para),
+visões, Configurações com o roteiro e o aviso de erro. **Zero violações.** O que ele achou e foi corrigido: contraste
+do aviso de erro (texto branco sobre o vermelho a 2,28:1), região rolável sem foco, caixa de seleção dentro de
+`option`, marcos repetidos (`header`, `section`), falta de `h1`. O axe não substitui o leitor de tela real.
 
 ## Pendências
 

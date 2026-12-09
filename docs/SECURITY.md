@@ -10,12 +10,12 @@ a [Política de Privacidade](../PRIVACY_POLICY.md) do projeto.
 | Respeitar as permissões do usuário; não contornar autenticação, autorização ou sigilo | Toda leitura é uma requisição comum do navegador, na sessão do próprio usuário, a telas que ele mesmo abriria. **Processo sigiloso não é lido** pelo painel: o painel encaminha para a interface original. | `fonteSei.ts` (`SEI_SIGILOSO`); e2e "processo sigiloso" confere que nenhuma árvore é pedida |
 | Não montar links assinados | Só links entregues pelo SEI, validados por `linkMesmaOrigem`. Recusa `javascript:`, `data:`, `vbscript:`, `blob:` e outra origem. | `seguranca/urls.ts`; `tests/unit/infra.test.ts` |
 | Não armazenar senhas, cookies ou credenciais | Nada disso é lido nem gravado. O único dado persistente são as preferências de interface. | `persistencia/preferencias.ts` |
-| Não enviar dados a servidores externos; sem telemetria | Não há código de rede além das requisições ao próprio SEI (via `sei-nucleo`). | e2e "sempre ativo: abre sozinho..." confere que nenhuma requisição sai do host do SEI |
+| Não enviar dados a servidores externos; sem telemetria | Não há código de rede além das requisições ao próprio SEI (via `sei-nucleo`). Desde 08/12/2026, toda requisição do adaptador passa por `fetchSoDaOrigem`: um endereço de outro servidor é recusado **antes de sair**, mesmo que venha de um link ou do `action` de um formulário de uma tela do SEI (o núcleo segue o `action` como vier). | `seguranca/urls.ts`; `tests/unit/infra.test.ts`, `acoes-sei.test.ts` ("formulário cujo action aponta para outro servidor"); e2e "sempre ativo: abre sozinho..." confere que nenhuma requisição sai do host do SEI |
 | Chave da extensão | O manifesto leva só a chave **pública** (`key`), que fixa o ID `gamaejbebmlndaipifbmgedlmceoalki`. A chave privada (só necessária para assinar um `.crx`) fica fora do repositório e fora do CI, na máquina do mantenedor. | `dist/manifest.json` |
 | Menor privilégio | **Nenhuma permissão nova** no manifesto: um bloco de `content_scripts` com os mesmos padrões de URL já usados pelo SEI Pro, só no quadro de topo. | `dist/manifest.json` |
 | Respeitar CSP e mecanismos do navegador | Sem `eval`, sem script inline, sem `innerHTML` com dado. O CSS vai em `<style>` dentro do Shadow DOM. | build (esbuild, IIFE) |
 | Sanitizar HTML não confiável; prevenir XSS | A interface **nunca injeta HTML do SEI** no seu DOM: todo texto passa pelo Preact (escapado). O único `dangerouslySetInnerHTML` desenha ícones a partir de constantes. Documentos do SEI abrem em `iframe` com `sandbox` **sem `allow-scripts`**. PDF abre sem `sandbox`, porque o leitor do navegador não roda num quadro com `sandbox`; é o mesmo endereço que o SEI põe no quadro da árvore. Documentos da demonstração abrem em `srcdoc` com `sandbox=""` e todo texto escapado. | `ui/workspace/Painel.tsx`, `adaptadores/sei/mapear.ts`; e2e confere que o `<script>` de um documento **não roda**; unit confere o escape da demonstração |
-| Isolar por instância e usuário | Preferências em `seipromax/<host>\|<login>/preferencias`; notas locais em `seipromax/<host>\|<login>/notas/<id>`; registro de "novos" em `seipromax/<host>\|<login>\|u:<unidade>/idade` (também por unidade). O cache de leitura do SEI é só em memória e por aba, e se perde ao sair da página. | `chavePreferencias`, `persistencia/notas.ts`, `persistencia/idade.ts`; unit "isola por instância do SEI e por usuário", `notas.test.ts`, `novidades.test.ts` |
+| Isolar por instância e usuário | Preferências em `seipromax/<host>\|<login>/preferencias`; notas locais em `seipromax/<host>\|<login>/notas/<id>`; registro de "novos" em `seipromax/<host>\|<login>\|u:<unidade>/idade` (também por unidade). O cache de leitura do SEI é só em memória e por aba, e se perde ao sair da página. **Sem login identificado** na tela do SEI, as notas locais ficam desligadas (numa chave comum, a nota de uma pessoa apareceria para outra no mesmo navegador) e a tela diz por quê; preferências de interface e o registro de "novos" (ids da caixa da unidade, que todos da unidade já veem) usam `anonimo`; "novos" sem unidade identificada fica desligado. O diagnóstico diz só se usuário e unidade foram identificados (sim/não). | `chavePreferencias`, `persistencia/notas.ts`, `persistencia/idade.ts`; unit "isola por instância do SEI e por usuário", `notas.test.ts` ("sem login identificado"), `novidades.test.ts`, `diagnostico.test.ts` |
 | Diagnóstico sem dado processual | "Copiar diagnóstico" só leva versões, presença de estruturas, contagens, estados e códigos de erro (inclusive, desde a Entrega 3, quantas vezes a árvore ofereceu cada ação e o PDF, o tamanho das listas dos formulários com quantos marcadores têm cor, e quantas vezes vieram candidatas do envio; nunca nomes, siglas ou opções). Rótulos internos passam por um filtro de identificador; mensagens de erro, textos do SEI, endereço, unidade e usuário ficam de fora. O texto aparece na tela antes de copiar. | `diagnostico/montar.ts`; `tests/unit/diagnostico.test.ts` (demonstração, Entrega 3 e SEI 5 anonimizado), e2e "diagnóstico" |
 | Não registrar informação processual em log | `registrarFalha` escreve só o código do erro (`SEI_EXCECAO`, `CANCELADO`...), nunca a mensagem. | `seguranca/registro.ts`; unit confere que nome e número do processo não aparecem |
 | Dados do processo só por ação do usuário | A tela Consultar/Alterar Processo é lida (um GET do link que a árvore entrega) só ao exibir a aba Detalhes ou a tela cheia, nunca ao abrir o painel, por foco ou hover. Sigiloso é recusado pela lista, pela árvore e pelo formulário. Os ids das lupas (úteis só para escrita) não saem do adaptador. | `adaptadores/sei/fonteSei.ts` (`dados`), `mapear.ts` (`dadosDe`); `tests/unit/dados-sei.test.ts`; e2e "dados do processo e tela cheia no SEI falso" confere uma leitura só, com link assinado do SEI |
@@ -50,7 +50,25 @@ a [Política de Privacidade](../PRIVACY_POLICY.md) do projeto.
 - **Paginação**: a carga da caixa usa o mecanismo da `grade-controle`, que **devolve a sessão do SEI à página 0** ao
   terminar ou ao fechar a aba (pedido `keepalive`).
 
+## Revisão de 08/12/2026
+
+Releitura do módulo contra cada linha da tabela acima, depois das Entregas 2 e 3 (que trouxeram escrita no SEI):
+
+- **Corrigido**: as requisições aceitavam endereço de outro servidor vindo de uma tela do SEI (sem cookies, mas com o
+  que estivesse no endereço ou no corpo). Agora só saem para a origem do SEI (`fetchSoDaOrigem`).
+- **Corrigido**: sem login identificado, as notas locais iam para uma chave comum (`anonimo`). Agora ficam desligadas.
+- **Conferido, sem mudança**: HTML do SEI nunca entra no DOM do workspace (Preact escapa; o único
+  `dangerouslySetInnerHTML` são os ícones constantes); `href` e `src` só de `linkMesmaOrigem` ou `linkSeguroDoPdf`, e
+  `target="_blank"` sempre com `noopener noreferrer`; sem `eval`, `new Function` ou rede própria; log só com código;
+  sigiloso recusado pela lista antes de qualquer requisição e pela árvore antes de qualquer formulário; a única
+  chamada que grava (`confirmarAcao`) exige prévia com mudança e o clique armado; o manifesto não ganhou permissão; a
+  demonstração não é `web_accessible`; a cor de marcador vinda do SEI só vira estilo por uma lista fixa.
+
 ## Pendências conhecidas
+
+- **Usuário no SEI 5**: o login vem do `title` de `#lnkUsuarioSistema` ("Nome (login/órgão)"), lido em telas
+  capturadas do SEI 4.1; não há captura do cabeçalho do SEI 5. Se o diagnóstico disser "Usuário identificado: não",
+  as notas locais ficam desligadas até haver uma captura que mostre onde o SEI 5 põe o login.
 
 - O comportamento em SEI com **CSP restritiva de estilos** não foi testado (ver [COMPATIBILITY](COMPATIBILITY.md)).
 - A lembrança "abrir o SEI Pro Max de novo" fica no `localStorage` da origem do SEI, compartilhada entre usuários do

@@ -20,7 +20,7 @@ Configurações marca versões anteriores ao SEI 5 como "não suportada".
 
 | Navegador | Situação |
 |---|---|
-| Chromium (headless, o mesmo motor do Brave, Chrome e Edge) | **Testado**: a extensão (`dist/` e o pacote de `npm run empacotar`) carrega e passa nos 8 testes de ponta a ponta (7 com o SEI falso, 1 na demonstração), também no CI a cada push. |
+| Chromium (headless, o mesmo motor do Brave, Chrome e Edge) | **Testado**: a extensão (`dist/` e o pacote de `npm run empacotar`) carrega e passa nos testes de ponta a ponta (SEI falso e demonstração, inclusive a auditoria de acessibilidade com axe-core), também no CI a cada push. |
 | Brave, Chrome, Edge (interface gráfica) | **Não testado manualmente** neste ambiente. As instruções de instalação estão no [README do módulo](../area-trabalho/README.md). |
 | Firefox | **Fora do foco atual**. O build mira `firefox115` e o código não usa API exclusiva do Chrome, mas nada foi testado. |
 
@@ -98,7 +98,9 @@ Passo a passo para conferir, do que não muda nada ao que tira o processo da uni
 | Temas claro, escuro e automático; densidade | Testado (demonstração) |
 | Teclado: Ctrl+K, /, j/k, Enter, x, 1/2/3, [ ], f, a, s, n, i, p, ?, Esc, Alt+Shift+M | Testado em parte (e2e cobre Ctrl+K, j, Enter, f, s, n, i, p, Esc, Alt+Shift+M). Atalhos configuráveis: troca de tecla, conflito, Esc e "restaurar padrão" testados (unidade e demonstração); teclados com tecla morta e leitor de tela real não conferidos. |
 | Filtros e ordem por visão | Testado (unidade e demonstração, inclusive o que fica no `chrome.storage`) |
-| Notas locais | Testado (unidade e demonstração, inclusive recarregar). Limite de 1000 notas só em unidade. |
+| Notas locais | Testado (unidade e demonstração, inclusive recarregar). Limite de 1000 notas só em unidade. Sem usuário identificado, ficam desligadas (unidade). **Precisa de SEI real**: o usuário vem do `title` de `#lnkUsuarioSistema` ("Nome (login/órgão)"), visto só na captura do SEI 4.1; no SEI 5, o diagnóstico diz "Usuário identificado: sim/não" (passo 1 do roteiro). |
+| Roteiro de teste em Configurações | Testado (unidade: mesmos passos do documento, marcações e diagnóstico; demonstração: marcar, recarregar, limpar) |
+| Acessibilidade automática (axe-core) | Testado: 26 telas, dois temas, zero violações. Leitor de tela real não conferido. |
 | Novos desde a última visita | Testado (unidade e demonstração). **Precisa de SEI real**: depende do id da unidade em `lerContexto` (sem ele, fica desligado); várias abas na mesma unidade: a última gravação vence, como na grade. |
 | Prévia do documento ao passar o mouse | Cartão com dados em memória testado (demonstração); trecho do conteúdo testado no SEI falso (zero leitura com a preferência desligada, uma com ela ligada). **Precisa de SEI real**: documentos grandes, páginas que não são HTML e se ler o documento registra acesso no SEI 5. |
 | Ações: anotação, andamento, atribuir, acompanhamento, marcador | Prévia e gravação testadas com as telas reais anonimizadas do **SEI 4.1** (unidade: campos do POST conferidos; SEI falso: zero POST na prévia, um na confirmação) e na demonstração. **SEI 5.0.4: anotação gravada e validada pelo usuário.** Acompanhamento em processo que já tinha um: a lista de grupos falhava (o SEI mostra a lista, não o formulário); corrigido seguindo o link "Alterar" da própria tela (teste com a tela real da lista, SEI 4.1), falta reconferir no SEI 5. Demais: **precisam de SEI real**. |

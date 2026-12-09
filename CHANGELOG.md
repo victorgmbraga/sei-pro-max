@@ -17,8 +17,26 @@ Mudanças deste fork. O histórico do SEI Pro original está nas releases do ups
 - Foco em **SEI 5+ e navegadores Chromium**. Em Configurações, versões anteriores ao SEI 5 aparecem como "não
   suportada"; SEI 4.x e Firefox ficam para depois.
 - Copiar sem área de transferência (página sem HTTPS) mostra o aviso de falha em vez de lançar exceção.
+- Textos revisados: aspas tipográficas, mensagens iguais para o mesmo erro (incluir documento no SEI e na
+  demonstração), aviso de Privacidade em Configurações atualizado com o que é guardado e com as ações de escrita.
 
 ### Adicionado
+- **Antes dos testes no SEI 5 (08/12/2026)**:
+  - **Roteiro de teste dentro da extensão** (Configurações → Roteiro de teste no SEI 5): os 17 passos do
+    [ROTEIRO-SEI5](docs/ROTEIRO-SEI5.md), cada um com "Certo", "Errado" ou "Não fiz". As marcações ficam nas
+    preferências deste navegador ("Restaurar padrões" não as apaga; "Limpar marcações" sim) e o diagnóstico leva só o
+    número de cada passo e a marcação.
+  - Diagnóstico diz se o usuário e a unidade foram identificados na tela (só "sim"/"não").
+  - **Auditoria de acessibilidade automática** (axe-core, WCAG 2.2 AA e boas práticas) em 26 telas, nos temas claro e
+    escuro, a cada push (`tests/e2e/acessibilidade.spec.ts`). Correções: contraste do aviso de erro (2,28:1 → 4,5:1 ou
+    mais), região rolável das tramitações alcançável pelo teclado, caixa de seleção da lista compacta que ficava
+    dentro de uma opção do `listbox`, cabeçalhos de diálogo e de coluna do quadro que viravam marcos da página, `h1` em
+    Pesquisa e Configurações, nomes acessíveis que não diziam o que o botão faz.
+- **Revisão de segurança (08/12/2026)**, ver [SECURITY](docs/SECURITY.md):
+  - Toda requisição do painel ao SEI passa por `fetchSoDaOrigem`: um formulário ou link que aponte para outro
+    servidor é recusado antes de sair (o `sei-nucleo` segue o `action` do formulário como vem).
+  - **Notas locais desligadas quando o usuário não é identificado** na tela: antes, iam para uma área comum a quem
+    usasse o mesmo navegador naquele SEI. O painel e Configurações explicam o motivo.
 - **Entrega 3 (documentos e quadro)**:
   - **Gerar PDF dos documentos escolhidos** ("Selecionar para PDF" na aba Documentos e na tela cheia, e na paleta):
     marcar não faz requisição; "Gerar PDF (N)" pede o arquivo ao SEI só no clique, cancelável; "Baixar PDF" e "Abrir

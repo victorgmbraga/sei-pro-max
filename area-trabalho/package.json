@@ -12,6 +12,7 @@
     "verificar": "vitest run",
     "e2e": "node build.mjs && playwright test",
     "empacotar": "node build.mjs && node scripts/empacotar.mjs",
+    "icones": "node scripts/gerar-icones.mjs",
     "sei-falso": "node scripts/servidor-sei-falso.mjs"
   },
   "dependencies": {

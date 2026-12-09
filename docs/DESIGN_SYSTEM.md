@@ -44,7 +44,7 @@ Não medidos: selos e marcadores sobre fundos tingidos (`-suave`). Pendente.
 Padrões de tela (em `ui/workspace/`):
 
 - **Grade da lista**: `role="grid"` com `aria-rowcount`, `aria-activedescendant` e `aria-sort` nos cabeçalhos. A lista
-  compacta é um `listbox`; a marca de seleção de cada item (`.sm-marca`) é só visual (`aria-hidden`), porque uma
+  compacta é um `listbox`; a marca de seleção de cada item (`.sm-item-marca`) é só visual (`aria-hidden`), porque uma
   opção não pode conter controles: o estado vai em `aria-selected` e o teclado usa `x`.
 - **Cabeçalhos de diálogo e de coluna do quadro**: `div` (`.sm-dialogo-cab`, `.sm-coluna-cab`), não `header`/`section`,
   para não criar marcos (`banner`, `region`) dentro do Shadow DOM.
@@ -124,6 +124,20 @@ fica fora, como na WCAG. **Nenhum abaixo do mínimo AA** (4,5:1; 3:1 para texto 
 Com 4,55:1 no escuro, o número do documento marcado está no limite: ao mudar `--sm-acento-suave` ou `--sm-texto-fraco`
 do tema escuro, meça de novo.
 
+## Ícone (08/12/2026)
+
+Duas setas para cima (o "Max"), brancas sobre `--sm-acento` claro (`#4f46e5`), quadrado de cantos arredondados; a
+seta de trás com 55% de opacidade. Fontes em `area-trabalho/icones/`:
+
+- `icone.svg`: desenho-mestre (128), usado em 48 e 128 px.
+- `icone-32.svg`: traço mais fino e setas mais afastadas, para não se fundirem em 32 px; é também o logo de 24 px do
+  cabeçalho (`.sm-logo`, com as cores do tema: no escuro, setas escuras sobre o acento claro) e o favicon da
+  demonstração.
+- `icone-16.svg`: desenhado no grid de pixels (`crispEdges`) para a barra do navegador.
+
+`npm run icones` gera os PNG (Chromium do Playwright, fundo transparente). Só o pacote (`npm run empacotar`) usa o
+ícone: o `dist/` continua com o do SEI Pro Lab, porque o nome e o manifesto de lá controlam o comportamento do SEI Pro.
+
 ## Auditoria automática (08/12/2026)
 
 `tests/e2e/acessibilidade.spec.ts` roda o axe-core (WCAG 2.0/2.1/2.2 A e AA e boas práticas) em 26 telas da
@@ -143,4 +157,3 @@ do aviso de erro (texto branco sobre o vermelho a 2,28:1), região rolável sem 
 - Entrega 3: arrastar com toque (só mouse e teclado testados).
 
 - Auditoria com leitor de tela real (NVDA/Orca): não feita.
-- Ícone próprio do SEI Pro Max. O pacote usa os ícones do SEI Pro Lab.

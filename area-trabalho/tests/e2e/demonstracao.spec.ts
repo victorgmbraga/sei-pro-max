@@ -14,6 +14,12 @@ test('demonstração: lista, filtros, painel, paleta, tema e teclado', async ({ 
   await expect(ws).toBeVisible();
   await expect(ws.getByRole('navigation').getByRole('button', { name: /Recebidos/ })).toContainText(/\d+/);
 
+  // Logo do cabeçalho: 24×24 e centrado na barra (uma classe repetida em outro componente já o espremeu).
+  const logo = await ws.locator('.sm-topo .sm-logo').boundingBox();
+  const topo = await ws.locator('.sm-topo').boundingBox();
+  expect(logo && { w: logo.width, h: logo.height }).toEqual({ w: 24, h: 24 });
+  expect(Math.abs(logo!.y + logo!.height / 2 - (topo!.y + topo!.height / 2))).toBeLessThan(1.5);
+
   // Filtro rápido vira termo da busca.
   await ws.getByRole('button', { name: 'Não visualizados' }).click();
   await expect(ws.locator('#sm-busca')).toHaveValue('novo:sim');

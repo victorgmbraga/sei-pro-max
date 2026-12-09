@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- Versão para 32 px (e 24 px no cabeçalho): traço mais fino e setas mais afastadas, para não se fundirem. -->
+  <rect width="32" height="32" rx="7" fill="#4f46e5"/>
+  <g fill="none" stroke="#fff" stroke-width="3.25" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M8.5 16.6 L16 9.1 L23.5 16.6"/>
+    <path d="M8.5 23.6 L16 16.1 L23.5 23.6" opacity=".55"/>
+  </g>
+</svg>

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <!-- SEI Pro Max: duas setas para cima (o "Max"). Desenho-mestre, usado em 48 e 128 px. -->
+  <rect width="128" height="128" rx="28" fill="#4f46e5"/>
+  <g fill="none" stroke="#fff" stroke-width="15" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M34 67 L64 38 L94 67"/>
+    <path d="M34 92 L64 63 L94 92" opacity=".55"/>
+  </g>
+</svg>

@@ -231,7 +231,7 @@ function ItemCompacto({ p, topo, selecionada, focada, aberta, linhas }: PropsLin
     >
       {/* Marca só para o mouse, sem ser controle: a lista é multisseleção e o item já diz se está selecionado
           (aria-selected; tecla X). Uma caixa de seleção dentro de "option" o leitor de tela não anuncia direito. */}
-      <span class={`sm-marca${selecionada ? ' marcada' : ''}`} aria-hidden="true" title={`Selecionar ${p.protocolo}`} onClick={(e) => { e.stopPropagation(); ws.selecionar(p.id, { alternar: true, intervalo: e.shiftKey }, linhas); }}>
+      <span class={`sm-item-marca${selecionada ? ' marcada' : ''}`} aria-hidden="true" title={`Selecionar ${p.protocolo}`} onClick={(e) => { e.stopPropagation(); ws.selecionar(p.id, { alternar: true, intervalo: e.shiftKey }, linhas); }}>
         {selecionada && <I n="ok" t={11} />}
       </span>
       <div class="conteudo">

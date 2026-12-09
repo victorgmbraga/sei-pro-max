@@ -17,10 +17,15 @@ Mudanças deste fork. O histórico do SEI Pro original está nas releases do ups
 - Foco em **SEI 5+ e navegadores Chromium**. Em Configurações, versões anteriores ao SEI 5 aparecem como "não
   suportada"; SEI 4.x e Firefox ficam para depois.
 - Copiar sem área de transferência (página sem HTTPS) mostra o aviso de falha em vez de lançar exceção.
+- Corrigido (build.15): a marca de seleção da lista compacta usava a mesma classe do logo do cabeçalho, que ficou
+  espremido numa caixa de 14 px, sem o nome "SEI Pro Max". O e2e da demonstração passou a conferir o logo.
 - Textos revisados: aspas tipográficas, mensagens iguais para o mesmo erro (incluir documento no SEI e na
   demonstração), aviso de Privacidade em Configurações atualizado com o que é guardado e com as ações de escrita.
 
 ### Adicionado
+- **Ícone próprio** (duas setas para cima, no índigo do SEI Pro Max) no pacote instalável, na barra do navegador e na
+  página de extensões, e no logo do cabeçalho, que deixa de ser um "S". Versões de 16 e 32 px desenhadas para ficarem
+  nítidas. O `dist/` mantém o ícone do SEI Pro Lab.
 - **Antes dos testes no SEI 5 (08/12/2026)**:
   - **Roteiro de teste dentro da extensão** (Configurações → Roteiro de teste no SEI 5): os 17 passos do
     [ROTEIRO-SEI5](docs/ROTEIRO-SEI5.md), cada um com "Certo", "Errado" ou "Não fiz". As marcações ficam nas

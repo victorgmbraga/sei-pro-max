@@ -96,7 +96,10 @@
 /* ---------- Barra do topo ---------- */
 .sm-topo { flex: none; display: flex; align-items: center; gap: var(--sm-e-5); height: var(--sm-barra-topo); padding: 0 var(--sm-e-5); background: var(--sm-superficie); border-bottom: 1px solid var(--sm-borda); position: relative; }
 .sm-marca { display: flex; align-items: center; gap: var(--sm-e-4); font-weight: var(--sm-peso-forte); font-size: var(--sm-texto-md); white-space: nowrap; }
-.sm-logo { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 7px; background: var(--sm-acento); color: var(--sm-acento-texto); font-weight: 700; font-size: 13px; }
+.sm-logo { flex: none; display: block; width: 24px; height: 24px; }
+.sm-logo rect { fill: var(--sm-acento); }
+.sm-logo path { fill: none; stroke: var(--sm-acento-texto); stroke-width: 3.25; stroke-linecap: round; stroke-linejoin: round; }
+.sm-logo .atras { opacity: 0.55; }
 .sm-marca .demo { font-weight: var(--sm-peso-medio); }
 .sm-busca { flex: 1; max-width: 640px; margin: 0 auto; position: relative; display: flex; align-items: center; }
 .sm-busca .sm-icone { position: absolute; left: 10px; color: var(--sm-texto-fraco); pointer-events: none; }
@@ -191,8 +194,8 @@
 .sm-item .protocolo { font-family: var(--sm-fonte-mono); font-size: 12px; }
 .sm-item.nao-visto .protocolo { font-weight: 700; }
 .sm-item .lado { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; flex: none; }
-.sm-marca { flex: none; display: inline-grid; place-items: center; width: 14px; height: 14px; margin-top: 3px; border: 1px solid var(--sm-texto-fraco); border-radius: 3px; background: var(--sm-superficie); color: var(--sm-acento-texto); cursor: pointer; }
-.sm-marca.marcada { background: var(--sm-acento); border-color: var(--sm-acento); }
+.sm-item-marca { flex: none; display: inline-grid; place-items: center; width: 14px; height: 14px; margin-top: 3px; border: 1px solid var(--sm-texto-fraco); border-radius: 3px; background: var(--sm-superficie); color: var(--sm-acento-texto); cursor: pointer; }
+.sm-item-marca.marcada { background: var(--sm-acento); border-color: var(--sm-acento); }
 
 /* Quadro (Kanban) */
 .sm-quadro { flex: 1; min-height: 0; display: flex; gap: var(--sm-e-5); padding: var(--sm-e-5) var(--sm-e-6); overflow-x: auto; align-items: flex-start; }
@@ -451,8 +454,8 @@
   .sm-marca .nome { display: none; }
 }
 @media (forced-colors: active) {
-  .sm-marca { border-color: CanvasText; }
-  .sm-marca.marcada { background: Highlight; border-color: Highlight; color: HighlightText; }
+  .sm-item-marca { border-color: CanvasText; }
+  .sm-item-marca.marcada { background: Highlight; border-color: Highlight; color: HighlightText; }
   .sm-linha[aria-selected="true"], .sm-item[aria-selected="true"] { outline: 2px solid Highlight; }
   .sm-previa td.depois { outline: 1px solid CanvasText; }
   .sm-nav-item[aria-current="page"] { outline: 2px solid Highlight; }

@@ -2,8 +2,8 @@
 /**
  * Pacote instalável "SEI Pro Max" (descompactado, para o modo desenvolvedor do Brave/Chrome/Edge) a partir de `../dist`.
  *
- * É a mesma extensão do SEI Pro Lab, com o SEI Pro Max incluso, e só o manifesto renomeado para não ser confundida com
- * o SEI Pro instalado da loja. Licença (AGPL-3.0), autoria e créditos do SEI Pro ficam como estão, e LICENSE.txt e
+ * É a mesma extensão do SEI Pro Lab, com o SEI Pro Max incluso, e só o manifesto renomeado (nome e ícone, de
+ * `icones/png/`, copiado para `icons/max/`) para não ser confundida com o SEI Pro instalado da loja. Licença (AGPL-3.0), autoria e créditos do SEI Pro ficam como estão, e LICENSE.txt e
  * CREDITOS.md vão junto. Nada é publicado: a saída fica em `area-trabalho/build/` (ignorada pelo git).
  *
  * Saída:
@@ -36,6 +36,14 @@ for (const f of ['manifest.json', 'js/init_area_trabalho.js', 'js/area-trabalho/
     process.exit(1);
   }
 }
+const ICONES = resolve(AQUI, '../icones/png');
+const TAMANHOS = ['16', '32', '48', '128'];
+for (const t of TAMANHOS) {
+  if (!existsSync(join(ICONES, `icon-${t}.png`))) {
+    console.error(`Falta icones/png/icon-${t}.png: rode "npm run icones" em area-trabalho/.`);
+    process.exit(1);
+  }
+}
 
 rmSync(PASTA, { recursive: true, force: true });
 cpSync(DIST, PASTA, { recursive: true, filter: (origem) => !/[\\/]manifest_[^\\/]*\.json$/.test(origem) });
@@ -56,6 +64,12 @@ m.short_name = 'SEI Pro Max';
 m.description = 'Área de trabalho moderna para o SEI (experimental), sobre o SEI Pro. AGPL-3.0.';
 m.version_name = `${m.version} + SEI Pro Max ${rotulo}`;
 if (m.action) m.action.default_title = 'SEI Pro Max';
+// Ícone próprio. O SEI Pro lê `icons` do manifesto (página de opções, ferramentas de PDF) e expõe o de 32 px às
+// páginas do SEI; o novo de 32 px entra ao lado do antigo nos recursos acessíveis.
+cpSync(ICONES, join(PASTA, 'icons/max'), { recursive: true });
+m.icons = Object.fromEntries(TAMANHOS.map((t) => [t, `icons/max/icon-${t}.png`]));
+for (const w of m.web_accessible_resources ?? [])
+  if (w.resources?.includes('icons/lab/icon-32.png')) w.resources.push('icons/max/icon-32.png');
 writeFileSync(caminhoManifesto, `${JSON.stringify(m, null, 2)}\n`);
 
 const zip = join(SAIDA, `sei-pro-max-${rotulo}.zip`);

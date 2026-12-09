@@ -25,7 +25,12 @@ export function BarraTopo() {
   return (
     <header class="sm-topo">
       <div class="sm-marca">
-        <span class="sm-logo" aria-hidden="true">S</span>
+        {/* Mesmo desenho de icones/icone-32.svg (o ícone do pacote), com as cores do tema. */}
+        <svg class="sm-logo" viewBox="0 0 32 32" aria-hidden="true">
+          <rect width="32" height="32" rx="7" />
+          <path d="M8.5 16.6 L16 9.1 L23.5 16.6" />
+          <path class="atras" d="M8.5 23.6 L16 16.1 L23.5 23.6" />
+        </svg>
         <span class="nome">SEI Pro Max</span>
         {s.contexto.demo && <span class="sm-selo acento demo">demonstração</span>}
       </div>

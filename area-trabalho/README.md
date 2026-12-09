@@ -25,7 +25,8 @@ alterna entre as duas. É parte deste fork do SEI Pro e reaproveita a leitura do
 
 ## Instalar no Brave (ou Chrome/Edge), modo desenvolvedor
 
-1. Gere o pacote (ou use a pasta `dist/` da raiz, que é o SEI Pro Lab com o SEI Pro Max):
+1. Gere o pacote (ou use a pasta `dist/` da raiz, que é o SEI Pro Lab com o SEI Pro Max; só o pacote tem o nome e o
+   ícone do SEI Pro Max):
    ```bash
    cd area-trabalho
    npm install
@@ -101,8 +102,9 @@ src/persistencia/  preferências por instância e usuário
 src/seguranca/     links da mesma origem, registro de falhas sem dado processual
 src/diagnostico/   diagnóstico sem dado processual (Configurações → Copiar diagnóstico)
 src/demo/          página de demonstração
-tests/unit/        Vitest     tests/e2e/   Playwright     scripts/   SEI falso e empacotamento
+tests/unit/        Vitest     tests/e2e/   Playwright     scripts/   SEI falso, empacotamento e ícones
 estatico/          HTML da demonstração
+icones/            ícone do SEI Pro Max: SVG (16, 32 e mestre) e os PNG gerados (`npm run icones`)
 ```
 
 Arquitetura e decisões: [docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md). Segurança: [docs/SECURITY.md](../docs/SECURITY.md).

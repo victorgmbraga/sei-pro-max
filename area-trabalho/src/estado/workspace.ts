@@ -194,7 +194,11 @@ export interface Workspace {
   limparSelecao(): void;
   focar(id: string | null): void;
   moverFoco(delta: number, linhas: readonly LinhaLista[]): void;
-  abrir(id: string, o?: { aba?: AbaPainel }): void;
+  /**
+   * Mostra o processo no painel. Por padrão substitui o processo aberto (clicar em vários processos não acumula
+   * abas); `novaAba` o acrescenta às abas internas (botão "Abrir em abas" da seleção). Se já está em aba, só a ativa.
+   */
+  abrir(id: string, o?: { aba?: AbaPainel; novaAba?: boolean }): void;
   fecharAba(id: string): void;
   fecharPainel(): void;
   definirAbaPainel(a: AbaPainel): void;
@@ -743,7 +747,8 @@ export function criarWorkspace(fonte: FonteDados, armazem: ArmazemPreferencias, 
     abrir(id, op = {}) {
       const s = store.get();
       if (!s.porId.has(id)) return;
-      let abas = s.abas.includes(id) ? s.abas : [...s.abas, id];
+      const i = s.aberto ? s.abas.indexOf(s.aberto) : -1;
+      let abas = s.abas.includes(id) ? s.abas : op.novaAba || i < 0 ? [...s.abas, id] : s.abas.map((a, j) => (j === i ? id : a));
       if (abas.length > MAX_ABAS) abas = abas.filter((a) => a !== abas.find((x) => x !== id)).slice(-MAX_ABAS);
       store.set({ abas, aberto: id, foco: id, ...(op.aba ? { abaPainel: op.aba } : {}) });
       podar(abas);

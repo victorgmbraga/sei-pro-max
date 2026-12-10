@@ -40,7 +40,7 @@ describe('diagnóstico', () => {
     const s0 = ws.store.get();
     const comuns = s0.processos.filter((p) => !p.sigiloso).slice(0, 3);
     const sigiloso = s0.processos.find((p) => p.sigiloso)!;
-    for (const p of [...comuns, sigiloso]) ws.abrir(p.id);
+    for (const p of [...comuns, sigiloso]) ws.abrir(p.id, { novaAba: true });
     ws.carregarAndamentos(comuns[0]!.id);
     for (const p of comuns) ws.carregarDados(p.id);
     await ate(() => comuns.every((p) => ws.store.get().dados[p.id]?.estado === 'pronto'));

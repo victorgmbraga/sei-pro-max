@@ -1046,7 +1046,13 @@ test('quadro: mover pede a árvore; se outro processo for aberto antes de ela ch
     const g = globalThis as unknown as { __seiProMax: { fonte: { detalhe: (x: { id: string }, s?: AbortSignal) => Promise<unknown> } }; __liberar?: () => void };
     const f = g.__seiProMax.fonte;
     const original = f.detalhe.bind(f);
-    f.detalhe = (x, s) => (x.id !== alvo ? original(x, s) : new Promise<void>((r) => (g.__liberar = r)).then(() => original(x, s)));
+    // Segura só a primeira leitura: abrir outro processo tira o do cartão do painel, e a reabertura lê de novo.
+    let segurar = true;
+    f.detalhe = (x, s) => {
+      if (x.id !== alvo || !segurar) return original(x, s);
+      segurar = false;
+      return new Promise<void>((r) => (g.__liberar = r)).then(() => original(x, s));
+    };
   }, id);
   await arrastar(p, cartao, destino);
   await expect(ws.getByText('Abrindo o processo para conferir as ações')).toBeVisible();

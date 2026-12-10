@@ -4,6 +4,7 @@ import { FILTROS_RAPIDOS, filtroLigado, termoDeFaceta, termosDa } from '../../do
 import { facetasDe, ROTULO_AGRUPAR, type AgruparPor } from '../../dominio/processos';
 import { definicaoDe } from '../../dominio/visoes';
 import { useStore } from '../../estado/store';
+import { MAX_ABAS } from '../../estado/workspace';
 import type { OrigemExterna } from '../../dominio/externos';
 import { Alerta, AvisoPaginacao, Botao, BotaoIcone, Carregando, MenuEscolha, Vazio } from '../componentes/basicos';
 import { useDerivados, useWorkspace } from '../contexto';
@@ -150,7 +151,7 @@ function BarraSelecao() {
         <Botao pequeno icone="copiar" onClick={() => ws.copiar(protocolos.join('\n'), protocolos.length === 1 ? 'Número' : 'Números')}>
           Copiar números
         </Botao>
-        <Botao pequeno icone="externo" onClick={() => ids.slice(0, 8).forEach((id) => ws.abrir(id))} title="Abre até 8 processos nas abas do painel">
+        <Botao pequeno icone="externo" onClick={() => ids.slice(0, MAX_ABAS).forEach((id) => ws.abrir(id, { novaAba: true }))} title="Abre até 8 processos nas abas do painel">
           Abrir em abas
         </Botao>
         {/* Fase 2 · B */}

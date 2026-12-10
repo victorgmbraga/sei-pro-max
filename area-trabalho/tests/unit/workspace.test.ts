@@ -123,10 +123,28 @@ describe('workspace', () => {
     ws.abrir(ids[0]!);
     await ate(() => ws.store.get().detalhes[ids[0]!]?.estado === 'pronto');
     expect(ws.store.get().aberto).toBe(ids[0]);
-    for (const id of ids.slice(1, MAX_ABAS + 3)) ws.abrir(id);
+    for (const id of ids.slice(1, MAX_ABAS + 3)) ws.abrir(id, { novaAba: true });
     expect(ws.store.get().abas.length).toBe(MAX_ABAS);
     // O que saiu das abas sai também do cache em memória.
     expect(ws.store.get().detalhes[ids[0]!]).toBeUndefined();
+  });
+
+  it('clicar em vários processos troca o processo aberto em vez de acumular abas', async () => {
+    const { ws } = montar();
+    await ws.iniciar();
+    const [a, b, c, d] = ws.store.get().processos.filter((p) => !p.sigiloso).map((p) => p.id);
+    ws.abrir(a!);
+    ws.abrir(b!);
+    ws.abrir(c!);
+    expect(ws.store.get()).toMatchObject({ abas: [c], aberto: c });
+    expect(ws.store.get().detalhes[a!]).toBeUndefined();
+    // Com abas abertas de propósito, o clique troca só a aba ativa e mantém as outras.
+    ws.abrir(a!, { novaAba: true });
+    ws.abrir(b!, { novaAba: true });
+    ws.abrir(c!); // já está em aba: só ativa
+    expect(ws.store.get()).toMatchObject({ abas: [c, a, b], aberto: c });
+    ws.abrir(d!);
+    expect(ws.store.get()).toMatchObject({ abas: [d, a, b], aberto: d });
   });
 
   it('dados do processo: carregam sob demanda, ficam em cache e saem com a aba', async () => {

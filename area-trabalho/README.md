@@ -49,7 +49,8 @@ A extensão tem **ID fixo**, `gamaejbebmlndaipifbmgedlmceoalki`, o mesmo em qual
 
 Para ver sem SEI (usando a pasta `dist/` em desenvolvimento; a demonstração não entra no `.zip` de release): abra
 `chrome-extension://gamaejbebmlndaipifbmgedlmceoalki/html/area-trabalho-demo.html`. É a demonstração com 1.200 processos
-fictícios. Parâmetros: `?n=3000` muda a quantidade; `?rapido` tira a latência simulada.
+fictícios. Parâmetros: `?n=3000` muda a quantidade (até 12.000, o teto da carga do SEI); `?rapido` tira a latência
+simulada; `&lote=100&espera=100` entrega a caixa de 100 em 100, como as páginas do SEI (teste de desempenho).
 
 ## Relatar um problema
 

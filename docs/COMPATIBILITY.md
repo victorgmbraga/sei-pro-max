@@ -90,6 +90,14 @@ Passo a passo para conferir, do que não muda nada ao que tira o processo da uni
     `grade-controle`, que devolve a sessão à página 0) passa a acontecer a cada visita ao Controle. Conferir num SEI
     real que isso não atrapalha a tela nativa nem pesa no servidor.
 11. **Desempenho com 5.000+ processos**: a lista é virtualizada e a carga é progressiva, mas o tempo total depende do SEI.
+    Medido em 10/12/2026 na demonstração, num Chromium sem interface (`tests/e2e/desempenho.spec.ts`, que roda no CI
+    com 5.000 e reprova trava acima de 1,5 s): com **12.000 processos** (o teto da carga, 6.000 por grupo), a maior
+    trava da tela foi de 0,34 s, ao abrir a caixa. Trocar de visão, buscar, ordenar, agrupar, selecionar todos, rolar
+    até o fim e abrir um processo ficaram abaixo de 0,1 s de trava. A carga chegando de 100 em 100, como as páginas do
+    SEI, travou no máximo 0,1 s, e dá para digitar na busca enquanto ela corre. O quadro com muitas colunas era o ponto
+    que crescia (900 cartões, 0,19 s); agora desenha de início cerca de 600 cartões, divididos entre as colunas
+    (`ui/workspace/limitesQuadro.ts`), e o resto vem em "Mostrar mais". Fica para o SEI real o que a demonstração não
+    tem: o tempo de rede e de leitura das páginas do SEI, e um computador mais modesto.
 
 ## Funções e limites atuais
 

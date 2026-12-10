@@ -157,7 +157,7 @@ function BarraSelecao() {
         </Botao>
         {/* Fase 2 · B */}
         {ws.podeFavoritar() && (
-          <Botao pequeno icone="estrela" onClick={() => void ws.favoritarVarios(ids)} title="Adiciona os selecionados aos favoritos do SEI Pro">
+          <Botao pequeno icone="estrela" onClick={() => void ws.favoritarVarios(ids)} title="Adiciona os selecionados aos favoritos (guardados só neste navegador)">
             Favoritar selecionados
           </Botao>
         )}

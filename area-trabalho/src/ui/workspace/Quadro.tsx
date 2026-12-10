@@ -17,11 +17,11 @@ import { EstrelaFavorito, IndicadorNota } from './Locais'; // Fase 2 · B
 import { MarcaNovo } from './Novidades'; // Fase 2 · C
 import { acaoAoMover, acaoDaColuna, motivoSemMover, quadroAceitaMover } from './arrastarQuadro'; // Entrega 3 · C
 import { MenuMover, useMoverNoQuadro, type ColunaDestino } from './MoverQuadro'; // Entrega 3 · C
+import { LIMITE, limiteInicialPorColuna } from './limitesQuadro';
 
 /** Tipo de dado do arrasto: só marca que é um cartão daqui (sem número nem texto do processo). */
 const TIPO_ARRASTO = 'application/x-sei-pro-max-cartao';
 
-const LIMITE = 60;
 const ROTULOS: Record<ColunasQuadro, string> = { marcador: 'Marcador', responsavel: 'Responsável', tipo: 'Tipo', prazo: 'Prazo' };
 
 export function Quadro() {
@@ -30,6 +30,7 @@ export function Quadro() {
   const s = useStore(ws.store, (e) => ({ colunas: e.prefs.colunasQuadro, aberto: e.aberto }));
   const [mais, setMais] = useState<Record<string, number>>({});
   const grupos = useMemo(() => agrupar(consulta.filtrados, s.colunas, ctx), [consulta.filtrados, s.colunas, ctx]);
+  const inicial = limiteInicialPorColuna(grupos.length);
   // Entrega 3 · C: arrastar e "Mover para…".
   const pedir = useMoverNoQuadro();
   const aceita = quadroAceitaMover(s.colunas);
@@ -73,7 +74,7 @@ export function Quadro() {
       </div>
       <div class="sm-quadro" role="list" aria-label="Quadro de processos" ref={raiz}>
         {grupos.map((g) => {
-          const limite = mais[g.chave] ?? LIMITE;
+          const limite = mais[g.chave] ?? inicial;
           // Entrega 3 · C: durante o arrasto, a coluna diz se aceita o cartão.
           const aceitaAqui = !!arrasto && arrasto.origem !== g.chave && !!acaoDaColuna(s.colunas, g.chave);
           const recusa = !!arrasto && arrasto.origem !== g.chave && !aceitaAqui;

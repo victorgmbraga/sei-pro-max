@@ -19,6 +19,10 @@ export interface OpcoesDemo {
   quantidade?: number;
   /** Multiplica as esperas simuladas (0 = instantâneo, para testes). */
   latencia?: number;
+  /** Processos por lote da carga (padrão 300). O SEI entrega 100 por página. */
+  lote?: number;
+  /** Espera antes de cada lote, em ms (padrão 120 × latência). */
+  esperaLote?: number;
   hoje?: Date;
 }
 
@@ -99,9 +103,9 @@ export function criarFonteDemo(o: OpcoesDemo = {}): FonteDados & { base: BaseDem
 
     async listarProcessos({ sinal, aoParcial, aoProgresso }) {
       const total = base.processos.length;
-      const lote = 300;
+      const lote = Math.max(1, o.lote ?? 300);
       for (let i = 0; i < total; i += lote) {
-        await esperar(120 * lat, sinal);
+        await esperar(o.esperaLote ?? 120 * lat, sinal);
         const parte = base.processos.slice(i, i + lote);
         aoParcial?.(parte);
         aoProgresso?.({ carregados: Math.min(total, i + lote), total });

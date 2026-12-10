@@ -13,11 +13,15 @@ import { criarArmazemHistorico } from '../persistencia/historico';
 import { montarWorkspace } from '../ui/montar';
 
 const parametros = new URLSearchParams(location.search);
-const quantidade = Math.min(6000, Math.max(10, Number(parametros.get('n')) || 1200));
+// Até 12.000: o teto da carga do SEI real (6.000 por grupo, recebidos e gerados; `MAX_PAGINAS` da grade-controle).
+const quantidade = Math.min(12_000, Math.max(10, Number(parametros.get('n')) || 1200));
 const latencia = parametros.has('rapido') ? 0 : 1;
 const area: Area = typeof chrome !== 'undefined' && chrome.storage?.local ? areaChrome(chrome.storage.local, 'local') : areaMemoria();
 
-const fonte = criarFonteDemo({ quantidade, latencia });
+// `lote` e `espera` simulam a carga do SEI (100 por página, uma página por vez): teste de desempenho.
+const lote = Number(parametros.get('lote')) || undefined;
+const esperaLote = parametros.has('espera') ? Math.max(0, Number(parametros.get('espera')) || 0) : undefined;
+const fonte = criarFonteDemo({ quantidade, latencia, ...(lote ? { lote } : {}), ...(esperaLote !== undefined ? { esperaLote } : {}) });
 const ctx = fonte.contexto();
 const ws = criarWorkspace(fonte, criarArmazemPreferencias(area, ctx.host, ctx.usuario.login), {
   sairParaOriginal() {

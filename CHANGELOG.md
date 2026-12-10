@@ -74,6 +74,11 @@ Mudanças deste fork. O histórico do SEI Pro original está nas releases do ups
   demonstração), aviso de Privacidade em Configurações atualizado com o que é guardado e com as ações de escrita.
 
 ### Adicionado
+- Teste de **desempenho com caixa grande** (`tests/e2e/desempenho.spec.ts`, no CI com 5.000 processos): mede cada
+  interação e as travas da tela. Com 12.000 processos (o teto da carga do SEI), a maior trava foi de 0,34 s, ao abrir
+  a caixa; com a caixa chegando de 100 em 100, como no SEI, 0,1 s. A demonstração aceita `?n=` até 12.000 e
+  `&lote=&espera=` para simular as páginas do SEI. O quadro passa a desenhar de início cerca de 600 cartões,
+  divididos entre as colunas (com dezenas de colunas, 60 por coluna travava a tela); "Mostrar mais" continua.
 - Testes de ponta a ponta da **sessão do SEI encerrada** e da **troca de unidade** no SEI falso, que agora simula as
   duas coisas. Corrigido o que eles acharam: com a sessão encerrada, o leitor mostrava a tela de login do SEI dentro
   do painel e o aviso da sessão não aparecia; agora o painel mostra "Sessão do SEI encerrada" e liga o aviso com

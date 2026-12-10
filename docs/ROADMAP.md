@@ -29,6 +29,7 @@ ordem de risco, no [roteiro de teste](ROTEIRO-SEI5.md).
 - [x] Testes no CI a cada push: tipos, unidade e ponta a ponta (extensão real no Chromium, também a do pacote), com
   auditoria de acessibilidade (axe-core) nos dois temas
 - [x] Diagnóstico sem dado processual (Configurações → Copiar diagnóstico)
+- [x] Desempenho medido até 12.000 processos (o teto da carga), com teste no CI (10/12/2026)
 - [ ] **Validar num SEI 5 real** (lista em [COMPATIBILITY](COMPATIBILITY.md)): lista, paginação, árvore, leitor e tramitações validados num SEI 5.0.4; faltam troca de unidade e sessão expirada (simuladas no SEI falso desde 10/12/2026)
 - [ ] Depois do SEI 5: Firefox e SEI 4.x (fora do foco atual)
 

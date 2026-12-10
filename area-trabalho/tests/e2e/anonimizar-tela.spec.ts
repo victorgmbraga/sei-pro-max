@@ -403,3 +403,143 @@ test('várias telas de uma vez: os links do menu, um bloco com dois itens, os me
   expect(arquivos[1]).toContain('id_bloco=72');
   expect(log.join('\n')).toContain('Telas: bloco_interno_listar, rel_bloco_protocolo_listar, retorno_programado_listar');
 });
+
+// Tela do processo na interface original, com a estrutura de quadros da tela real do SEI 4.1 (`trabalhar.html`,
+// `processo_visualizar.html`): a árvore (`procedimento_visualizar`), a moldura `arvore_visualizar` e, dentro dela, o
+// `ifrVisualizacao`, onde abrem as telas de ação.
+const ORIGEM_PROCESSO = 'https://sei.orgao-teste.gov.br';
+const link = (acao: string, h: string) => `controlador.php?acao=${acao}&id_procedimento=555&infra_hash=${H(h)}`;
+const AJAX = `controlador_ajax.php?acao_ajax=unidade_auto_completar_envio_processo&amp;infra_sistema=100000100&amp;infra_hash=${H('c3')}`;
+function telasDoProcesso(acaoQuadro: string, quadro: string): Record<string, string> {
+  const pagina = (titulo: string, corpo: string) =>
+    `<!DOCTYPE html><html><head><meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1"><title>SEI - ${titulo}</title></head><body>${corpo}</body></html>`;
+  return {
+    procedimento_trabalhar: pagina(
+      'Processo',
+      `<div id="divInfraBarraSistemaPadraoD"><a id="lnkInfraUnidade" title="SEAD-SEG - Segurança da Joana">SEG</a><a id="lnkUsuarioSistema" title="Joana Lima - joana.lima/SEAD">Joana Lima</a></div>
+<iframe id="ifrArvore" name="ifrArvore" src="${link('procedimento_visualizar', 'a2')}"></iframe>
+<iframe id="ifrConteudoVisualizacao" name="ifrConteudoVisualizacao" src="${link('arvore_visualizar', 'a3')}"></iframe>`,
+    ),
+    procedimento_visualizar: pagina('Árvore', '<div id="divArvore"><a>12345.678901/2025-12</a><span>Contratação da Joana</span></div><form id="frmArvore"></form>'),
+    arvore_visualizar: pagina('Processo', `<form id="frmArvoreVisualizar"><div id="divArvoreAcoes">Barra</div></form><iframe id="ifrVisualizacao" name="ifrVisualizacao" src="${link(acaoQuadro, 'a4')}"></iframe>`),
+    [acaoQuadro]: pagina('Tela do processo', quadro),
+  };
+}
+
+async function capturarProcesso(page: import('@playwright/test').Page, telas: Record<string, string>, constantes: string, ajax?: string) {
+  const pedidos: Array<{ metodo: string; url: string; corpo: Buffer | null; tipo?: string }> = [];
+  await page.route(`${ORIGEM_PROCESSO}/**`, (r) => {
+    const u = new URL(r.request().url());
+    pedidos.push({ metodo: r.request().method(), url: u.href, corpo: r.request().postDataBuffer(), tipo: r.request().headers()['content-type'] });
+    if (u.pathname.endsWith('controlador_ajax.php'))
+      return r.fulfill({ status: 200, headers: { 'Content-Type': 'text/xml; charset=iso-8859-1' }, body: Buffer.from(ajax ?? '<itens></itens>', 'latin1') });
+    const html = telas[u.searchParams.get('acao') ?? ''] ?? '<html><body>outra</body></html>';
+    return r.fulfill({ status: 200, headers: { 'Content-Type': 'text/html; charset=iso-8859-1' }, body: Buffer.from(html, 'latin1') });
+  });
+  const downloads: Array<{ nome: string; caminho: Promise<string | null> }> = [];
+  page.on('download', (d) => downloads.push({ nome: d.suggestedFilename(), caminho: d.path() }));
+  const log: string[] = [];
+  page.on('console', (m) => log.push(m.text()));
+  await page.goto(`${ORIGEM_PROCESSO}/sei/${link('procedimento_trabalhar', 'a1')}`);
+  await expect(page.frameLocator('#ifrConteudoVisualizacao').frameLocator('#ifrVisualizacao').locator('form').first()).toBeAttached();
+  pedidos.length = 0;
+  const script = SCRIPT.replace('const QUADRO = false;', 'const QUADRO = true;').replace("const TERMO_UNIDADE = '';", constantes);
+  expect(script).not.toBe(SCRIPT);
+  const retorno = (await page.evaluate(script)) as { arquivos: { nome: string; linhas: number }[]; sobras: string[]; avisos: string[] } | undefined;
+  const arquivos = async () => Promise.all(downloads.map(async (d) => ({ nome: d.nome, texto: readFileSync((await d.caminho)!, 'utf8') })));
+  return { pedidos, downloads, retorno, arquivos, log };
+}
+
+test('tela aberta dentro do processo (QUADRO): lê o quadro da direita do navegador, sem pedir nada ao SEI; árvore e moldura ficam de fora', async ({ page }) => {
+  const quadro = `<div id="divInfraBarraLocalizacao">Concluir Processo</div>
+<form id="frmConcluir" method="post" action="${link('procedimento_concluir', 'b1')}">
+<label for="txtDataReabertura">Reabertura programada:</label><input type="text" id="txtDataReabertura" value="Prazo da Joana">
+<table class="infraTable"><tr><th>Processo</th><th>Interessado</th></tr><tr><td>12345.678901/2025-12</td><td>Joana D'Ávila Lima</td></tr></table>
+<button type="submit" id="sbmSalvar" name="sbmSalvar" class="infraButton">Salvar</button>
+</form>`;
+  const { pedidos, downloads, retorno, arquivos } = await capturarProcesso(page, telasDoProcesso('procedimento_concluir', quadro), "const TERMO_UNIDADE = '';");
+  expect(retorno?.arquivos).toEqual([{ nome: 'procedimento_concluir.html', linhas: 1 }]);
+  expect(retorno?.sobras).toEqual([]);
+  expect(pedidos, 'nenhuma requisição: nem F5 da tela, nem o Salvar').toEqual([]);
+  await expect.poll(() => downloads.length).toBe(1);
+  const [{ texto }] = await arquivos();
+  expect(texto.startsWith(`<!-- url: https://sei.exemplo.gov.br/sei/controlador.php?acao=procedimento_concluir&id_procedimento=555&infra_hash=${ZEROS} -->\n<!-- quadro: ifrConteudoVisualizacao > ifrVisualizacao; o DOM da tela aberta, sem nova requisição`)).toBe(true);
+  expect(texto).toContain('id="frmConcluir"');
+  expect(texto).toContain('name="sbmSalvar"');
+  expect(texto).toContain('Reabertura programada:');
+  for (const original of ['Joana', 'joana', '12345.678901', 'orgao-teste', H('b1'), 'divArvore', 'frmArvoreVisualizar']) expect(texto, original).not.toContain(original);
+});
+
+test('QUADRO sem tela aberta dentro do processo: nada é salvo e o console diz o que fazer', async ({ page }) => {
+  // Só a árvore e a moldura (nenhuma ação aberta no quadro da direita).
+  const telas = telasDoProcesso('procedimento_concluir', '');
+  telas.arvore_visualizar = '<!DOCTYPE html><html><body><form id="frmArvoreVisualizar"><div>Barra</div></form></body></html>';
+  await page.route(`${ORIGEM_PROCESSO}/**`, (r) =>
+    r.fulfill({ status: 200, headers: { 'Content-Type': 'text/html; charset=iso-8859-1' }, body: Buffer.from(telas[new URL(r.request().url()).searchParams.get('acao') ?? ''] ?? '', 'latin1') }),
+  );
+  const downloads: unknown[] = [];
+  page.on('download', (d) => downloads.push(d));
+  const log: string[] = [];
+  page.on('console', (m) => log.push(m.text()));
+  await page.goto(`${ORIGEM_PROCESSO}/sei/${link('procedimento_trabalhar', 'a1')}`);
+  await expect(page.frameLocator('#ifrConteudoVisualizacao').locator('#frmArvoreVisualizar')).toBeAttached();
+  const retorno = await page.evaluate(SCRIPT.replace('const QUADRO = false;', 'const QUADRO = true;'));
+  expect(retorno).toBeUndefined();
+  expect(log.join('\n')).toContain('Nenhuma tela aberta dentro do processo');
+  await page.waitForTimeout(300);
+  expect(downloads).toHaveLength(0);
+});
+
+test('TERMO_UNIDADE: as sugestões do campo "Unidades" do Enviar Processo, pelo mesmo POST do sei-nucleo; siglas e nomes trocados', async ({ page }) => {
+  const quadro = `<div id="divInfraBarraLocalizacao">Enviar Processo</div>
+<form id="frmAtividadeListar" method="post" action="${link('procedimento_enviar', 'b2')}">
+<label id="lblUnidades" for="txtUnidade">Unidades:</label><input type="text" id="txtUnidade"><input type="hidden" id="hdnIdUnidade">
+<select id="selUnidades" multiple><option value="110000050">SEAD-SEG - Segurança da Joana</option></select>
+<table class="infraTable"><tr><th>Processo</th></tr><tr><td>12345.678901/2025-12</td></tr></table>
+</form>
+<script type="text/javascript">
+objAutoCompletarUnidade = new infraAjaxAutoCompletar('hdnIdUnidade','txtUnidade','${AJAX}');
+objAutoCompletarUnidade.prepararExecucao = function(){ return 'palavras_pesquisa='+document.getElementById('txtUnidade').value+'&id_orgao=&unidade_atual=0'; };
+</script>`;
+  const xml = `<?xml version="1.0" encoding="iso-8859-1"?>
+<itens><item id="110000050" descricao="SEAD-SEG - Segurança da Joana" complemento="Órgão da Joana"></item><item id="110000051" descricao="SEGOV - Gabinete do Governador"></item></itens>`;
+  const { pedidos, downloads, retorno, arquivos } = await capturarProcesso(page, telasDoProcesso('procedimento_enviar', quadro), "const TERMO_UNIDADE = 'SEG';", xml);
+  expect(retorno?.avisos).toEqual([]);
+  expect(retorno?.sobras).toEqual([]);
+  expect(retorno?.arquivos).toEqual([
+    { nome: 'procedimento_enviar.html', linhas: 1 },
+    { nome: 'unidade_auto_completar_envio_processo.xml', linhas: 2 },
+  ]);
+  // Um pedido só: o das sugestões, no endereço que a tela trouxe, com os campos do sei-nucleo, em Latin-1.
+  expect(pedidos.map((p) => `${p.metodo} ${p.url}`)).toEqual([
+    `POST ${ORIGEM_PROCESSO}/sei/controlador_ajax.php?acao_ajax=unidade_auto_completar_envio_processo&infra_sistema=100000100&infra_hash=${H('c3')}`,
+  ]);
+  expect(pedidos[0]!.corpo?.toString('latin1')).toBe('palavras_pesquisa=SEG&id_orgao=&unidade_atual=0');
+  expect(pedidos[0]!.tipo).toBe('application/x-www-form-urlencoded; charset=ISO-8859-1');
+  await expect.poll(() => downloads.length).toBe(2);
+  const [tela, sugestoes] = (await arquivos()).map((a) => a.texto);
+  expect(sugestoes!.startsWith(`<?xml version="1.0" encoding="iso-8859-1"?>\n<!-- url: https://sei.exemplo.gov.br/sei/controlador_ajax.php?acao_ajax=unidade_auto_completar_envio_processo&infra_sistema=100000100&infra_hash=${ZEROS} -->\n<!-- post: palavras_pesquisa=Termo 01&id_orgao=&unidade_atual=0 -->\n<itens>`)).toBe(true);
+  // A mesma unidade vira o mesmo fictício na tela e nas sugestões; o separador " - " fica.
+  // Um complemento sem " - " vira sigla fictícia (o que o SEI 5 põe nele aparece na captura).
+  expect(sugestoes).toContain('<item id="110000050" descricao="SIGLA 01 - Unidade 01" complemento="SIGLA 02">');
+  expect(sugestoes).toContain('<item id="110000051" descricao="SIGLA 03 - Unidade 02">');
+  expect(tela).toContain('<option value="110000050">SIGLA 01 - Unidade 01</option>');
+  for (const original of ['SEAD', 'SEGOV', 'Joana', 'Gabinete', 'Governador', 'Órgão', 'orgao-teste', H('c3')])
+    for (const t of [tela!, sugestoes!]) expect(t, original).not.toContain(original);
+});
+
+test('calendário (retorno programado): meses e dias da semana ficam; nomes saem; "SEG" da barra da unidade também sai', async ({ page }) => {
+  const html = `<!DOCTYPE html><html><head><meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1"><title>SEI - Retorno Programado</title></head><body>
+<div id="divInfraBarraSistemaPadraoD"><a id="lnkInfraUnidade">SEG</a></div>
+<table class="infraTable" id="tblCalendario"><tr><td colspan="7" class="mes">Dezembro de 2026</td></tr>
+<tr><td>Dom</td><td>Seg</td><td>Ter</td><td>Qua</td><td>Qui</td><td>Sex</td><td>Sáb</td></tr>
+<tr><td>D</td><td>S</td><td>T</td><td>Q</td><td>Q</td><td>S</td><td>S</td></tr>
+<tr><td>Segunda-feira</td><td title="Retorno da Joana Lima">14</td><td>Março/2027</td></tr></table>
+</body></html>`;
+  const { arquivo, retorno } = await capturar(page, `${ORIGEM_PROCESSO}/sei/controlador.php?acao=retorno_programado_listar&infra_hash=${H('a1')}`, html);
+  expect(retorno.sobras).toEqual([]);
+  for (const t of ['Dezembro de 2026', 'Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Segunda-feira', 'Março/2027']) expect(arquivo, t).toContain(`>${t}</td>`);
+  expect(arquivo).toContain('<td>D</td><td>S</td><td>T</td>');
+  expect(arquivo).not.toContain('Joana');
+  expect(arquivo).not.toMatch(/id="lnkInfraUnidade">SEG</);
+});

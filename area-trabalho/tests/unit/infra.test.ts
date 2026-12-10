@@ -160,37 +160,17 @@ describe('interface pura', () => {
   });
 });
 
-describe('empacotar (enxugamento do pacote)', () => {
-  it('mantém .woff2 e descarta fontes legadas, ícones de outros órgãos e arquivos da demonstração', async () => {
+describe('empacotar (extensão independente)', () => {
+  it('inclui os arquivos da extensão e exclui os arquivos da demonstração', async () => {
     const caminho = new URL('../../scripts/empacotar.mjs', import.meta.url).href;
-    const { incluirNoPacote, limparRecursosAcessiveis } = (await import(caminho)) as {
+    const { incluirNoPacote } = (await import(caminho)) as {
       incluirNoPacote: (rel: string) => boolean;
-      limparRecursosAcessiveis: (r: string[]) => string[];
     };
-    expect(incluirNoPacote('webfonts/pro/fa-solid-900.woff2')).toBe(true);
-    expect(incluirNoPacote('webfonts/fa-brands-400.woff2')).toBe(true);
-    expect(incluirNoPacote('webfonts/pro')).toBe(true);
-    for (const fora of [
-      'webfonts/pro/fa-solid-900.svg',
-      'webfonts/pro/fa-solid-900.eot',
-      'webfonts/pro/fa-solid-900.ttf',
-      'webfonts/pro/fa-solid-900.woff',
-      'icons/antt',
-      'icons/antt/icon-128.png',
-      'icons/antaq/icon-48.png',
-      'icons/cfq/icon-16.png',
-      'icons/conab/icon-32.png',
-      'js/area-trabalho/demo.js',
-      'html/area-trabalho-demo.html',
-      'manifest_firefox.json',
-    ]) {
+    for (const fora of ['js/area-trabalho/demo.js', 'html/area-trabalho-demo.html']) {
       expect(incluirNoPacote(fora), fora).toBe(false);
     }
-    for (const dentro of ['manifest.json', 'js/init_area_trabalho.js', 'js/area-trabalho/LICENCAS-TERCEIROS.txt', 'icons/lab/icon-32.png', 'icons/menu/item.png']) {
+    for (const dentro of ['manifest.json', 'js/init_area_trabalho.js', 'js/area-trabalho/LICENCAS-TERCEIROS.txt', 'icons/max/icon-128.png']) {
       expect(incluirNoPacote(dentro), dentro).toBe(true);
     }
-    expect(
-      limparRecursosAcessiveis(['webfonts/pro/fa-solid-900.svg', 'webfonts/pro/fa-solid-900.woff2', 'webfonts/fa-brands-400.eot', 'icons/lab/icon-32.png']),
-    ).toEqual(['webfonts/pro/fa-solid-900.woff2', 'icons/lab/icon-32.png']);
   });
 });

@@ -59,6 +59,14 @@ Mudanças deste fork. O histórico do SEI Pro original está nas releases do ups
   17 fixtures órfãs em `sei-nucleo/tests/fixtures/sei41/` e a ponte `sei-nucleo/src/privacidade/anonimizar.ts` (que
   dependia de `ferramentas-pdf`). Mantidos `area-trabalho/`, os 7 módulos upstream importados, `dist/` e as licenças/créditos.
   `README.md`, `CREDITOS.md`, `AGENTS.md` e `docs/UPSTREAM.md` atualizados.
+- **Extensão MV3 independente (Nível 4):** `dist/` passa a empacotar exclusivamente o SEI Pro Max — `manifest.json`
+  mínimo (versão `0.1.0`, mantendo a mesma chave pública `key` e ID fixo `gamaejbebmlndaipifbmgedlmceoalki`, apenas
+  `permissions: ["storage"]`, 1 content script `js/init_area_trabalho.js`, sem `background.js`, `sidePanel`, `alarms`,
+  `web_accessible_resources` nem os 36 scripts/bibliotecas legadas do SEI Pro Lab). Os 7 diretórios upstream foram
+  enxugados para os exatos 64 arquivos TS + 35 fixtures usados pelo `area-trabalho/` (único `package.json` e
+  `tsconfig.json` do repositório), removendo também `PRIVACY_POLICY.md`, `docs/mapa-do-legado.md` e
+  `docs/bibliotecas-terceiros.md`. Resultado: pacote `.zip` caiu para ~147 KB (~450 KB descompactado) e repositório
+  para ~5 MB no working tree.
 - Cabeçalho da tabela: títulos de coluna estreita cortam em vez de sobrepor o da coluna ao lado.
 - Corrigido (build.15): a marca de seleção da lista compacta usava a mesma classe do logo do cabeçalho, que ficou
   espremido numa caixa de 14 px, sem o nome "SEI Pro Max". O e2e da demonstração passou a conferir o logo.

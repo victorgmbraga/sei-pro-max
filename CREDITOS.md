@@ -22,10 +22,10 @@ mantenedor quiser.
 | Tabela com colunas em %: larguras, posição, temas personalizados, bordas para o "Gerar PDF", limpeza de tabela colada, bloqueio de células contra edição | [TABELACOLUNAS.md](https://github.com/SEI-Pro/sei-pro/blob/master/pages/TABELACOLUNAS.md) | [tabela-colunas/](https://github.com/SEI-Pro/sei-pro/tree/master/tabela-colunas) |
 | Documento de abertura do processo, como o Termo de Abertura: oferecido com um clique ao abrir um processo novo e/ou criado por um botão que o põe em primeiro na árvore (opção do painel), enviado no PR [#206](https://github.com/SEI-Pro/sei-pro/pull/206) | [TERMOABERTURA.md](https://github.com/SEI-Pro/sei-pro/blob/master/pages/TERMOABERTURA.md) | [termo-abertura/](https://github.com/SEI-Pro/sei-pro/tree/master/termo-abertura) |
 | Gerar documento com modelo limpo | [MODELOLIMPO.md](https://github.com/SEI-Pro/sei-pro/blob/master/pages/MODELOLIMPO.md) | [modelo-limpo/](https://github.com/SEI-Pro/sei-pro/tree/master/modelo-limpo) |
-| Núcleo: estilos do editor lidos de `infra.estilo`, como chegam no SEI 5.0.5 | n/a | [sei-nucleo/src/dominio/editor.ts](./sei-nucleo/src/dominio/editor.ts) |
-| Botões de tabela do SEI Pro num grupo próprio da barra do CK5, para não se sobreporem | n/a | `inserirGrupoTabelaCK5` em [dist/js/sei-pro-editor.js](./dist/js/sei-pro-editor.js) |
-| Menu do botão direito do editor no SEI 5 executando os itens do SEI Pro (PR #206) | n/a | [dist/js/sei-pro-editor-adapter.js](./dist/js/sei-pro-editor-adapter.js) |
-| Botões de ação em lote do Controle de Processos mantidos enquanto houver processo marcado (PR #206) | [BARRAACOES.md](https://github.com/SEI-Pro/sei-pro/blob/master/pages/BARRAACOES.md) | `atualizarBotoesMarcadosPro` em [dist/js/sei-pro.js](./dist/js/sei-pro.js) |
+| Núcleo: estilos do editor lidos de `infra.estilo`, como chegam no SEI 5.0.5 | n/a | [sei-nucleo/src/dominio/editor.ts](https://github.com/SEI-Pro/sei-pro/blob/master/sei-nucleo/src/dominio/editor.ts) |
+| Botões de tabela do SEI Pro num grupo próprio da barra do CK5, para não se sobreporem | n/a | `inserirGrupoTabelaCK5` em [dist/js/sei-pro-editor.js](https://github.com/SEI-Pro/sei-pro/blob/master/dist/js/sei-pro-editor.js) |
+| Menu do botão direito do editor no SEI 5 executando os itens do SEI Pro (PR #206) | n/a | [dist/js/sei-pro-editor-adapter.js](https://github.com/SEI-Pro/sei-pro/blob/master/dist/js/sei-pro-editor-adapter.js) |
+| Botões de ação em lote do Controle de Processos mantidos enquanto houver processo marcado (PR #206) | [BARRAACOES.md](https://github.com/SEI-Pro/sei-pro/blob/master/pages/BARRAACOES.md) | `atualizarBotoesMarcadosPro` em [dist/js/sei-pro.js](https://github.com/SEI-Pro/sei-pro/blob/master/dist/js/sei-pro.js) |
 
 ### Contribuição de @willmedina87
 
@@ -68,5 +68,6 @@ Fica sob a mesma licença [AGPL-3.0](./LICENSE.txt). Bibliotecas de terceiros in
 | ---------- | ------- | --- |
 | [Preact](https://preactjs.com) 10.29.8 | MIT | Interface do workspace |
 | [Lucide](https://lucide.dev) (traços de ícones copiados) | ISC | Ícones da interface |
+| [fractional-indexing](https://github.com/rocicorp/fractional-indexing) 3.4.0 | CC0-1.0 | Ordenação de favoritos via `sei-comum` |
 
 Os avisos de licença acompanham o pacote em `dist/js/area-trabalho/LICENCAS-TERCEIROS.txt`.

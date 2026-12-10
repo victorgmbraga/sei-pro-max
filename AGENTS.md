@@ -1,7 +1,7 @@
 # Instruções para agentes
 
-Este repositório é um fork do SEI Pro (extensão MV3 para o SEI) com o **SEI Pro Max** (`area-trabalho/`): uma área de
-trabalho em três colunas sobre a interface original. Leia antes de mudar algo:
+Este repositório é a extensão MV3 independente **SEI Pro Max** (`area-trabalho/`), derivada do SEI Pro: uma área de
+trabalho em três colunas sobre a interface original do SEI. Leia antes de mudar algo:
 
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): auditoria, decisões e mapa do código
 - [docs/SECURITY.md](docs/SECURITY.md): regras de segurança e privacidade (obrigatórias)
@@ -32,6 +32,8 @@ npm run tipos && npm run verificar     # tipos + unidade
 npm run e2e                            # build + ponta a ponta (Chromium com a extensão real)
 ```
 
-O repositório mantém apenas `area-trabalho/`, os 7 módulos upstream importados por ele (`sei-nucleo`, `sei-comum`,
-`grade-controle`, `favoritos`, `prazos`, `historico`, `anotacoes-controle`) e `dist/`. Os `dist/js/init_*.js` são
-gerados, nunca editados à mão. Código em pt-BR (nomes, comentários, mensagens), como no restante do projeto.
+O repositório mantém apenas `area-trabalho/` (único `package.json`), o subconjunto mínimo dos 7 módulos upstream
+importados por ele (`sei-nucleo`, `sei-comum`, `grade-controle`, `favoritos`, `prazos`, `historico`,
+`anotacoes-controle` — 64 arquivos TS + 35 fixtures) e `dist/` (extensão MV3 independente). `dist/js/init_area_trabalho.js`
+e `dist/js/area-trabalho/demo.js` são gerados por `build.mjs`, nunca editados à mão. Código em pt-BR (nomes,
+comentários, mensagens), como no restante do projeto.

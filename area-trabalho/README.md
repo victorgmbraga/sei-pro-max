@@ -25,17 +25,16 @@ alterna entre as duas. É parte deste fork do SEI Pro e reaproveita a leitura do
 
 ## Instalar no Brave (ou Chrome/Edge), modo desenvolvedor
 
-1. Gere o pacote (ou use a pasta `dist/` da raiz, que é o SEI Pro Lab com o SEI Pro Max; só o pacote tem o nome e o
-   ícone do SEI Pro Max):
+1. Gere o pacote (ou use diretamente a pasta `dist/` da raiz):
    ```bash
    cd area-trabalho
    npm install
-   npm run empacotar        # testes + build + build/sei-pro-max-extensao/ (e um .zip, se houver zip/7z)
+   npm run empacotar        # build + build/sei-pro-max-extensao/ (e um .zip, se houver zip/7z)
    ```
 2. Abra `brave://extensions` (Chrome: `chrome://extensions`; Edge: `edge://extensions`).
 3. Ligue **Modo de desenvolvedor** (canto superior direito).
 4. **Carregar sem compactação** → escolha `area-trabalho/build/sei-pro-max-extensao` (ou `dist/`).
-5. **Desative o SEI Pro da loja**, se estiver instalado: as duas extensões agiriam na mesma tela.
+5. Esta é uma extensão independente (apenas o SEI Pro Max, com permissão `storage` e um único content script). Ao voltar à interface original, o SEI abre sem as funções extras do SEI Pro.
 6. Abra o SEI. No Controle de Processos, o SEI Pro Max abre sozinho (não há opção para desligá-lo).
    **Alt+Shift+M**, ou o botão **Interface original**, volta à tela nativa, e essa escolha fica lembrada até você
    reabrir pelo botão **SEI Pro Max** (canto inferior esquerdo) ou pelo atalho. Em Configurações, "Abrir
@@ -48,8 +47,9 @@ descompacte e siga do passo 2.
 A extensão tem **ID fixo**, `gamaejbebmlndaipifbmgedlmceoalki`, o mesmo em qualquer pasta ou computador (vem da chave pública,
 `key`, do `dist/manifest.json`). Preferências e endereços da extensão não mudam ao trocar de pasta.
 
-Para ver sem SEI: abra `chrome-extension://gamaejbebmlndaipifbmgedlmceoalki/html/area-trabalho-demo.html`. É a
-demonstração com 1.200 processos fictícios. Parâmetros: `?n=3000` muda a quantidade; `?rapido` tira a latência simulada.
+Para ver sem SEI (usando a pasta `dist/` em desenvolvimento; a demonstração não entra no `.zip` de release): abra
+`chrome-extension://gamaejbebmlndaipifbmgedlmceoalki/html/area-trabalho-demo.html`. É a demonstração com 1.200 processos
+fictícios. Parâmetros: `?n=3000` muda a quantidade; `?rapido` tira a latência simulada.
 
 ## Relatar um problema
 
@@ -77,7 +77,7 @@ Requer Node 20 ou mais novo.
 | `npm run empacotar` | Build + pacote em `build/` |
 | `npm run sei-falso` | Sobe o SEI falso em `127.0.0.1:8765` (telas reais anonimizadas do upstream) |
 
-Para testar o pacote em vez de `dist/`: `SEI_PRO_MAX_EXTENSAO=build/sei-pro-max-extensao npx playwright test`.
+Para testar o pacote em vez de `dist/`: `SEI_PRO_MAX_EXTENSAO=build/sei-pro-max-extensao npx playwright test tests/e2e/extensao.spec.ts`.
 
 ### SEI falso no navegador
 

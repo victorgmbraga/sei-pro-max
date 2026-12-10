@@ -133,7 +133,7 @@ jobs:
             echo "1. Baixe e descompacte \`sei-pro-max-${ROTULO}.zip\`."
             echo "2. Abra \`brave://extensions\` (ou \`chrome://extensions\`) e ligue o **Modo de desenvolvedor**."
             echo "3. **Carregar sem compactação** e escolha a pasta descompactada."
-            echo "4. Desative o SEI Pro da loja, se estiver instalado: as duas extensões agiriam na mesma tela."
+            echo "4. Extensão independente: inclui apenas o SEI Pro Max (ao voltar à interface original, o SEI abre sem as funções extras do SEI Pro)."
             echo
             echo "### Commit"
             echo '```'

@@ -6,8 +6,8 @@
  *   icones/icone-32.svg -> icones/png/icon-32.png   (barra em tela de alta densidade, página de opções)
  *   icones/icone.svg    -> icones/png/icon-48.png e icon-128.png (página de extensões)
  *
- * Os PNG são versionados; rode só ao mudar um SVG (`npm run icones`). O pacote (`npm run empacotar`) os copia para
- * `icons/max/` e aponta o manifesto para eles. O `dist/` não muda: lá a extensão continua sendo o SEI Pro Lab.
+ * Os PNG são versionados; rode só ao mudar um SVG (`npm run icones`). O build (`npm run build`) os copia para
+ * `dist/icons/max/`, de onde vão para o manifesto e o pacote.
  * Usa o Chromium do Playwright, com fundo transparente.
  */
 import { mkdirSync, readFileSync } from 'node:fs';

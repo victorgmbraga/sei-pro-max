@@ -1,4 +1,4 @@
-import { chromium, test as base, type BrowserContext, type Page, type Worker } from '@playwright/test';
+import { chromium, test as base, type BrowserContext, type Page } from '@playwright/test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -14,7 +14,6 @@ export const CONTROLE = `http://${HOST}:${PORTA}/sei/controlador.php?acao=proced
 
 interface Extensao {
   contexto: BrowserContext;
-  sw: Worker;
   id: string;
 }
 
@@ -33,10 +32,13 @@ export const test = base.extend<{ ext: Extensao }>({
         `--unsafely-treat-insecure-origin-as-secure=http://${HOST}:${PORTA}`,
       ],
     });
-    let [sw] = contexto.serviceWorkers();
-    sw ??= await contexto.waitForEvent('serviceworker');
-    const id = new URL(sw.url()).host;
-    await use({ contexto, sw, id });
+    // Extensão MV3 independente sem service worker: confere que carregou no ID fixo da chave pública (`key`).
+    const pag = await contexto.newPage();
+    const resp = await pag.goto(`chrome-extension://${ID_EXTENSAO}/manifest.json`);
+    if (!resp?.ok()) throw new Error(`Extensão não carregou no ID esperado (${ID_EXTENSAO}): status ${resp?.status() ?? 'sem resposta'}`);
+    const id = new URL(pag.url()).host;
+    await pag.close();
+    await use({ contexto, id });
     await contexto.close();
     rmSync(perfil, { recursive: true, force: true });
   },

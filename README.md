@@ -1,6 +1,6 @@
 # SEI Pro Max
 
-Fork enxuto do [SEI Pro](https://github.com/SEI-Pro/sei-pro) (extensão MV3 para o [Sistema Eletrônico de Informações — SEI](https://softwarepublico.gov.br/social/sei)) com o **SEI Pro Max** (`area-trabalho/`): uma área de trabalho em três colunas (navegação, lista de processos e detalhe com visualizador) sobre a interface original.
+Extensão MV3 independente para o [Sistema Eletrônico de Informações (SEI)](https://softwarepublico.gov.br/social/sei), derivada do [SEI Pro](https://github.com/SEI-Pro/sei-pro), que oferece uma área de trabalho em três colunas (navegação, lista de processos e detalhe com visualizador) sobre a interface original do SEI.
 
 **Foco atual:** SEI 5+ em navegadores Chromium (Brave, Chrome, Edge).
 
@@ -27,15 +27,15 @@ npm run empacotar                    # gera pasta instalável e .zip em area-tra
 
 ## Estrutura do repositório
 
-- `area-trabalho/`: código-fonte, testes e scripts do **SEI Pro Max**.
-- `sei-nucleo/`, `sei-comum/`, `grade-controle/`, `favoritos/`, `prazos/`, `historico/`, `anotacoes-controle/`: bibliotecas do SEI Pro importadas diretamente pelo SEI Pro Max.
-- `dist/`: extensão MV3 carregável (SEI Pro Lab + SEI Pro Max).
+- `area-trabalho/`: código-fonte, testes, scripts e build do **SEI Pro Max** (único `package.json` do repositório).
+- `sei-nucleo/`, `sei-comum/`, `grade-controle/`, `favoritos/`, `prazos/`, `historico/`, `anotacoes-controle/`: subconjunto mínimo (64 arquivos TS + 35 fixtures anonimizadas) reaproveitado do SEI Pro.
+- `dist/`: extensão MV3 independente (`manifest.json` com permissão única `storage` e 1 content script `js/init_area_trabalho.js`).
 - `docs/`: [arquitetura](./docs/ARCHITECTURE.md), [segurança](./docs/SECURITY.md), [compatibilidade](./docs/COMPATIBILITY.md), [sistema de design](./docs/DESIGN_SYSTEM.md), [roteiro](./docs/ROADMAP.md), [roteiro de validação no SEI 5](./docs/ROTEIRO-SEI5.md) e [acompanhamento do upstream](./docs/UPSTREAM.md).
 
-A documentação completa das funcionalidades originais do SEI Pro está no repositório upstream ([github.com/SEI-Pro/sei-pro](https://github.com/SEI-Pro/sei-pro)).
+A documentação completa do SEI Pro original está no repositório upstream ([github.com/SEI-Pro/sei-pro](https://github.com/SEI-Pro/sei-pro)).
 
 ## Créditos, licença e privacidade
 
 - **Créditos:** o SEI Pro é criado e mantido por Pedro Soares e colaboradores. Veja [CREDITOS.md](./CREDITOS.md).
 - **Licença:** [AGPL-3.0](./LICENSE.txt).
-- **Privacidade:** veja [docs/SECURITY.md](./docs/SECURITY.md) (SEI Pro Max) e [PRIVACY_POLICY.md](./PRIVACY_POLICY.md) (SEI Pro).
+- **Privacidade e segurança:** veja [docs/SECURITY.md](./docs/SECURITY.md).

@@ -1,11 +1,12 @@
 /**
- * Build do SEI Pro Max. Gera, dentro de ../dist (a extensao descompactada do SEI Pro):
+ * Build do SEI Pro Max. Gera, dentro de ../dist (a extensão MV3 independente do SEI Pro Max):
  *  - js/init_area_trabalho.js      content script (mundo isolado) que monta o workspace nas telas do SEI;
- *  - js/area-trabalho/demo.js      pagina de demonstracao com dados ficticios (pagina da propria extensao);
- *  - html/area-trabalho-demo.html  a pagina que carrega o demo.js.
- *  - js/area-trabalho/LICENCAS-TERCEIROS.txt  avisos de licenca do que vai dentro dos bundles (Preact, MIT; tracos
- *    de icones do Lucide, ISC), que as licencas pedem em toda copia.
- * Os bundles saem em ASCII puro (como os demais pacotes do SEI Pro); os avisos ficam no arquivo acima.
+ *  - js/area-trabalho/demo.js      página de demonstração com dados fictícios (dev/testes; excluída do .zip);
+ *  - html/area-trabalho-demo.html  a página que carrega o demo.js;
+ *  - icons/max/icon-*.png          ícones da extensão;
+ *  - js/area-trabalho/LICENCAS-TERCEIROS.txt  avisos de licença do que vai dentro dos bundles (Preact, MIT; traços
+ *    de ícones do Lucide, ISC; fractional-indexing, CC0-1.0).
+ * Os bundles saem em ASCII puro; os avisos ficam no arquivo acima.
  */
 import { build, transform } from 'esbuild';
 import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -35,8 +36,8 @@ const comum = {
   jsxImportSource: 'preact',
   plugins: [cssMinificado],
   logLevel: 'warning',
-  // Fase 2 · B: o repositório do módulo Favoritos (importado sem cópia) usa `fractional-indexing` via sei-comum; o
-  // pacote vem do node_modules daqui (o CI só instala este módulo). O alias `@comum` vem do tsconfig de cada módulo.
+  // O repositório do módulo Favoritos usa `fractional-indexing` via sei-comum e o alias `@comum/*` de `tsconfig.json`.
+  tsconfig: raiz('tsconfig.json'),
   nodePaths: [fileURLToPath(new URL('node_modules', import.meta.url))],
 };
 
@@ -54,6 +55,12 @@ for (const s of saidas) {
 await mkdir(raiz('../dist/html'), { recursive: true });
 await copyFile(raiz('estatico/area-trabalho-demo.html'), raiz('../dist/html/area-trabalho-demo.html'));
 console.log('SEI Pro Max: dist/html/area-trabalho-demo.html');
+
+await mkdir(raiz('../dist/icons/max'), { recursive: true });
+for (const t of ['16', '32', '48', '128']) {
+  await copyFile(raiz(`icones/png/icon-${t}.png`), raiz(`../dist/icons/max/icon-${t}.png`));
+}
+console.log('SEI Pro Max: dist/icons/max/icon-{16,32,48,128}.png');
 
 const LUCIDE = `Lucide (tracos de icones copiados para src/ui/icones.tsx) - https://lucide.dev
 ISC License

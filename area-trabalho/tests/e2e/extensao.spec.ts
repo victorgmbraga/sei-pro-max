@@ -388,7 +388,7 @@ test('diagnóstico (SEI 5): copia só estrutura e contagens, sem endereço, unid
   await ws.getByRole('button', { name: 'Ver o texto' }).click();
   const pre = ws.getByLabel('Texto do diagnóstico');
   await expect(pre).toContainText('#tblProcessosGerados sim');
-  await expect(pre).toContainText('Extensão: 3.9.7');
+  await expect(pre).toContainText('Extensão: 0.1.0');
   await expect(pre).toContainText(/Navegador: .*Chromium \d+/);
 
   await ws.getByRole('button', { name: 'Copiar diagnóstico' }).click();

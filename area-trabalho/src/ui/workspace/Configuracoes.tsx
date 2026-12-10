@@ -138,7 +138,7 @@ export function Configuracoes() {
             número interno de cada processo e quando ele foi visto).
           </li>
           {/* Fase 2 · B */}
-          <li>Favoritar grava na lista do módulo Favoritos do SEI Pro, também só neste navegador.</li>
+          <li>Os favoritos também ficam só neste navegador, no formato do módulo Favoritos do SEI Pro (os que você já tinha continuam).</li>
           <li>Documentos são exibidos direto do SEI, sem cópia. Lista, árvores e tramitações ficam só na memória da aba e somem ao fechá-la.</li>
           <li>
             Processos sigilosos não são abertos no painel. As ações do botão “Ações” mostram a prévia do SEI e só gravam com o seu clique em “Confirmar e gravar no SEI”;

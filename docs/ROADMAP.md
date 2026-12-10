@@ -1,7 +1,8 @@
 # SEI Pro Max: roteiro
 
-Estado em 08/12/2026. "Testado" significa coberto por teste automatizado. Num SEI real, a leitura foi validada num
-SEI 5.0.4 (ver [COMPATIBILITY](COMPATIBILITY.md)).
+Estado em 10/12/2026. "Testado" significa coberto por teste automatizado. Num SEI real, a leitura foi validada num
+SEI 5.0.4 (ver [COMPATIBILITY](COMPATIBILITY.md)); as ações de escrita, só a anotação. O que falta conferir lá está, em
+ordem de risco, no [roteiro de teste](ROTEIRO-SEI5.md).
 
 ## Fase 0 — diagnóstico e base ✅
 
@@ -9,6 +10,8 @@ SEI 5.0.4 (ver [COMPATIBILITY](COMPATIBILITY.md)).
 - [x] Ambiente: `npm install` e testes em todos os módulos TS; linha de base registrada (falhas pré-existentes documentadas)
 - [x] Build original reproduzido; diferenças de rebuild não reprodutíveis (`pdf.worker.js`, `sei-nucleo.js`) mantidas fora dos commits
 - [x] Remoto `upstream` com push desligado; procedimento de atualização: [UPSTREAM](UPSTREAM.md)
+- [x] Extensão MV3 independente (09/12/2026): o pacote leva só o SEI Pro Max (permissão `storage`, um content script)
+  e o repositório, só o subconjunto do upstream que ele usa
 
 ## Fase 1 — MVP (leitura) ✅ com pendências de validação
 
@@ -23,7 +26,8 @@ SEI 5.0.4 (ver [COMPATIBILITY](COMPATIBILITY.md)).
 - [x] Volta à interface original (botão, atalho, "Abrir no SEI")
 - [x] Demonstração com dados fictícios (`html/area-trabalho-demo.html`)
 - [x] Pacote instalável descompactado (`npm run empacotar`)
-- [x] Testes: 58 de unidade, 9 de ponta a ponta (extensão real no Chromium), no CI a cada push
+- [x] Testes no CI a cada push: tipos, unidade e ponta a ponta (extensão real no Chromium, também a do pacote), com
+  auditoria de acessibilidade (axe-core) nos dois temas
 - [x] Diagnóstico sem dado processual (Configurações → Copiar diagnóstico)
 - [ ] **Validar num SEI 5 real** (lista em [COMPATIBILITY](COMPATIBILITY.md)): lista, paginação, árvore, leitor e tramitações validados num SEI 5.0.4; faltam troca de unidade e sessão expirada
 - [ ] Depois do SEI 5: Firefox e SEI 4.x (fora do foco atual)
@@ -69,8 +73,11 @@ Testada na demonstração e no SEI falso; falta conferir num SEI real (ver [COMP
   prévia e confirmação; "nada foi gravado" só quando se sabe
 - [x] Quadro deixa de ser só leitura: arrastar ou "Mover para…" abre a ação de marcador ou atribuir já preenchida
 - [x] Candidatas do envio como botões; cor do marcador nas opções e na linha
-- [ ] Capturas que faltam (SEI 5, anonimizadas): tela de cadastro do documento e a resposta, lupa
-  `documento_selecionar` do PDF
+- [ ] Capturas que faltam (SEI 5, anonimizadas): tela de cadastro do documento, lupa `documento_selecionar` do PDF,
+  sugestões de unidade do envio e tela de Concluir Processo. Desde 10/12/2026 o script de captura lê a tela aberta
+  dentro do processo sem requisição (`QUADRO`) e as sugestões de unidade (`TERMO_UNIDADE`). A resposta do cadastro do
+  documento não tem como ser capturada pelo script (é a resposta de um POST de gravação): fica para o passo 13 do
+  roteiro
 - [x] Blocos de assinatura dentro do workspace: a lista (todas as páginas, só leitura), da captura do SEI 5.0.4
 - [x] Documentos do bloco dentro do workspace (só leitura), da captura do SEI 5.0.4
 - [x] Blocos de reunião e internos dentro do workspace, com os processos do bloco (só leitura). Internos: só a
@@ -88,5 +95,6 @@ atribuição, acompanhamento especial, marcadores e envio (`dominio/acoesProcess
 - [x] Incluir documento (Entrega 3); editar continua abrindo o editor nativo
 - [x] Blocos de assinatura dentro do workspace: lista e documentos do bloco, só leitura. Assinar continua só no SEI
 - [ ] Telas administrativas, ferramentas de documento (comparador) integradas; PDF do processo feito na Entrega 3
-- [ ] IA opcional, desligada por padrão, só com autorização institucional e consentimento do usuário
-- [ ] Integrações externas (somente com autorização)
+
+Fora do escopo: IA e integrações com servidores externos ([AGENTS](../AGENTS.md), regra 4: nada sai do navegador).
+Voltar a elas exigiria rever essa regra antes de qualquer código.

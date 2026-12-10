@@ -60,7 +60,7 @@ export const VISOES: DefinicaoVisao[] = [
   // Externa: a linha da caixa não diz se o processo está no acompanhamento; a lista vem da tela própria do SEI
   // (`acompanhamento_listar`), lida pelo link do menu (ver docs/COMPATIBILITY.md).
   { id: 'monitorados', rotulo: 'Acompanhamento especial', icone: 'olho', tipo: 'externa', dica: 'Processos no acompanhamento especial da unidade, da tela do SEI', secao: 'trabalho' },
-  { id: 'favoritos', rotulo: 'Favoritos', icone: 'estrela', tipo: 'externa', dica: 'Favoritos do SEI Pro', secao: 'ferramentas' },
+  { id: 'favoritos', rotulo: 'Favoritos', icone: 'estrela', tipo: 'externa', dica: 'Processos que você favoritou, guardados só neste navegador', secao: 'ferramentas' },
   { id: 'historico', rotulo: 'Histórico', icone: 'historico', tipo: 'externa', dica: 'Processos que você abriu no painel, guardados só neste navegador', secao: 'ferramentas' },
   { id: 'blocos', rotulo: 'Blocos de assinatura', icone: 'caneta', tipo: 'blocos', bloco: 'assinatura', dica: 'Blocos de assinatura da unidade, da tela do SEI (assinar continua no SEI)', secao: 'ferramentas' },
   { id: 'blocosReuniao', rotulo: 'Blocos de reunião', icone: 'camadas', tipo: 'blocos', bloco: 'reuniao', dica: 'Blocos de reunião da unidade, da tela do SEI', secao: 'ferramentas' },

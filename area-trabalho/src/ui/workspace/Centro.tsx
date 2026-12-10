@@ -237,7 +237,7 @@ function CorpoLista() {
         </Vazio>
       );
     if (def.id === 'favoritos')
-      return <Vazio icone="estrela" titulo="Nenhum favorito">Os favoritos do SEI Pro (módulo Favoritos) aparecem aqui. Favorite processos pela estrela no cabeçalho do processo.</Vazio>;
+      return <Vazio icone="estrela" titulo="Nenhum favorito">Os processos que você favoritar aparecem aqui, guardados só neste navegador. Favorite processos pela estrela no cabeçalho do processo.</Vazio>;
     if (def.id === 'historico')
       return (
         <Vazio icone="historico" titulo="Histórico vazio">

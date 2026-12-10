@@ -81,6 +81,12 @@ Mudanças deste fork. O histórico do SEI Pro original está nas releases do ups
   nível, unidade e quando; sem requisição a mais; sigiloso não entra; sem usuário identificado, desligado; até 1.000
   processos. Na própria visão, a lista não se reordena ao abrir um processo; é relida ao voltar a ela. Configurações →
   Histórico: "Registrar os processos que abro" e "Apagar o histórico".
+- Script de captura (`anonimizar-tela.js`): `QUADRO = true` lê a tela aberta dentro do processo na interface original
+  (cadastro do documento depois de escolher o tipo, Concluir Processo, Enviar Processo, Gerar PDF) direto do quadro,
+  sem nenhuma requisição, deixando a árvore e a moldura de fora. Com ele, `TERMO_UNIDADE` salva as sugestões do campo
+  Unidades do Enviar Processo (`unidade_auto_completar_envio_processo.xml`, um POST de leitura com os campos do
+  `sei-nucleo`). Unidades no formato "SIGLA - Nome" viram "SIGLA NN - Unidade NN", com o separador que o `sei-nucleo`
+  usa. Meses e dias da semana do calendário do Retorno Programado ficam (antes viravam "Texto NN").
 - **Script de captura anonimizada** (`area-trabalho/scripts/anonimizar-tela.js`), para colar no console do SEI:
   relê a tela aberta, troca os dados por fictícios (hashes, números de processo, e-mails, endereço, login, nomes,
   unidade, grupos, observações, dicas, campos), salva `<acao>.html` e lista o que ficou para conferir antes de enviar.

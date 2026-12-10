@@ -41,8 +41,9 @@ Abrir um processo registra a visualização no SEI, como na interface original. 
 6. **Troca de unidade.** Troque de unidade (cartão "Unidade atual" → trocar) e volte. A lista deve ser a da outra
    unidade, e os novos contados à parte.
 7. **Sessão expirada.** Em outra aba, saia do SEI. Volte a esta e abra um processo: deve aparecer "Sua sessão do SEI
-   terminou…" com o botão "Voltar e entrar", sem erro solto. Antes de entrar de novo, copie o diagnóstico: "Sessão
-   expirada: sim".
+   terminou…" com o botão "Voltar e entrar", sem erro solto. Clique num documento do processo que já estava aberto: no
+   lugar dele, "Sessão do SEI encerrada" (e não a tela de login do SEI dentro do painel). Antes de entrar de novo,
+   copie o diagnóstico: "Sessão expirada: sim".
 
 ## Bloco B: gera arquivo, não altera o processo
 

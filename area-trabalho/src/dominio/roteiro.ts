@@ -57,7 +57,7 @@ export const ROTEIRO: readonly BlocoRoteiro[] = [
       {
         n: 7,
         titulo: 'Sessão expirada',
-        confira: 'Saia do SEI em outra aba e abra um processo aqui: aparece “Sua sessão do SEI terminou…”. Diagnóstico: “Sessão expirada: sim”.',
+        confira: 'Saia do SEI em outra aba e abra um processo aqui: aparece “Sua sessão do SEI terminou…”. Um documento do processo já aberto mostra “Sessão do SEI encerrada”, não a tela de login. Diagnóstico: “Sessão expirada: sim”.',
       },
     ],
   },

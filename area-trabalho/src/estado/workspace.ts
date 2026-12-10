@@ -24,6 +24,7 @@ import { alternarTermo, type LinhaLista } from '../dominio/consulta';
 import { definicaoDe, type IdVisao } from '../dominio/visoes';
 import { comFiltrosDaBusca, comVisao, estadoDaVisao, visaoLembravel } from '../dominio/filtrosVisao'; // Fase 2 · A
 import { LIMITES, preferenciasPadrao, type ArmazemPreferencias, type ColunaTabela, type Preferencias } from '../persistencia/preferencias';
+import { ErroSei } from '../../../sei-nucleo/src/sessao/erros';
 import { codigoDoErro, mensagemParaUsuario, registrarFalha, sessaoExpirada } from '../seguranca/registro';
 import { contarAcao, contarCamposDados, contarCandidatas, contarLeitura } from '../diagnostico/contadores';
 import { criarStore, type Store } from './store';
@@ -245,6 +246,8 @@ export interface Workspace {
   copiar(texto: string, rotulo: string): void;
   sairParaOriginal(link?: string): void;
   trocarUnidade(): void;
+  /** O SEI mostrou a tela de login onde se esperava outra (o leitor): a sessão terminou. Liga o aviso da sessão. */
+  sessaoEncerrada(onde: string): void;
   encerrar(): Promise<void>;
   // Fase 2 · B: notas locais e favoritos (ver `estado/locais.ts`).
   salvarNota: AcoesLocais['salvarNota'];
@@ -1115,6 +1118,10 @@ export function criarWorkspace(fonte: FonteDados, armazem: ArmazemPreferencias, 
     trocarUnidade() {
       if (o.trocarUnidade) o.trocarUnidade();
       else avisar('A troca de unidade é feita na interface original do SEI.', 'info');
+    },
+
+    sessaoEncerrada(onde) {
+      falhou(onde, new ErroSei('SEI_SESSAO_EXPIRADA', 'A sessão do SEI foi encerrada.'));
     },
 
     async encerrar() {

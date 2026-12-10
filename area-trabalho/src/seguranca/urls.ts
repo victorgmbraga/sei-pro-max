@@ -29,6 +29,15 @@ export function linkMesmaOrigem(link: string | undefined | null, base: string): 
 }
 
 /**
+ * O endereço é o da tela de login do SEI (ou da saída): a sessão terminou. Mesma regra de `verificarPagina` do
+ * `sei-nucleo`, que trata assim as respostas das requisições; aqui, para o que o SEI carrega num quadro (o leitor).
+ */
+export function enderecoDeLogin(url: string | undefined | null): boolean {
+  if (!url) return false;
+  return /\/login\.php/i.test(url) || /[?&]acao=(?:infra_)?sair\b/.test(url);
+}
+
+/**
  * `fetch` que só fala com a origem do SEI. O núcleo segue links e formulários das telas do SEI; se uma tela trouxesse
  * endereço de outro servidor, a requisição sairia do navegador (sem cookies, mas com o que estiver no endereço ou no
  * corpo). Aqui ela é recusada antes de sair. A função de rede é procurada na hora (os testes trocam a global).

@@ -74,6 +74,10 @@ Mudanças deste fork. O histórico do SEI Pro original está nas releases do ups
   demonstração), aviso de Privacidade em Configurações atualizado com o que é guardado e com as ações de escrita.
 
 ### Adicionado
+- Testes de ponta a ponta da **sessão do SEI encerrada** e da **troca de unidade** no SEI falso, que agora simula as
+  duas coisas. Corrigido o que eles acharam: com a sessão encerrada, o leitor mostrava a tela de login do SEI dentro
+  do painel e o aviso da sessão não aparecia; agora o painel mostra "Sessão do SEI encerrada" e liga o aviso com
+  "Voltar e entrar".
 - **Histórico volta a registrar os processos abertos.** Desde que o SEI Pro Max virou extensão independente, o
   módulo Histórico do SEI Pro (que gravava as visitas) não vinha mais no pacote, e a visão Histórico só mostrava o que
   já estava gravado. Agora o próprio SEI Pro Max grava cada processo aberto no painel, no momento em que lê a árvore,

@@ -47,6 +47,18 @@
  *   GET  /__sei-falso/escritas  -> { ..., "paginacoesBlocos": [{ "pagina", "campos" }], "blocoLembrado" }
  *   POST /__sei-falso/blocos?falhar=N -> o POST da página N (base 0) passa a responder 500 (204)
  *
+ * Sessão encerrada: com ela ligada, TODO pedido ao `controlador.php`/`controlador_ajax.php` (GET ou POST) é
+ * respondido com um redirecionamento para `/sip/login.php`, que é o que o `sei-nucleo` trata como sessão encerrada
+ * (`verificarPagina`: o SEI redireciona para o login do SIP). Nada é gravado nem paginado nesse estado. A tela de
+ * login servida é SINTÉTICA (não há captura): só o endereço importa.
+ *   POST /__sei-falso/sessao?encerrada=1|0 -> liga ou desliga (204); o /__sei-falso/zerar desliga
+ *   GET  /__sei-falso/escritas  -> { ..., "negadas": [{ "metodo", "acao" }] } (pedidos recusados por sessão encerrada)
+ *
+ * Outra unidade: o Controle pedido com `infra_unidade_atual=110000002` é a mesma tela real com a unidade trocada no
+ * cabeçalho e nos links (sigla TESTE2), sem o processo 001.00000003/2026-62 e com o 99991.000052/2023-22 trocado por
+ * um processo que só essa unidade tem (99992.000099/2026-01, id 912825). Variação SINTÉTICA, para conferir que o SEI
+ * Pro Max separa o que é de cada unidade. A tela de troca de unidade (`infra_trocar_unidade`) não tem captura nem rota.
+ *
  * Uso: node scripts/servidor-sei-falso.mjs [porta]  (padrão 8765)
  * O endereço precisa casar com os padrões do manifesto (`*://*.br/sei/*`): no Chromium, mapeie um nome .br para
  * 127.0.0.1 com --host-resolver-rules="MAP sei.exemplo.gov.br 127.0.0.1" e abra
@@ -169,6 +181,7 @@ export function criarServidorSeiFalso() {
     bloco_assinatura_listar: { lembrada: 0, falhar: -1, registro: paginacoesBlocos, pagina: paginaDosBlocos },
   };
   const acompanhamento = listas.acompanhamento_listar;
+  const sessao = { encerrada: false, negadas: [] };
   return createServer((req, res) => {
     const url = new URL(req.url ?? '/', 'http://localhost');
     const responder = (status, tipo, corpo) => {
@@ -180,7 +193,7 @@ export function criarServidorSeiFalso() {
     req.on('end', () => {
       const corpo = Buffer.concat(partes);
       if (url.pathname === '/__sei-falso/escritas' && req.method === 'GET') {
-        return responder(200, 'application/json; charset=utf-8', JSON.stringify({ escritas, navegacoes, paginacoes, paginaLembrada: acompanhamento.lembrada, paginacoesBlocos, blocoLembrado: listas.bloco_assinatura_listar.lembrada }));
+        return responder(200, 'application/json; charset=utf-8', JSON.stringify({ escritas, navegacoes, paginacoes, paginaLembrada: acompanhamento.lembrada, paginacoesBlocos, blocoLembrado: listas.bloco_assinatura_listar.lembrada, negadas: sessao.negadas }));
       }
       // Entrega 3 · A
       if (url.pathname === '/__sei-falso/pdfs' && req.method === 'GET') {
@@ -193,7 +206,15 @@ export function criarServidorSeiFalso() {
         res.writeHead(204, { 'Cache-Control': 'no-store' });
         return res.end();
       }
+      if (url.pathname === '/__sei-falso/sessao' && req.method === 'POST') {
+        sessao.encerrada = url.searchParams.get('encerrada') === '1';
+        res.writeHead(204, { 'Cache-Control': 'no-store' });
+        return res.end();
+      }
+      if (url.pathname === '/sip/login.php') return responder(200, 'text/html; charset=iso-8859-1', latin1(TELA_LOGIN));
       if (url.pathname === '/__sei-falso/zerar' && req.method === 'POST') {
+        sessao.encerrada = false;
+        sessao.negadas.length = 0;
         escritas.length = 0;
         navegacoes.length = 0; // Entrega 3 · B
         for (const lista of Object.values(listas)) {
@@ -207,6 +228,14 @@ export function criarServidorSeiFalso() {
       }
       if (!/\/sei\/controlador(_ajax)?\.php$/.test(url.pathname)) return responder(404, 'text/plain', '');
       const acao = url.searchParams.get('acao') ?? '';
+      if (sessao.encerrada) {
+        sessao.negadas.push({ metodo: req.method, acao });
+        res.writeHead(302, { Location: '/sip/login.php?sigla_orgao_sistema=ORGAO&sigla_sistema=SEI', 'Cache-Control': 'no-store' });
+        return res.end();
+      }
+      if (acao === 'procedimento_controlar' && url.searchParams.get('infra_unidade_atual') === UNIDADE_2 && !url.pathname.startsWith('/sei5/')) {
+        return responder(200, 'text/html; charset=iso-8859-1', latin1(controleDaUnidade2()));
+      }
       // Entrega 3 · B: escolha do tipo do documento (navegação: nada é criado aqui).
       if (req.method === 'POST' && acao === 'documento_escolher_tipo' && url.pathname.endsWith('/controlador.php')) {
         const idSerie = camposDoCorpo(corpo).find(([n]) => n === 'hdnIdSerie')?.[1] ?? '';
@@ -365,6 +394,23 @@ function rotear(url, acao, responder, criados = 0) {
   // Entrega 3 · B: a árvore mostra os documentos criados pelo cadastro.
   if (acao === 'procedimento_visualizar' && criados) return responder(200, 'text/html; charset=iso-8859-1', latin1(comDocumentosCriados(fixture(nome), criados)));
   return responder(200, 'text/html; charset=iso-8859-1', latin1(fixture(nome)));
+}
+
+// Sessão encerrada e outra unidade -----------------------------------------------------------------------------------
+
+const TELA_LOGIN = `<!doctype html><html lang="pt-BR"><head><meta charset="iso-8859-1"><title>SEI - Login (SEI falso)</title></head>
+<body><h1 id="login-sei-falso">Entrar no SEI</h1><p>Tela sintética do SEI falso: a sessão foi encerrada.</p></body></html>`;
+
+const UNIDADE_2 = '110000002';
+
+/** O Controle real (`sei41/caixa.html`) visto de outra unidade: variação sintética (ver o cabeçalho deste arquivo). */
+function controleDaUnidade2() {
+  return fixture('sei41/caixa.html')
+    .replace(/110000001/g, UNIDADE_2) // links e os campos do filtro, que levam o id da unidade no nome
+    .replace(/(id="lnkInfraUnidade"[^>]*title=")Unidade de Teste 1("[^>]*>)TESTE</g, '$1Unidade de Teste 2$2TESTE2<')
+    .replace(/<tr id="P154676"[\s\S]*?<\/tr>/, '')
+    .replace(/112825/g, '912825')
+    .replace(/99991\.(<wbr>)?000052\/2023-22/g, (_, wbr = '') => `99992.${wbr}000099/2026-01`);
 }
 
 // Entrega 3 · B ------------------------------------------------------------------------------------------------------

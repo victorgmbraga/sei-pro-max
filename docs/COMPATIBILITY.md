@@ -70,6 +70,17 @@ Passo a passo para conferir, do que não muda nada ao que tira o processo da uni
    - documento HTML do SEI dentro do quadro com `sandbox` (sem scripts): é preciso conferir se algum tipo de documento depende de script para exibir;
    - PDF no leitor do navegador.
 5. **Troca de unidade** (usa o link nativo `#lnkInfraUnidade`) e **sessão expirada** (o workspace mostra o aviso e oferece voltar).
+   Simuladas no SEI falso desde 10/12/2026 (`tests/e2e/sessao-unidade.spec.ts`). **Sessão:** todo pedido ao SEI passa
+   a ser redirecionado ao login, que é o que o `sei-nucleo` trata como sessão encerrada; confirmar uma ação depois da
+   prévia não grava nada e o diálogo manda conferir no SEI (um redirecionamento ao login não prova que o POST não
+   gravou); abrir outro processo e abrir uma lista do SEI fazem um pedido cada, sem repetir nem paginar; o documento
+   que o SEI responde com a tela de login não aparece no leitor (no lugar, "Sessão do SEI encerrada"); "Voltar e
+   entrar" leva ao login, e depois de entrar o workspace volta sozinho. **Unidade:** o botão do cartão sai do workspace
+   pelo link nativo, sem lembrar a interface original; no Controle da outra unidade (variação sintética da tela real),
+   a unidade, a lista e o registro de "novos" são os dela. Falta no SEI real: para onde o SEI 5 manda a sessão
+   encerrada (login do SIP na mesma origem ou outro servidor de login; de outra origem, o leitor não consegue
+   reconhecer a tela) e se o cabeçalho do SEI 5 tem `#lnkInfraUnidade` (a captura reduzida do Controle do SEI 5 não o
+   traz).
 6. **Processo sigiloso com credencial**: o painel recusa por regra, e é preciso confirmar que "Abrir no SEI" leva ao fluxo nativo.
 7. **CSP do SEI**: o workspace injeta `<style>` no Shadow DOM. Em instalações com `style-src` restritiva, conferir se o
    navegador aplica a CSP da página aos estilos inseridos pelo content script.

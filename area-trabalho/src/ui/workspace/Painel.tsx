@@ -18,6 +18,7 @@ import { observacaoDoAcompanhamento } from '../../dominio/externos';
 import { useStore } from '../../estado/store';
 import type { AbaPainel, Remoto } from '../../estado/workspace';
 import { Alerta, Botao, BotaoIcone, Esqueleto, Marcador, Selo, Vazio } from '../componentes/basicos';
+import { enderecoDeLogin } from '../../seguranca/urls';
 import { useDerivados, useWorkspace } from '../contexto';
 import { numero, plural, prazoDe, ROTULO_NIVEL } from '../formato';
 import { I, type Icone } from '../icones';
@@ -193,10 +194,39 @@ function Quadro({ conteudo, titulo }: { conteudo: ConteudoDocumento; titulo: str
     // Demonstração: HTML fictício, num quadro sem scripts e sem a origem da página.
     return <iframe title={titulo} sandbox="" srcDoc={conteudo.html} referrerpolicy="no-referrer" />;
   }
-  return conteudo.sandbox ? (
-    <iframe title={titulo} src={conteudo.url} sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-downloads" referrerpolicy="same-origin" />
+  return <QuadroDoSei key={conteudo.url} url={conteudo.url} sandbox={conteudo.sandbox} titulo={titulo} />;
+}
+
+/**
+ * O documento como o SEI o entrega, num quadro. Com a sessão encerrada, o SEI responde com a tela de login: ela não
+ * aparece dentro do painel (sem scripts, nem daria para entrar por ela); no lugar, o aviso, e o da sessão no topo.
+ * Só dá para ver o endereço de um quadro da mesma origem (é o caso do SEI); de outra origem, fica como está.
+ */
+function QuadroDoSei({ url, sandbox, titulo }: { url: string; sandbox: boolean; titulo: string }) {
+  const ws = useWorkspace();
+  const [semSessao, setSemSessao] = useState(false);
+  const aoCarregar = (e: Event) => {
+    let endereco: string | undefined;
+    try {
+      endereco = (e.currentTarget as HTMLIFrameElement).contentWindow?.location.href;
+    } catch {
+      return; // outra origem: não dá para saber
+    }
+    if (!enderecoDeLogin(endereco)) return;
+    setSemSessao(true);
+    ws.sessaoEncerrada('leitor');
+  };
+  if (semSessao) {
+    return (
+      <Vazio icone="cadeado" titulo="Sessão do SEI encerrada">
+        O SEI pediu para entrar de novo antes de mostrar o documento. Use “Voltar e entrar”, no alto.
+      </Vazio>
+    );
+  }
+  return sandbox ? (
+    <iframe title={titulo} src={url} sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-downloads" referrerpolicy="same-origin" onLoad={aoCarregar} />
   ) : (
-    <iframe title={titulo} src={conteudo.url} referrerpolicy="same-origin" />
+    <iframe title={titulo} src={url} referrerpolicy="same-origin" onLoad={aoCarregar} />
   );
 }
 

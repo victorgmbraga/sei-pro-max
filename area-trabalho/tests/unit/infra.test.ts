@@ -4,7 +4,7 @@ import { areaMemoria } from '../../../sei-comum/src/armazenamento/area';
 import { criarCacheLimitado, criarLimitador } from '../../src/adaptadores/sei/cache';
 import { chavePreferencias, criarArmazemPreferencias, LIMITES, normalizar, preferenciasPadrao } from '../../src/persistencia/preferencias';
 import { codigoDoErro, mensagemParaUsuario, registrarFalha, sessaoExpirada } from '../../src/seguranca/registro';
-import { fetchSoDaOrigem, linkMesmaOrigem } from '../../src/seguranca/urls';
+import { enderecoDeLogin, fetchSoDaOrigem, linkMesmaOrigem } from '../../src/seguranca/urls';
 import { colunasQueCabem, FIXAS } from '../../src/ui/colunas';
 import { calcularJanela } from '../../src/ui/virtual';
 
@@ -33,6 +33,18 @@ describe('links (segurança)', () => {
     for (const fora of ['https://outro.exemplo.com/sei/controlador.php?acao=x', '//outro.exemplo.com/x', 'http://sei.exemplo.gov.br/sei/x', 'javascript:alert(1)', 'data:text/html,x'])
       await expect(f(fora)).rejects.toMatchObject({ codigo: 'SEI_RESPOSTA_INESPERADA' });
     expect(saiu).toEqual(['https://sei.exemplo.gov.br/sei/controlador.php?acao=x', 'https://sei.exemplo.gov.br/sei/y']);
+  });
+});
+
+describe('tela de login no quadro do leitor (sessão encerrada)', () => {
+  it('reconhece o login e a saída do SEI, como o sei-nucleo faz com as respostas; o resto não', () => {
+    expect(enderecoDeLogin('https://sei.exemplo.gov.br/sip/login.php?sigla_orgao_sistema=ORGAO&sigla_sistema=SEI')).toBe(true);
+    expect(enderecoDeLogin('https://sei.exemplo.gov.br/sei/controlador.php?acao=infra_sair&infra_hash=0')).toBe(true);
+    expect(enderecoDeLogin('https://sei.exemplo.gov.br/sei/controlador.php?acao=sair')).toBe(true);
+    expect(enderecoDeLogin('https://sei.exemplo.gov.br/sei/controlador.php?acao=documento_visualizar&id_documento=1&infra_hash=0')).toBe(false);
+    expect(enderecoDeLogin('https://sei.exemplo.gov.br/sei/controlador.php?acao=saida_relatorio')).toBe(false);
+    expect(enderecoDeLogin('about:blank')).toBe(false);
+    expect(enderecoDeLogin(undefined)).toBe(false);
   });
 });
 

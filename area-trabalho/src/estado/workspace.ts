@@ -6,8 +6,9 @@
  *   mouse: no SEI real isso registra a visualização, como clicar no processo;
  * - detalhe e histórico ficam em memória por pouco tempo (`VALIDADE_MS`) e no máximo `MAX_ABAS` processos abertos;
  * - cada carga pode ser cancelada (trocar de processo cancela a leitura que ficou para trás);
- * - nada de dado processual vai para armazenamento persistente: só as preferências de tela e, por escolha explícita do
- *   usuário, as notas locais (Fase 2 · B; ver `estado/locais.ts`);
+ * - nada de dado processual vai para armazenamento persistente: só as preferências de tela, por escolha explícita do
+ *   usuário as notas locais (Fase 2 · B; ver `estado/locais.ts`) e, com a preferência ligada, o Histórico dos processos
+ *   abertos (número, tipo, nível, especificação da linha e quando; ver `persistencia/historico.ts`);
  * - ação no processo (escrita): uma por vez, sempre prévia (`preverAcao`) e depois confirmação explícita
  *   (`confirmarAcao`) sobre ESSA prévia; a gravação em curso não é cancelada nem substituída.
  */
@@ -35,6 +36,7 @@ import { criarNovidades, type ControleNovidades, type ResumoNovidades } from './
 import { criarPrevias, type ControlePrevias } from './previa';
 import type { ArmazemIdade } from '../persistencia/idade';
 import { criarControlePdf, type ControlePdf } from './pdf'; // Entrega 3 · A
+import type { ArmazemHistorico } from '../persistencia/historico';
 
 export const VALIDADE_MS = 2 * 60_000;
 export const MAX_ABAS = 8;
@@ -155,6 +157,8 @@ export interface EstadoWorkspace {
   // Fase 2 · C
   /** "Novos desde a última visita": só o resumo (sem ids). */
   novidades: ResumoNovidades;
+  /** Histórico dos processos abertos: `disponivel` só com usuário identificado; `registros` quando já contados. */
+  historicoLocal: { disponivel: boolean; registros: number | null };
 }
 
 export interface OpcoesWorkspace {
@@ -170,6 +174,8 @@ export interface OpcoesWorkspace {
   // Fase 2 · C
   /** Onde guardar quando cada processo foi visto (por instância, usuário e unidade). Ausente: recurso desligado. */
   idade?: ArmazemIdade | null;
+  /** Histórico dos processos abertos no painel (por instância e usuário). Ausente ou indisponível: não registra. */
+  historico?: ArmazemHistorico | null;
 }
 
 export interface Workspace {
@@ -254,6 +260,8 @@ export interface Workspace {
   marcarTodosVistos(): void;
   /** Trechos da prévia dos documentos (só com a preferência ligada; só em memória). */
   previas: ControlePrevias;
+  /** Apaga o Histórico dos processos abertos deste SEI e usuário (a interface pede confirmação antes). */
+  apagarHistorico(): Promise<void>;
   // Entrega 3 · A
   /** Modo "Selecionar para PDF" e geração do PDF dos documentos escolhidos (só em memória). */
   pdf: ControlePdf;
@@ -309,6 +317,7 @@ export function criarWorkspace(fonte: FonteDados, armazem: ArmazemPreferencias, 
     favoritando: new Set(),
     focarNota: null,
     novidades: { ativo: !!o.idade, pronto: false, registros: 0 }, // Fase 2 · C
+    historicoLocal: { disponivel: !!o.historico?.disponivel, registros: null },
   });
 
   let cargaAtual: AbortController | null = null;
@@ -444,8 +453,43 @@ export function criarWorkspace(fonte: FonteDados, armazem: ArmazemPreferencias, 
       });
   }
 
+  // Histórico dos processos abertos: a visita é gravada quando a árvore é lida, o momento em que o SEI registra a
+  // visualização. Só com o que a linha e a árvore já trouxeram (nenhuma requisição a mais); número e tipo da linha, que
+  // é o que a lista mostra (e o que os Favoritos gravam), com a árvore quando a linha não os tem.
+  const historico = o.historico?.disponivel ? o.historico : null;
+  /** A lista da visão Histórico ficou velha: é relida ao entrar de novo nela (a que está na tela não se reordena). */
+  let historicoVelho = false;
+  function contarHistorico() {
+    historico
+      ?.contar()
+      .then((registros) => store.set({ historicoLocal: { disponivel: true, registros } }))
+      .catch((e) => registrarFalha('historico', e));
+  }
+  function registrarVisita(p: Processo, d: DetalheProcesso) {
+    if (!historico || !store.get().prefs.registrarHistorico) return;
+    historico
+      .registrar({ id: p.id, protocolo: p.protocolo || d.protocolo, tipo: p.tipo || d.tipo, especificacao: p.especificacao, sigiloso: p.sigiloso, nivel: d.nivel })
+      .then((gravou) => {
+        if (!gravou) return;
+        historicoVelho = true;
+        contarHistorico();
+      })
+      .catch((e) => registrarFalha('historico', e));
+  }
+
   const carregarDetalhe = (id: string, forcar = false) =>
-    carregarDoProcesso('detalhes', id, { forcar, chave: 'detalhe', onde: 'detalhe', metrica: 'detalhe', manterDados: true, ler: (p, sinal) => fonte.detalhe(p, sinal) });
+    carregarDoProcesso('detalhes', id, {
+      forcar,
+      chave: 'detalhe',
+      onde: 'detalhe',
+      metrica: 'detalhe',
+      manterDados: true,
+      ler: async (p, sinal) => {
+        const d = await fonte.detalhe(p, sinal);
+        registrarVisita(p, d);
+        return d;
+      },
+    });
 
   const carregarAndamentos = (id: string, forcar = false) =>
     carregarDoProcesso('andamentos', id, { forcar, chave: 'andamentos', onde: 'andamentos', metrica: 'tramitacoes', ler: (p, sinal) => fonte.andamentos(p, sinal) });
@@ -557,6 +601,7 @@ export function criarWorkspace(fonte: FonteDados, armazem: ArmazemPreferencias, 
       const bloco = definicaoDe(visao).bloco;
       if (!visaoEscolhidaCedo && bloco) ws.carregarBlocos(bloco);
       void locais.iniciar(); // Fase 2 · B
+      contarHistorico();
       await ws.carregar();
     },
 
@@ -921,6 +966,10 @@ export function criarWorkspace(fonte: FonteDados, armazem: ArmazemPreferencias, 
     },
 
     carregarExternos(qual, forcar = false) {
+      if (qual === 'historico' && historicoVelho) {
+        historicoVelho = false;
+        forcar = true;
+      }
       const atual = store.get().externos[qual];
       if (!forcar && atual && atual.estado !== 'erro') return;
       store.set({ externos: { ...store.get().externos, [qual]: { estado: 'carregando' } } });
@@ -1089,6 +1138,19 @@ export function criarWorkspace(fonte: FonteDados, armazem: ArmazemPreferencias, 
     },
     previas,
     pdf, // Entrega 3 · A
+
+    async apagarHistorico() {
+      if (!historico) return;
+      try {
+        const n = await historico.apagarTudo();
+        historicoVelho = false;
+        store.set({ externos: { ...store.get().externos, historico: { estado: 'pronto', dados: [], quando: agora(), total: 0, lidos: 0 } } });
+        contarHistorico();
+        avisar(n ? `Histórico apagado: ${n === 1 ? '1 processo' : `${n.toLocaleString('pt-BR')} processos`}.` : 'O histórico já estava vazio.', 'ok');
+      } catch (e) {
+        avisar(`Não foi possível apagar o histórico. ${falhou('historico', e).erro}`, 'erro');
+      }
+    },
   };
   return ws;
 }

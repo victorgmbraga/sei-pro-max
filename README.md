@@ -28,7 +28,7 @@ npm run empacotar                    # gera pasta instalável e .zip em area-tra
 ## Estrutura do repositório
 
 - `area-trabalho/`: código-fonte, testes, scripts e build do **SEI Pro Max** (único `package.json` do repositório).
-- `sei-nucleo/`, `sei-comum/`, `grade-controle/`, `favoritos/`, `prazos/`, `historico/`, `anotacoes-controle/`: subconjunto mínimo (64 arquivos TS + 35 fixtures anonimizadas) reaproveitado do SEI Pro.
+- `sei-nucleo/`, `sei-comum/`, `grade-controle/`, `favoritos/`, `prazos/`, `historico/`, `anotacoes-controle/`: subconjunto mínimo (68 arquivos TS + 35 fixtures anonimizadas) reaproveitado do SEI Pro.
 - `dist/`: extensão MV3 independente (`manifest.json` com permissão única `storage` e 1 content script `js/init_area_trabalho.js`).
 - `docs/`: [arquitetura](./docs/ARCHITECTURE.md), [segurança](./docs/SECURITY.md), [compatibilidade](./docs/COMPATIBILITY.md), [sistema de design](./docs/DESIGN_SYSTEM.md), [roteiro](./docs/ROADMAP.md), [roteiro de validação no SEI 5](./docs/ROTEIRO-SEI5.md) e [acompanhamento do upstream](./docs/UPSTREAM.md).
 

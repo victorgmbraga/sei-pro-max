@@ -14,6 +14,7 @@ import { I } from '../icones';
 import { SecaoAtalhos, useTeclas } from './Atalhos'; // Fase 2 · A
 import { SecaoFiltrosPorVisao } from './FiltrosVisao'; // Fase 2 · A
 import { SecaoNotasLocais } from './Locais'; // Fase 2 · B
+import { SecaoHistorico } from './SecaoHistorico';
 import { SecoesNovidadesPrevia } from './SecoesNovidadesPrevia'; // Fase 2 · C
 import { SecaoRoteiro } from './Roteiro';
 
@@ -124,6 +125,7 @@ export function Configuracoes() {
         </section>
       )}
       <SecaoNotasLocais /> {/* Fase 2 · B */}
+      <SecaoHistorico />
       <section>
         <h2>
           <I n="escudo" t={16} /> Privacidade
@@ -132,7 +134,8 @@ export function Configuracoes() {
           <li>O SEI Pro Max lê o SEI com a sua sessão, no seu navegador. Nada é enviado a servidores externos e não há telemetria.</li>
           <li>
             Ficam guardados neste navegador, separados por SEI e usuário: as preferências desta tela (tema, colunas, larguras, filtros salvos, filtros por visão sem texto livre,
-            atalhos), as notas locais que você salvar e, por unidade, o registro de “novos” (só o número interno de cada processo e quando ele foi visto).
+            atalhos), as notas locais que você salvar, o histórico dos processos que você abre (com o registro ligado) e, por unidade, o registro de “novos” (só o
+            número interno de cada processo e quando ele foi visto).
           </li>
           {/* Fase 2 · B */}
           <li>Favoritar grava na lista do módulo Favoritos do SEI Pro, também só neste navegador.</li>

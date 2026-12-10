@@ -196,7 +196,7 @@ function favoritarNoSei(area: Area, contexto: ContextoSessao): Pick<FonteDados, 
 export interface DependenciasFonteSei {
   doc: Document;
   url: string;
-  /** chrome.storage.local: ler Favoritos e Histórico do SEI Pro e, desde a Fase 2, favoritar (módulo Favoritos). */
+  /** chrome.storage.local: ler Favoritos e Histórico (formato dos módulos do SEI Pro) e, desde a Fase 2, favoritar. */
   armazenamento?: Area;
 }
 

@@ -55,6 +55,8 @@ Concluída em 08/12/2026 (testada na demonstração e no SEI falso; falta confer
 - [x] Atalhos configuráveis (Configurações → Atalhos de teclado)
 - [x] Prévia rápida do documento ao passar o mouse (dados em memória; trecho do conteúdo só com a preferência ligada)
 - [x] Contador de "novos desde a última visita" (visão geral, selo na navegação, marca na linha, "marcar todos como vistos")
+- [x] Histórico grava os processos abertos no painel (10/12/2026; antes vinha do módulo Histórico do SEI Pro, que saiu do
+  pacote), no formato do módulo, com "Apagar o histórico" e liga/desliga nas Configurações
 - [ ] Validar no SEI 5 real: id da unidade no contexto (sem ele, "novos" fica desligado), convivência com o módulo
   Favoritos na mesma página, trecho de documentos reais grandes
 

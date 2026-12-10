@@ -68,6 +68,8 @@ export interface Preferencias {
   previaConteudo: boolean;
   /** Marcações do roteiro de teste no SEI 5 (`dominio/roteiro.ts`): só número do passo e certo/errado/não fiz. */
   roteiro: MarcasRoteiro;
+  /** Gravar no Histórico os processos abertos no painel (`persistencia/historico.ts`). Ligado por padrão. */
+  registrarHistorico: boolean;
 }
 
 export const LIMITES = {
@@ -99,6 +101,7 @@ export function preferenciasPadrao(): Preferencias {
     atalhos: {},
     previaConteudo: false, // Fase 2 · C
     roteiro: {},
+    registrarHistorico: true,
   };
 }
 
@@ -150,6 +153,7 @@ export function normalizar(bruto: unknown): Preferencias {
     atalhos: normalizarAtalhos(b.atalhos),
     previaConteudo: b.previaConteudo === true, // Fase 2 · C
     roteiro: normalizarMarcas(b.roteiro),
+    registrarHistorico: b.registrarHistorico !== false,
   };
 }
 

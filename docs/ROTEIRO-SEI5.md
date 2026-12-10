@@ -26,12 +26,12 @@ Abrir um processo registra a visualização no SEI, como na interface original. 
 1. **Lista e novos.** Abra o Controle de Processos. Feche e abra a página de novo depois de alguns minutos.
    No diagnóstico, "Idade" deve dizer `registros N, visita anterior sim`. Se disser `desligada`, a tela do SEI 5 não
    deu o id da unidade, e o contador de novos fica desligado. Confira também "Usuário identificado: sim; unidade
-   identificada: sim": sem usuário identificado, as notas locais ficam desligadas (passo 4).
+   identificada: sim": sem usuário identificado, as notas locais e o histórico ficam desligados (passos 3 e 4).
 2. **Processo aberto.** Abra o processo de teste e passe pelas abas Documentos, Tramitações e Detalhes. No diagnóstico,
    "Ações oferecidas pela árvore" deve trazer `incluirDocumento`, `pdf`, `anotacao`, `marcador`, `atribuir`,
    `acompanhamento`, `andamento`, `enviar` e `concluir` (as que o SEI oferece a você nesse processo).
-3. **Favoritos.** Clique na estrela do processo, volte à interface original (Alt+Shift+M) e veja se ele aparece nos
-   Favoritos do SEI Pro. Volte ao SEI Pro Max e tire a estrela.
+3. **Favoritos e histórico.** Clique na estrela do processo: ele aparece na visão Favoritos. Tire a estrela. Abra a
+   visão Histórico: o processo de teste (aberto no passo 2) está no alto, e continua lá depois de recarregar a página.
 4. **Nota local.** Escreva uma nota (tecla `n`), salve, recarregue a página e confira que ela voltou. Apague.
 5. **Prévia do documento.** Em Configurações, ligue "Prévia do conteúdo ao passar o mouse". Pare o mouse sobre um
    documento HTML grande da árvore: deve aparecer um trecho. Desligue de novo. (Ler o trecho é o mesmo que abrir o

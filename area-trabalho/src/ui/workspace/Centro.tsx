@@ -5,6 +5,7 @@ import { facetasDe, ROTULO_AGRUPAR, type AgruparPor } from '../../dominio/proces
 import { definicaoDe } from '../../dominio/visoes';
 import { useStore } from '../../estado/store';
 import { MAX_ABAS } from '../../estado/workspace';
+import { HISTORICO_SEM_USUARIO } from '../../persistencia/historico';
 import type { OrigemExterna } from '../../dominio/externos';
 import { Alerta, AvisoPaginacao, Botao, BotaoIcone, Carregando, MenuEscolha, Vazio } from '../componentes/basicos';
 import { useDerivados, useWorkspace } from '../contexto';
@@ -171,7 +172,15 @@ function BarraSelecao() {
 function CorpoLista() {
   const ws = useWorkspace();
   const { consulta } = useDerivados();
-  const s = useStore(ws.store, (e) => ({ modo: e.prefs.modoLista, carga: e.carga, visao: e.visao, externos: e.externos, busca: e.busca }));
+  const s = useStore(ws.store, (e) => ({
+    modo: e.prefs.modoLista,
+    carga: e.carga,
+    visao: e.visao,
+    externos: e.externos,
+    busca: e.busca,
+    historicoLocal: e.historicoLocal,
+    registrarHistorico: e.prefs.registrarHistorico,
+  }));
   const def = definicaoDe(s.visao);
   const externo = def.tipo === 'externa' ? s.externos[s.visao as OrigemExterna] : undefined;
 
@@ -197,7 +206,7 @@ function CorpoLista() {
   }
   const acompanhamento = def.id === 'monitorados';
   const abrirNoSei = () => ws.abrirTelaDoSei('acompanhamento', 'Acompanhamento Especial');
-  if (externo?.estado === 'carregando') return <Vazio icone="carregando" titulo={acompanhamento ? 'Lendo o acompanhamento especial do SEI…' : 'Lendo do SEI Pro…'} />;
+  if (externo?.estado === 'carregando') return <Vazio icone="carregando" titulo={acompanhamento ? 'Lendo o acompanhamento especial do SEI…' : 'Lendo…'} />;
   if (externo?.estado === 'erro')
     return (
       <Vazio
@@ -229,7 +238,16 @@ function CorpoLista() {
       );
     if (def.id === 'favoritos')
       return <Vazio icone="estrela" titulo="Nenhum favorito">Os favoritos do SEI Pro (módulo Favoritos) aparecem aqui. Favorite processos pela estrela no cabeçalho do processo.</Vazio>;
-    if (def.id === 'historico') return <Vazio icone="historico" titulo="Histórico vazio">O Histórico do SEI Pro registra os processos que você abre no SEI.</Vazio>;
+    if (def.id === 'historico')
+      return (
+        <Vazio icone="historico" titulo="Histórico vazio">
+          {!s.historicoLocal.disponivel
+            ? HISTORICO_SEM_USUARIO
+            : s.registrarHistorico
+              ? 'Os processos que você abrir no painel aparecem aqui, do mais recente ao mais antigo.'
+              : 'O registro dos processos abertos está desligado em Configurações → Histórico.'}
+        </Vazio>
+      );
     if (acompanhamento) return <Vazio icone="olho" titulo="Nenhum processo em acompanhamento especial">A tela de Acompanhamento Especial do SEI não trouxe nenhum processo desta unidade.</Vazio>;
     return <Vazio icone="ok" titulo="Nada por aqui">{def.dica}.</Vazio>;
   }

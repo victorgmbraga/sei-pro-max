@@ -18,9 +18,10 @@ Para recriar: `git remote add upstream git@github.com:SEI-Pro/sei-pro.git && git
 
 ## O que o repositório mantém do upstream
 
-- **64 arquivos TypeScript** (subconjunto mínimo importado por `area-trabalho/`, sem alterações) distribuídos nos 7
+- **68 arquivos TypeScript** (subconjunto mínimo importado por `area-trabalho/`, sem alterações) distribuídos nos 7
   diretórios originais: `sei-nucleo` (25), `grade-controle` (13), `sei-comum` (10), `favoritos` (8), `prazos` (6),
-  `anotacoes-controle` (1) e `historico` (1).
+  `anotacoes-controle` (1) e `historico` (5: constantes e, desde 10/12/2026, `repositorio.ts`, `modelo/tipos.ts`,
+  `modelo/visita.ts` e `modelo/dias.ts`, para gravar o Histórico com o código do módulo).
 - **35 telas anonimizadas de teste** (34 em `sei-nucleo/tests/fixtures/` + `LEIAME.md`, e 1 em
   `grade-controle/tests/fixtures/sei41/caixa_prazos.html`), incluindo as capturas do SEI 5.0.4 adicionadas por este
   projeto.

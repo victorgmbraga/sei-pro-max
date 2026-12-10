@@ -96,7 +96,7 @@ export interface FonteDados {
   linkProcesso(p: Processo): string | undefined;
   /** Link do menu do SEI para um destino nativo, quando a tela o oferece. */
   linkNativo(destino: DestinoNativo): string | undefined;
-  /** Favoritos ou Histórico do SEI Pro (vazio quando o módulo não tem dados). */
+  /** Favoritos ou Histórico (formato dos módulos do SEI Pro; vazio quando não há dados). */
   externos(qual: Exclude<OrigemExterna, 'monitorados'>): Promise<ItemExterno[]>;
   /**
    * Processos no acompanhamento especial da unidade. No SEI real: um GET no link "Acompanhamento Especial" do menu (a

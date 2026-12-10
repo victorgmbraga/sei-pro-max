@@ -1,5 +1,6 @@
 /**
- * Leitura (só leitura) das coleções do Favoritos e do Histórico do SEI Pro no `chrome.storage.local`.
+ * Leitura das coleções do Favoritos e do Histórico no `chrome.storage.local`, no formato dos módulos do SEI Pro. O
+ * Histórico é gravado pelo próprio SEI Pro Max ao abrir um processo (`persistencia/historico.ts`).
  *
  * As chaves vêm das funções dos próprios módulos (`chaveEscopo`), reaproveitadas sem cópia:
  *   favoritos/<host>|<login>|pessoal/f/<id>       e   favoritos/<host>|<login>|u:<idUnidade>/f/<id>

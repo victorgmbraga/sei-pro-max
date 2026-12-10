@@ -34,6 +34,6 @@ npm run e2e                            # build + ponta a ponta (Chromium com a e
 
 O repositório mantém apenas `area-trabalho/` (único `package.json`), o subconjunto mínimo dos 7 módulos upstream
 importados por ele (`sei-nucleo`, `sei-comum`, `grade-controle`, `favoritos`, `prazos`, `historico`,
-`anotacoes-controle` — 64 arquivos TS + 35 fixtures) e `dist/` (extensão MV3 independente). `dist/js/init_area_trabalho.js`
+`anotacoes-controle` — 68 arquivos TS + 35 fixtures) e `dist/` (extensão MV3 independente). `dist/js/init_area_trabalho.js`
 e `dist/js/area-trabalho/demo.js` são gerados por `build.mjs`, nunca editados à mão. Código em pt-BR (nomes,
 comentários, mensagens), como no restante do projeto.

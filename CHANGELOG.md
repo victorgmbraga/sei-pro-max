@@ -74,6 +74,13 @@ Mudanças deste fork. O histórico do SEI Pro original está nas releases do ups
   demonstração), aviso de Privacidade em Configurações atualizado com o que é guardado e com as ações de escrita.
 
 ### Adicionado
+- **Histórico volta a registrar os processos abertos.** Desde que o SEI Pro Max virou extensão independente, o
+  módulo Histórico do SEI Pro (que gravava as visitas) não vinha mais no pacote, e a visão Histórico só mostrava o que
+  já estava gravado. Agora o próprio SEI Pro Max grava cada processo aberto no painel, no momento em que lê a árvore,
+  com o código do módulo e nas mesmas chaves (o histórico antigo continua): número, tipo, especificação da linha,
+  nível, unidade e quando; sem requisição a mais; sigiloso não entra; sem usuário identificado, desligado; até 1.000
+  processos. Na própria visão, a lista não se reordena ao abrir um processo; é relida ao voltar a ela. Configurações →
+  Histórico: "Registrar os processos que abro" e "Apagar o histórico".
 - **Script de captura anonimizada** (`area-trabalho/scripts/anonimizar-tela.js`), para colar no console do SEI:
   relê a tela aberta, troca os dados por fictícios (hashes, números de processo, e-mails, endereço, login, nomes,
   unidade, grupos, observações, dicas, campos), salva `<acao>.html` e lista o que ficou para conferir antes de enviar.

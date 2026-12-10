@@ -42,7 +42,11 @@ export const ROTEIRO: readonly BlocoRoteiro[] = [
         titulo: 'Processo aberto',
         confira: 'Passe por Documentos, Tramitações e Detalhes. Com o processo aberto, o diagnóstico traz em “Ações oferecidas pela árvore” as ações que o SEI oferece a você.',
       },
-      { n: 3, titulo: 'Favoritos', confira: 'Estrela no processo; na interface original (Alt+Shift+M), ele aparece nos Favoritos do SEI Pro. Depois tire a estrela.' },
+      {
+        n: 3,
+        titulo: 'Favoritos e histórico',
+        confira: 'Estrela no processo: ele aparece na visão Favoritos; tire a estrela. Na visão Histórico, o processo aberto está no alto, também depois de recarregar.',
+      },
       { n: 4, titulo: 'Nota local', confira: 'Escreva uma nota (tecla N), salve e recarregue a página: a nota volta. Depois apague.' },
       {
         n: 5,

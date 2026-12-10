@@ -42,7 +42,7 @@ export interface DefinicaoVisao {
   id: IdVisao;
   rotulo: string;
   icone: NomeIcone;
-  /** `lista`: recorte da caixa; `externa`: lista de outra origem (favoritos e histórico do SEI Pro, acompanhamento do SEI). */
+  /** `lista`: recorte da caixa; `externa`: lista de outra origem (favoritos e histórico, neste navegador; acompanhamento do SEI). */
   tipo: 'painel' | 'lista' | 'externa' | 'blocos' | 'pesquisa' | 'configuracoes';
   /** Visões `blocos`: qual lista de blocos do SEI. */
   bloco?: TipoBloco;
@@ -61,7 +61,7 @@ export const VISOES: DefinicaoVisao[] = [
   // (`acompanhamento_listar`), lida pelo link do menu (ver docs/COMPATIBILITY.md).
   { id: 'monitorados', rotulo: 'Acompanhamento especial', icone: 'olho', tipo: 'externa', dica: 'Processos no acompanhamento especial da unidade, da tela do SEI', secao: 'trabalho' },
   { id: 'favoritos', rotulo: 'Favoritos', icone: 'estrela', tipo: 'externa', dica: 'Favoritos do SEI Pro', secao: 'ferramentas' },
-  { id: 'historico', rotulo: 'Histórico', icone: 'historico', tipo: 'externa', dica: 'Processos visitados, do Histórico do SEI Pro (somente leitura)', secao: 'ferramentas' },
+  { id: 'historico', rotulo: 'Histórico', icone: 'historico', tipo: 'externa', dica: 'Processos que você abriu no painel, guardados só neste navegador', secao: 'ferramentas' },
   { id: 'blocos', rotulo: 'Blocos de assinatura', icone: 'caneta', tipo: 'blocos', bloco: 'assinatura', dica: 'Blocos de assinatura da unidade, da tela do SEI (assinar continua no SEI)', secao: 'ferramentas' },
   { id: 'blocosReuniao', rotulo: 'Blocos de reunião', icone: 'camadas', tipo: 'blocos', bloco: 'reuniao', dica: 'Blocos de reunião da unidade, da tela do SEI', secao: 'ferramentas' },
   { id: 'blocosInternos', rotulo: 'Blocos internos', icone: 'pasta', tipo: 'blocos', bloco: 'interno', dica: 'Blocos internos da unidade, da tela do SEI', secao: 'ferramentas' },

@@ -326,37 +326,35 @@ test('abre processo: documentos da árvore, leitor isolado, tramitações', asyn
   await expect(ws.getByText(/ações de escrita são feitas na interface original/)).toBeVisible();
 });
 
-test('Histórico: abrir um processo no painel o grava neste navegador, no formato do módulo Histórico, e ele volta depois de recarregar', async ({ ext }) => {
+test('Histórico: abrir um processo no painel o grava neste navegador; volta depois de recarregar; "Apagar o histórico" esvazia', async ({ ext }) => {
+  // O formato das chaves (o do módulo Histórico do SEI Pro) é conferido em tests/unit/historico.test.ts: aqui, a
+  // extensão real com o chrome.storage.local de verdade, também no pacote (que não leva a página de demonstração).
   const p = await ext.contexto.newPage();
   await p.goto(CONTROLE);
-  const ws = workspace(p);
-  const historico = ws.getByRole('navigation').getByRole('button', { name: /Histórico/ });
-  await historico.click();
+  let ws = workspace(p);
+  const navegar = (nome: RegExp) => ws.getByRole('navigation').getByRole('button', { name: nome }).click();
+  await navegar(/Histórico/);
   await expect(ws.getByText('Histórico vazio')).toBeVisible();
 
-  await ws.getByRole('navigation').getByRole('button', { name: /Recebidos/ }).click();
+  await navegar(/Recebidos/);
   await ws.getByRole('row').filter({ hasText: '012.00000178/2025-23' }).click();
   await expect(ws.getByRole('list', { name: 'Documentos do processo' }).locator('.sm-doc').first()).toBeVisible();
-
-  await historico.click();
+  await navegar(/Histórico/);
   await expect(ws.getByRole('row').filter({ hasText: '012.00000178/2025-23' })).toHaveCount(1);
 
-  // Gravado no chrome.storage.local da extensão (lido por uma página da própria extensão), na chave do módulo.
-  const pagExt = await ext.contexto.newPage();
-  await pagExt.goto(`chrome-extension://${ext.id}/html/area-trabalho-demo.html?n=10&rapido`);
-  const gravado = (await pagExt.evaluate(async (host) => {
-    const tudo = await chrome.storage.local.get(null);
-    return Object.entries(tudo).filter(([k]) => k.startsWith(`historico/${host}`));
-  }, HOST)) as Array<[string, Record<string, unknown>]>;
-  await pagExt.close();
-  expect(gravado).toHaveLength(1);
-  // O host do SEI falso leva a porta (como `location.host`).
-  expect(gravado[0]![0]).toMatch(new RegExp(`^historico/${HOST.replace(/\./g, '\\.')}:${PORTA}\\|[^/|]+/v/\\d+$`));
-  expect(gravado[0]![1]).toMatchObject({ protocolo: '012.00000178/2025-23', vezes: 1 });
-
   await p.reload();
-  await workspace(p).getByRole('navigation').getByRole('button', { name: /Histórico/ }).click();
-  await expect(workspace(p).getByRole('row').filter({ hasText: '012.00000178/2025-23' })).toHaveCount(1);
+  ws = workspace(p);
+  await navegar(/Histórico/);
+  await expect(ws.getByRole('row').filter({ hasText: '012.00000178/2025-23' })).toHaveCount(1);
+
+  await navegar(/Configurações/);
+  const secao = ws.locator('section[aria-labelledby="sm-cfg-historico"]');
+  await expect(secao).toContainText('Processos no histórico: 1');
+  await secao.getByRole('button', { name: 'Apagar o histórico' }).click();
+  await secao.getByRole('alertdialog').getByRole('button', { name: 'Apagar o histórico' }).click();
+  await expect(secao).toContainText('Processos no histórico: 0');
+  await navegar(/Histórico/);
+  await expect(ws.getByText('Histórico vazio')).toBeVisible();
 });
 
 test('processo sigiloso: o painel não lê a árvore e manda para o SEI', async ({ ext }) => {

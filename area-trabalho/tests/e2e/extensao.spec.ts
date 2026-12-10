@@ -357,6 +357,27 @@ test('Histórico: abrir um processo no painel o grava neste navegador; volta dep
   await expect(ws.getByText('Histórico vazio')).toBeVisible();
 });
 
+test('Histórico: processo aberto na interface original entra, lido da árvore que o SEI já carregou (nenhuma requisição a mais)', async ({ ext }) => {
+  const original = await ext.contexto.newPage();
+  const arvores: string[] = [];
+  original.on('request', (r) => {
+    if (/acao=procedimento_visualizar/.test(r.url())) arvores.push(r.url());
+  });
+  await original.goto(CONTROLE.replace('acao=procedimento_controlar', 'acao=procedimento_trabalhar&id_procedimento=148265'));
+  await expect(botaoAlternar(original)).toBeVisible();
+  await expect(workspace(original)).toHaveCount(0); // fora do Controle, o workspace não abre sozinho
+  // Só a requisição do próprio SEI, ao carregar o quadro da árvore.
+  expect(arvores).toHaveLength(1);
+
+  // Outra aba, para não interromper a gravação ao sair da tela.
+  const p = await ext.contexto.newPage();
+  await p.goto(CONTROLE);
+  const ws = workspace(p);
+  await ws.getByRole('navigation').getByRole('button', { name: /Histórico/ }).click();
+  await expect(ws.getByRole('row').filter({ hasText: '99906.713-630.000032/2025-82' })).toHaveCount(1);
+  expect(arvores).toHaveLength(1);
+});
+
 test('processo sigiloso: o painel não lê a árvore e manda para o SEI', async ({ ext }) => {
   const p = await ext.contexto.newPage();
   await p.goto(CONTROLE);

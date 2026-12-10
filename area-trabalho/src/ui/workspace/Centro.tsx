@@ -244,7 +244,7 @@ function CorpoLista() {
           {!s.historicoLocal.disponivel
             ? HISTORICO_SEM_USUARIO
             : s.registrarHistorico
-              ? 'Os processos que você abrir no painel aparecem aqui, do mais recente ao mais antigo.'
+              ? 'Os processos que você abrir, no painel ou na interface original do SEI, aparecem aqui, do mais recente ao mais antigo.'
               : 'O registro dos processos abertos está desligado em Configurações → Histórico.'}
         </Vazio>
       );

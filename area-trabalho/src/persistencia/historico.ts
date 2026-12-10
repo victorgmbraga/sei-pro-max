@@ -1,6 +1,7 @@
 /**
- * Histórico dos processos abertos no SEI Pro Max: a visita é gravada quando o painel lê a árvore do processo, que é o
- * momento em que o SEI registra a visualização. O formato é o do módulo Histórico do SEI Pro, gravado com o código
+ * Histórico dos processos abertos: a visita é gravada quando o painel lê a árvore do processo, que é o momento em que
+ * o SEI registra a visualização, e quando a tela do processo na interface original carrega a árvore no quadro dela
+ * (`conteudo/historicoOriginal.ts`, lida do que o SEI já carregou). O formato é o do módulo Histórico do SEI Pro, gravado com o código
  * do próprio módulo (`RepositorioHistorico`, `historico/src/repositorio.ts`, e as regras de `modelo/visita.ts`):
  *
  *   historico/<host>|<login em minúsculas>/v/<id_procedimento>
@@ -9,7 +10,7 @@
  * Por isso o que o módulo gravou antes (até 09/12/2026 ele vinha no pacote, com o mesmo ID de extensão) continua
  * valendo, e `lerHistorico` (`adaptadores/sei/externos.ts`) lê as duas coisas sem diferença.
  *
- * - Nenhuma requisição ao SEI: só o que a linha da lista e a árvore já trouxeram (número, tipo, nível, a
+ * - Nenhuma requisição ao SEI: só o que a linha da lista (no painel) e a árvore já trouxeram (número, tipo, nível, a
  *   especificação da linha) e a unidade atual (id e sigla). Interessados e assuntos não são lidos; os que o módulo
  *   gravou antes são preservados.
  * - Processo sigiloso não entra (o painel nem o abre; aqui é a segunda barreira).

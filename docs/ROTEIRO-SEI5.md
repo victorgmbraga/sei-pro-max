@@ -32,6 +32,8 @@ Abrir um processo registra a visualização no SEI, como na interface original. 
    `acompanhamento`, `andamento`, `enviar` e `concluir` (as que o SEI oferece a você nesse processo).
 3. **Favoritos e histórico.** Clique na estrela do processo: ele aparece na visão Favoritos. Tire a estrela. Abra a
    visão Histórico: o processo de teste (aberto no passo 2) está no alto, e continua lá depois de recarregar a página.
+   Vá à interface original (botão "Interface original"), abra lá outro processo e volte ao SEI Pro Max: ele também
+   está no Histórico.
 4. **Nota local.** Escreva uma nota (tecla `n`), salve, recarregue a página e confira que ela voltou. Apague.
 5. **Prévia do documento.** Em Configurações, ligue "Prévia do conteúdo ao passar o mouse". Pare o mouse sobre um
    documento HTML grande da árvore: deve aparecer um trecho. Desligue de novo. (Ler o trecho é o mesmo que abrir o

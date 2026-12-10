@@ -174,7 +174,7 @@ export interface OpcoesWorkspace {
   // Fase 2 · C
   /** Onde guardar quando cada processo foi visto (por instância, usuário e unidade). Ausente: recurso desligado. */
   idade?: ArmazemIdade | null;
-  /** Histórico dos processos abertos no painel (por instância e usuário). Ausente ou indisponível: não registra. */
+  /** Histórico dos processos abertos no painel (por instância e usuário; os da interface original, `conteudo/historicoOriginal.ts`). Ausente ou indisponível: não registra. */
   historico?: ArmazemHistorico | null;
 }
 

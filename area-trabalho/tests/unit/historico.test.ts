@@ -10,6 +10,9 @@ import { criarFonteDemo } from '../../src/adaptadores/demo/fonteDemo';
 import { criarWorkspace } from '../../src/estado/workspace';
 import { criarArmazemHistorico, LIMITE_HISTORICO, type ProcessoAberto } from '../../src/persistencia/historico';
 import { criarArmazemPreferencias } from '../../src/persistencia/preferencias';
+import { gravarVisitaDaArvore, naTelaDoProcesso, observarArvore, processoDaArvore } from '../../src/conteudo/historicoOriginal';
+import type { Pagina } from '../../../sei-nucleo/src/sessao/http';
+import { paginaDaFixture } from './apoio';
 
 const HOST = 'sei.exemplo.gov.br';
 const UNIDADE = { id: '110000123', sigla: 'UNID-TESTE' };
@@ -236,5 +239,90 @@ describe('histórico no workspace', () => {
     for (let i = 0; i < 20; i += 1) await espera();
     expect(Object.keys(await area.obter(null)).some((k) => k.startsWith('historico/'))).toBe(false);
     await ws.encerrar();
+  });
+});
+
+describe('processo aberto na interface original (quadro da árvore)', () => {
+  const ARVORE = 'sei-nucleo/tests/fixtures/sei41/arvore.html';
+  const comHtml = (p: Pagina, html: string): Pagina => ({ url: p.url, status: 200, html, doc: p.doc });
+
+  it('lê da árvore o número, o tipo e o nível, sem requisição; tela que não é a árvore não vale', () => {
+    const fetch = vi.spyOn(globalThis, 'fetch');
+    expect(processoDaArvore(paginaDaFixture(ARVORE))).toEqual({
+      id: '148265',
+      protocolo: '99906.713-630.000032/2025-82',
+      tipo: 'Processo de contratação de serviços de informática e automação',
+      sigiloso: false,
+      nivel: 'restrito',
+    });
+    expect(processoDaArvore(paginaDaFixture('sei-nucleo/tests/fixtures/sei41/trabalhar.html'))).toBeNull();
+    expect(processoDaArvore(paginaDaFixture('sei-nucleo/tests/fixtures/sei41/caixa.html'))).toBeNull();
+    // A árvore sem o nó do processo (outra versão do SEI): nada, sem erro.
+    const p = paginaDaFixture(ARVORE);
+    expect(processoDaArvore(comHtml(p, p.html.replace(/new infraArvoreNo\("PROCESSO",/g, 'new infraArvoreNo("OUTRO",')))).toBeNull();
+    expect(fetch).not.toHaveBeenCalled();
+    expect(naTelaDoProcesso(paginaDaFixture('sei-nucleo/tests/fixtures/sei41/trabalhar.html').url)).toBe(true);
+    expect(naTelaDoProcesso(paginaDaFixture('sei-nucleo/tests/fixtures/sei41/caixa.html').url)).toBe(false);
+  });
+
+  it('grava a visita como a do painel; desligado, sigiloso ou sem usuário, não grava', async () => {
+    const area = areaMemoria();
+    const h = criarArmazemHistorico(area, HOST, 'Usuario.Ficticio', UNIDADE, () => T0);
+    const ligado = async () => true;
+    expect(await gravarVisitaDaArvore(paginaDaFixture(ARVORE), h, async () => false)).toBe(false);
+    expect(await h.contar()).toBe(0);
+
+    expect(await gravarVisitaDaArvore(paginaDaFixture(ARVORE), h, ligado)).toBe(true);
+    expect((await area.obter(chave('148265')))[chave('148265')]).toMatchObject({
+      id: '148265',
+      protocolo: '99906.713-630.000032/2025-82',
+      nivel: 'restrito',
+      unidades: [UNIDADE],
+      vezes: 1,
+    });
+
+    const p = paginaDaFixture(ARVORE);
+    const sigilosa = comHtml(p, p.html.replace(/(NosAcoes\[\d+\] = new infraArvoreAcao\("NIVEL_ACESSO","NA148265"[^\n]*?)processo_restrito/, '$1processo_sigiloso'));
+    expect(processoDaArvore(sigilosa)?.nivel).toBe('sigiloso');
+    const outra = areaMemoria();
+    const h2 = criarArmazemHistorico(outra, HOST, 'Usuario.Ficticio', UNIDADE, () => T0);
+    expect(await gravarVisitaDaArvore(sigilosa, h2, ligado)).toBe(false);
+    expect(await h2.contar()).toBe(0);
+
+    const semUsuario = criarArmazemHistorico(outra, HOST, '', UNIDADE, () => T0);
+    expect(await gravarVisitaDaArvore(paginaDaFixture(ARVORE), semUsuario, ligado)).toBe(false);
+    expect(Object.keys(await outra.obter(null))).toEqual([]);
+  });
+
+  it('observa o quadro #ifrArvore: lê a cada carga, só a árvore da mesma origem', () => {
+    const TELA = 'https://sei.exemplo.gov.br/sei/controlador.php?acao=procedimento_trabalhar&id_procedimento=1';
+    const arvore = paginaDaFixture(ARVORE).doc;
+    Object.defineProperty(arvore, 'readyState', { value: 'complete' }); // o linkedom não tem readyState
+    let ouvinte: (() => void) | null = null;
+    const quadro = {
+      contentDocument: arvore as Document | null,
+      contentWindow: { location: { href: 'https://sei.exemplo.gov.br/sei/controlador.php?acao=procedimento_visualizar&id_procedimento=1' } },
+      addEventListener: (_: string, f: () => void) => (ouvinte = f),
+      removeEventListener: () => (ouvinte = null),
+    };
+    const tela = { querySelector: (s: string) => (s === 'iframe#ifrArvore' ? quadro : null) } as unknown as Document;
+    const lidas: string[] = [];
+    const parar = observarArvore(tela, TELA, (p) => lidas.push(p.url));
+    // Já carregada (o content script roda em document_idle): lida na hora.
+    expect(lidas).toHaveLength(1);
+    // O SEI recarrega a árvore (depois de uma ação, por exemplo): lida de novo.
+    ouvinte!();
+    expect(lidas).toHaveLength(2);
+    // Outra tela no quadro, ou outra origem: ignorada.
+    quadro.contentWindow.location.href = 'https://sei.exemplo.gov.br/sei/controlador.php?acao=arvore_visualizar';
+    ouvinte!();
+    quadro.contentWindow.location.href = 'https://outro.exemplo.gov.br/sei/controlador.php?acao=procedimento_visualizar';
+    ouvinte!();
+    expect(lidas).toHaveLength(2);
+    parar();
+    expect(ouvinte).toBeNull();
+    // Tela sem o quadro: nada a observar.
+    expect(() => observarArvore({ querySelector: () => null } as unknown as Document, TELA, () => lidas.push('x'))()).not.toThrow();
+    expect(lidas).toHaveLength(2);
   });
 });

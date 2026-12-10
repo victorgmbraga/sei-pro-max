@@ -78,7 +78,8 @@ Mudanças deste fork. O histórico do SEI Pro original está nas releases do ups
   módulo Histórico do SEI Pro (que gravava as visitas) não vinha mais no pacote, e a visão Histórico só mostrava o que
   já estava gravado. Agora o próprio SEI Pro Max grava cada processo aberto no painel, no momento em que lê a árvore,
   com o código do módulo e nas mesmas chaves (o histórico antigo continua): número, tipo, especificação da linha,
-  nível, unidade e quando; sem requisição a mais; sigiloso não entra; sem usuário identificado, desligado; até 1.000
+  nível, unidade e quando. O processo aberto na interface original também entra, lido da árvore que o SEI já carregou
+  na tela do processo. Sem requisição a mais; sigiloso não entra; sem usuário identificado, desligado; até 1.000
   processos. Na própria visão, a lista não se reordena ao abrir um processo; é relida ao voltar a ela. Configurações →
   Histórico: "Registrar os processos que abro" e "Apagar o histórico".
 - Script de captura (`anonimizar-tela.js`): `QUADRO = true` lê a tela aberta dentro do processo na interface original

@@ -10,6 +10,8 @@
  *   atalho, a escolha fica lembrada (localStorage da origem do SEI) até ela reabrir o workspace. A preferência "Abrir
  *   automaticamente" (Configurações) também desliga a abertura sozinha.
  * - A interface original continua a um clique: é nela que ficam as ações de escrita.
+ * - Na tela de um processo da interface original, o processo entra no Histórico, lido do quadro da árvore que o SEI já
+ *   carregou (`historicoOriginal.ts`, sem requisição).
  * - Com o módulo SEI Pro instalado no servidor, a extensão cede (mesma regra dos demais módulos TS).
  */
 import { areaChrome } from '../../../sei-comum/src/armazenamento/area';
@@ -23,9 +25,11 @@ import { criarArmazemPreferencias } from '../persistencia/preferencias';
 import { criarArmazemNotas } from '../persistencia/notas'; // Fase 2 · B
 import { criarArmazemIdade } from '../persistencia/idade'; // Fase 2 · C
 import { criarArmazemHistorico } from '../persistencia/historico';
+import { registrarFalha } from '../seguranca/registro';
 import { linkMesmaOrigem } from '../seguranca/urls';
 import { montarWorkspace, type Montagem } from '../ui/montar';
 import { instalarBotao, type BotaoAlternar } from './botao';
+import { gravarVisitaDaArvore, naTelaDoProcesso, observarArvore } from './historicoOriginal';
 
 /** Marca (por origem do SEI) que a pessoa preferiu a interface original. Ausente: o workspace abre no Controle. */
 export const CHAVE_ORIGINAL = 'sei_pro_max_original';
@@ -102,7 +106,7 @@ function criar(): Montagem {
     notas: criarArmazemNotas(local, ctx.host, ctx.usuario.login), // Fase 2 · B
     // Fase 2 · C: "novos desde a última visita", por instância, usuário e unidade (sem unidade, desligado).
     idade: criarArmazemIdade(local, ctx.host, ctx.usuario.login, ctx.unidade.id),
-    // Histórico dos processos abertos no painel, no formato do módulo Histórico do SEI Pro (sem login, desligado).
+    // Histórico dos processos abertos (no painel; na interface original, `historicoDaInterfaceOriginal`), no formato do módulo Histórico do SEI Pro (sem login, desligado).
     historico: criarArmazemHistorico(local, ctx.host, ctx.usuario.login, ctx.unidade),
   });
   const m = montarWorkspace(document, ws);
@@ -157,10 +161,28 @@ async function abrirNoControle() {
   ativar();
 }
 
+/** Na tela de um processo da interface original, grava no histórico o processo que a árvore mostra (sem requisição). */
+function historicoDaInterfaceOriginal() {
+  try {
+    const ctx = lerContexto(paginaDe(document, location.href));
+    const local = areaChrome(chrome.storage.local, 'local');
+    const historico = criarArmazemHistorico(local, ctx.host, ctx.usuario.login, ctx.unidade);
+    if (!historico.disponivel) return;
+    const prefs = criarArmazemPreferencias(local, ctx.host, ctx.usuario.login);
+    const ligado = async () => (await prefs.carregar()).registrarHistorico;
+    observarArvore(document, location.href, (pagina) => {
+      gravarVisitaDaArvore(pagina, historico, ligado).catch((e) => registrarFalha('historico', e));
+    });
+  } catch (e) {
+    registrarFalha('historico', e);
+  }
+}
+
 function partir() {
   if (window.top !== window || !telaCompleta()) return;
   document.addEventListener('keydown', aoAtalho, true);
   botao = instalarBotao(document, alternar);
+  if (naTelaDoProcesso(location.href)) historicoDaInterfaceOriginal();
   void abrirNoControle();
 }
 

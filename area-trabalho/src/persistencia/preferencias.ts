@@ -68,7 +68,7 @@ export interface Preferencias {
   previaConteudo: boolean;
   /** Marcações do roteiro de teste no SEI 5 (`dominio/roteiro.ts`): só número do passo e certo/errado/não fiz. */
   roteiro: MarcasRoteiro;
-  /** Gravar no Histórico os processos abertos no painel (`persistencia/historico.ts`). Ligado por padrão. */
+  /** Gravar no Histórico os processos abertos, no painel e na interface original (`persistencia/historico.ts`). Ligado por padrão. */
   registrarHistorico: boolean;
 }
 

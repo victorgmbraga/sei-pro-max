@@ -45,7 +45,7 @@ export const ROTEIRO: readonly BlocoRoteiro[] = [
       {
         n: 3,
         titulo: 'Favoritos e histórico',
-        confira: 'Estrela no processo: ele aparece na visão Favoritos; tire a estrela. Na visão Histórico, o processo aberto está no alto, também depois de recarregar.',
+        confira: 'Estrela no processo: ele aparece na visão Favoritos; tire a estrela. Na visão Histórico, o processo aberto está no alto, também depois de recarregar. Na interface original, abra outro processo e volte ao SEI Pro Max: ele também está no Histórico.',
       },
       { n: 4, titulo: 'Nota local', confira: 'Escreva uma nota (tecla N), salve e recarregue a página: a nota volta. Depois apague.' },
       {

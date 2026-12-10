@@ -22,7 +22,7 @@ export function SecaoHistorico() {
         <I n="historico" t={16} /> Histórico
       </h2>
       <p class="ajuda">
-        A visão Histórico lista os processos que você abriu no painel: número, tipo, especificação, unidade e quando abriu, nunca o conteúdo. Processos sigilosos
+        A visão Histórico lista os processos que você abriu, no painel ou na interface original do SEI: número, tipo, especificação, unidade e quando abriu, nunca o conteúdo. Processos sigilosos
         não entram. Fica só neste navegador, separado por SEI e usuário, até {numero(LIMITE_HISTORICO)} processos; passando disso, saem os abertos há mais tempo.
       </p>
       {!s.disponivel ? (

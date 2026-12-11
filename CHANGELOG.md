@@ -74,6 +74,14 @@ Mudanças deste fork. O histórico do SEI Pro original está nas releases do ups
   demonstração), aviso de Privacidade em Configurações atualizado com o que é guardado e com as ações de escrita.
 
 ### Adicionado
+- **Autoteste de leitura** (Configurações → Roteiro de teste no SEI 5 → "Testar a leitura"): roda no navegador de
+  quem testa as conferências do bloco A que não pedem sair da página. Confere usuário, unidade, caixa, links e novos
+  (passo 1); árvore, documentos, ações, tramitações e detalhes do processo **que a pessoa abriu no painel** (2); põe e
+  tira a estrela e confere o Histórico (parte do 3); grava, relê do armazenamento e apaga uma nota local (4); lê o
+  trecho de um documento HTML (5). Nada é gravado no SEI; a estrela e a nota que a pessoa já tinha ficam como estão;
+  sem processo aberto, ou com sigiloso, as conferências do processo ficam pendentes (o autoteste não escolhe processo:
+  abrir registra a visualização no SEI). Marca os passos 1, 2, 4 e 5 do roteiro e o diagnóstico leva o resultado (só
+  ids, resultados e códigos). Os passos 6, 7 e a parte do 3 na interface original continuam à mão.
 - Teste de **desempenho com caixa grande** (`tests/e2e/desempenho.spec.ts`, no CI com 5.000 processos): mede cada
   interação e as travas da tela. Com 12.000 processos (o teto da carga do SEI), a maior trava foi de 0,34 s, ao abrir
   a caixa; com a caixa chegando de 100 em 100, como no SEI, 0,1 s. A demonstração aceita `?n=` até 12.000 e

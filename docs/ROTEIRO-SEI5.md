@@ -23,6 +23,13 @@ primeiro bloco que der errado.
 
 Abrir um processo registra a visualização no SEI, como na interface original. Nada mais é gravado no SEI.
 
+**Atalho: autoteste.** Abra o processo de teste no painel e vá a **Configurações → Roteiro de teste no SEI 5 →
+"Testar a leitura"**. Ele confere sozinho os passos 1, 2, 4 e 5 e a parte do 3 que não sai da página (estrela e
+Histórico do painel), marca os passos 1, 2, 4 e 5 e põe o resultado no diagnóstico. Nada é gravado no SEI; a estrela
+e a nota que o processo já tinha não são mexidas. Na primeira vez, "Novos desde a visita anterior" fica pendente: feche
+e abra a página depois de alguns minutos e rode de novo. Faltam à mão: o processo aberto na interface original (fim do
+passo 3), o trecho ao passar o mouse (o autoteste lê o trecho direto, sem o cartão), e os passos 6 e 7.
+
 1. **Lista e novos.** Abra o Controle de Processos. Feche e abra a página de novo depois de alguns minutos.
    No diagnóstico, "Idade" deve dizer `registros N, visita anterior sim`. Se disser `desligada`, a tela do SEI 5 não
    deu o id da unidade, e o contador de novos fica desligado. Confira também "Usuário identificado: sim; unidade

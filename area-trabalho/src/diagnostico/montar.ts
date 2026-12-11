@@ -11,6 +11,7 @@ import type { EstadoWorkspace } from '../estado/workspace';
 import type { FalhaRegistrada } from '../seguranca/registro';
 import { contadoresDaSessao } from './contadores';
 import { linhaRoteiro } from '../dominio/roteiro';
+import { linhaAutoteste, ultimoAutoteste } from './autoteste';
 
 export interface AmbienteDiagnostico {
   /** `version_name` (ou `version`) do manifesto. */
@@ -154,6 +155,8 @@ export function montarDiagnostico(s: EstadoWorkspace, fonte: FonteDados, falhas:
   // Roteiro de teste no SEI 5: só número do passo e a marcação (Configurações → Roteiro de teste).
   const roteiro = linhaRoteiro(p.roteiro);
   if (roteiro) l.push('', '## Roteiro de teste (docs/ROTEIRO-SEI5.md)', roteiro);
+  const auto = ultimoAutoteste();
+  if (auto) l.push('', '## Autoteste de leitura (nesta aba)', linhaAutoteste(auto, (v) => identificador(v)));
 
   l.push('', `## Falhas registradas nesta aba (${falhas.length}; só códigos)`);
   for (const f of falhas) l.push(`+${minutosSegundos(f.t)} ${identificador(f.onde)}: ${identificador(f.codigo)}`);

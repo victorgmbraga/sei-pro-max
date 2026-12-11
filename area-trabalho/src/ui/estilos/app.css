@@ -591,6 +591,12 @@
 
 /* Roteiro de teste no SEI 5 (Configurações) */
 .sm-roteiro > summary { cursor: pointer; padding: var(--sm-e-3) 0; font-size: var(--sm-texto-sm); font-weight: var(--sm-peso-medio); color: var(--sm-texto); }
+.sm-autoteste { display: flex; flex-direction: column; align-items: flex-start; gap: var(--sm-e-3); margin: var(--sm-e-4) 0; }
+.sm-autoteste h3 { margin: 0; font-size: var(--sm-texto-md); font-weight: var(--sm-peso-forte); }
+.sm-autoteste-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sm-e-2); width: 100%; }
+.sm-autoteste-lista li { display: grid; grid-template-columns: 1.5em minmax(0, 1fr) auto; align-items: center; gap: var(--sm-e-2) var(--sm-e-3); font-size: var(--sm-texto-sm); }
+.sm-autoteste-lista .passo { color: var(--sm-texto-fraco); text-align: right; font-variant-numeric: tabular-nums; }
+.sm-autoteste-lista .codigo { grid-column: 2 / -1; color: var(--sm-texto-suave); }
 .sm-roteiro-bloco { display: flex; flex-direction: column; gap: var(--sm-e-4); margin: var(--sm-e-5) 0; }
 .sm-roteiro-bloco h3 { margin: 0; font-size: var(--sm-texto-md); font-weight: var(--sm-peso-forte); }
 .sm-passo { gap: var(--sm-e-3); }

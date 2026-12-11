@@ -265,6 +265,8 @@ export interface Workspace {
   previas: ControlePrevias;
   /** Apaga o Histórico dos processos abertos deste SEI e usuário (a interface pede confirmação antes). */
   apagarHistorico(): Promise<void>;
+  /** Lê de novo as notas locais do armazenamento, sem passar pela memória (o autoteste confere se a nota ficou gravada). */
+  relerNotas(): Promise<ReadonlyMap<string, NotaLocal>>;
   // Entrega 3 · A
   /** Modo "Selecionar para PDF" e geração do PDF dos documentos escolhidos (só em memória). */
   pdf: ControlePdf;
@@ -568,10 +570,11 @@ export function criarWorkspace(fonte: FonteDados, armazem: ArmazemPreferencias, 
   }
 
   // Fase 2 · B: notas locais e favoritos.
+  const armazemNotas = o.notas ?? criarArmazemNotas(areaMemoria(), contexto.host, contexto.usuario.login);
   const locais = criarLocais({
     store,
     fonte,
-    notas: o.notas ?? criarArmazemNotas(areaMemoria(), contexto.host, contexto.usuario.login),
+    notas: armazemNotas,
     avisar,
     falhou,
     abrir: (id, op) => ws.abrir(id, op),
@@ -1145,6 +1148,8 @@ export function criarWorkspace(fonte: FonteDados, armazem: ArmazemPreferencias, 
     },
     previas,
     pdf, // Entrega 3 · A
+
+    relerNotas: () => armazemNotas.carregar(),
 
     async apagarHistorico() {
       if (!historico) return;

@@ -54,8 +54,16 @@ editável; sem falha); tramitações com 200 andamentos (o limite); processo de 
 Build 7, no mesmo SEI: **interessados** lidos num processo que os tem, iguais aos da tela nativa (o processo anterior
 simplesmente não tinha interessado; o campo é opcional).
 
+Build 37, no mesmo SEI (Brave 159, 11/12/2026), pelo **autoteste de leitura** (Configurações → Roteiro): todas as
+conferências certas. Passo 1: usuário e unidade identificados (o cabeçalho do SEI 5 tem `#lnkInfraUnidade`), caixa
+completa (207 de 207, 126 recebidos em duas páginas), todo processo com link, "novos" com visita anterior. Passo 2:
+processo de 771 documentos em 39 pastas, as nove ações do roteiro oferecidas pela árvore, 72 andamentos, dados do
+processo. Passo 3, a parte do painel: estrela posta e tirada, processo no Histórico. Passo 4: nota local gravada,
+relida do armazenamento e apagada. Passo 5: trecho de documento HTML. Nenhuma falha registrada.
+
 Falta conferir nesse SEI: pastas num processo pequeno (o diagnóstico mostra documentos e pastas por processo
-aberto), troca de unidade e sessão expirada.
+aberto), o processo aberto na interface original entrar no Histórico (fim do passo 3), o cartão da prévia ao passar o
+mouse (passo 5; o autoteste lê o trecho direto), troca de unidade e sessão expirada (passos 6 e 7).
 
 ## O que precisa de validação num SEI real
 

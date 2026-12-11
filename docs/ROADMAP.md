@@ -32,7 +32,7 @@ ordem de risco, no [roteiro de teste](ROTEIRO-SEI5.md).
 - [x] Desempenho medido até 12.000 processos (o teto da carga), com teste no CI (10/12/2026)
 - [x] Autoteste de leitura no roteiro: o bloco A (menos troca de unidade, sessão e interface original) roda sozinho no
   SEI real, sem gravar nada no SEI (11/12/2026)
-- [ ] **Validar num SEI 5 real** (lista em [COMPATIBILITY](COMPATIBILITY.md)): lista, paginação, árvore, leitor e tramitações validados num SEI 5.0.4; faltam troca de unidade e sessão expirada (simuladas no SEI falso desde 10/12/2026)
+- [ ] **Validar num SEI 5 real** (lista em [COMPATIBILITY](COMPATIBILITY.md)): lista, paginação, árvore, leitor e tramitações validados num SEI 5.0.4; autoteste do bloco A todo certo na build.37 (11/12/2026); faltam troca de unidade e sessão expirada (simuladas no SEI falso desde 10/12/2026)
 - [ ] Depois do SEI 5: Firefox e SEI 4.x (fora do foco atual)
 
 ## Entrega 1 (07/12/2026) — processo em detalhes, só leitura ✅

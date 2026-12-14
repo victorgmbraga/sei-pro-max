@@ -16,6 +16,7 @@ ordem de risco, no [roteiro de teste](ROTEIRO-SEI5.md).
 ## Fase 1 — MVP (leitura) ✅ com pendências de validação
 
 - [x] Identidade "SEI Pro Max", sempre ativo (abre sozinho no Controle de Processos), botão e Alt+Shift+M
+- [x] Ícone da aba do SEI Pro Max enquanto o workspace está aberto; o do SEI volta na interface original (14/12/2026)
 - [x] Três colunas redimensionáveis, recolher navegação, tela estreita
 - [x] Lista real da caixa (SEI 4.1 e 5, telas anonimizadas), carga progressiva, virtualização
 - [x] Busca instantânea com operadores, filtros rápidos, facetas, ordenação, agrupamento, seleção múltipla

@@ -134,7 +134,8 @@ seta de trás com 55% de opacidade. Fontes em `area-trabalho/icones/`:
 - `icone.svg`: desenho-mestre (128), usado em 48 e 128 px.
 - `icone-32.svg`: traço mais fino e setas mais afastadas, para não se fundirem em 32 px; é também o logo de 24 px do
   cabeçalho (`.sm-logo`, com as cores do tema: no escuro, setas escuras sobre o acento claro) e o favicon da
-  demonstração.
+  demonstração e da aba do SEI enquanto o workspace está aberto (`conteudo/favicon.ts`, embutido como `data:`; um
+  teste confere que é o mesmo da demonstração).
 - `icone-16.svg`: desenhado no grid de pixels (`crispEdges`) para a barra do navegador.
 
 `npm run icones` gera os PNG (Chromium do Playwright, fundo transparente). Só o pacote (`npm run empacotar`) usa o

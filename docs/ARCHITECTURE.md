@@ -60,7 +60,7 @@ Decisões tomadas de forma autônoma, todas reversíveis:
 
 | Decisão | Alternativas avaliadas | Motivo |
 |---|---|---|
-| **Sobreposição, não substituição da página**: o workspace cobre a tela do Controle de Processos, que continua carregada por baixo (`inert`, `overflow:hidden`). | Reescrever o DOM do SEI; abrir uma página da extensão. | Alternância instantânea com a interface original sem recarregar nem perder sessão; nenhuma tela do SEI é alterada; a primeira página da caixa vem da própria tela, sem requisição extra. |
+| **Sobreposição, não substituição da página**: o workspace cobre a tela do Controle de Processos, que continua carregada por baixo (`inert`, `overflow:hidden`). Enquanto o cobre, a aba mostra o ícone do SEI Pro Max (`conteudo/favicon.ts`: os `<link rel="icon">` do SEI ficam com o `rel` guardado e voltam iguais ao sair). | Reescrever o DOM do SEI; abrir uma página da extensão. | Alternância instantânea com a interface original sem recarregar nem perder sessão; nenhuma tela do SEI é alterada (fora o ícone da aba, devolvido ao sair); a primeira página da caixa vem da própria tela, sem requisição extra. |
 | **Shadow DOM (aberto)** com `:host { all: initial }`. | iframe da extensão; CSS com prefixo. | Isola o CSS nos dois sentidos sem custo de comunicação entre quadros. Aberto para os testes e as tecnologias assistivas. |
 | **Preact 10** (JSX automático), ~4 KB. | React 18 (~45 KB), Solid, DOM puro. | O content script já carrega o núcleo do SEI; o tamanho importa. A API é a do React, então a migração seria simples. |
 | **Estado próprio** (`src/estado/store.ts`, ~60 linhas, com `useStore` e comparação rasa). | Zustand. | O mesmo papel sem dependência. Uma armadilha de efeito tardio foi corrigida e coberta por teste. |

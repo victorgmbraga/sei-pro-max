@@ -10,6 +10,7 @@
  *   atalho, a escolha fica lembrada (localStorage da origem do SEI) até ela reabrir o workspace. A preferência "Abrir
  *   automaticamente" (Configurações) também desliga a abertura sozinha.
  * - A interface original continua a um clique: é nela que ficam as ações de escrita.
+ * - Enquanto o workspace cobre a tela, a aba mostra o ícone do SEI Pro Max (`favicon.ts`); fora dele, o do SEI.
  * - Na tela de um processo da interface original, o processo entra no Histórico, lido do quadro da árvore que o SEI já
  *   carregou (`historicoOriginal.ts`, sem requisição).
  * - Com o módulo SEI Pro instalado no servidor, a extensão cede (mesma regra dos demais módulos TS).
@@ -29,6 +30,7 @@ import { registrarFalha } from '../seguranca/registro';
 import { linkMesmaOrigem } from '../seguranca/urls';
 import { montarWorkspace, type Montagem } from '../ui/montar';
 import { instalarBotao, type BotaoAlternar } from './botao';
+import { trocarFavicon } from './favicon';
 import { gravarVisitaDaArvore, naTelaDoProcesso, observarArvore } from './historicoOriginal';
 
 /** Marca (por origem do SEI) que a pessoa preferiu a interface original. Ausente: o workspace abre no Controle. */
@@ -66,6 +68,7 @@ function marcarPagina(ativo: boolean) {
   // A página nativa fica fora do alcance do teclado e dos leitores de tela enquanto o workspace a cobre.
   if (document.body) document.body.inert = ativo;
   raiz.style.overflow = ativo ? 'hidden' : '';
+  trocarFavicon(document, ativo); // a aba mostra o ícone do SEI Pro Max só enquanto ele cobre a tela
   botao?.definirAtivo(ativo);
 }
 

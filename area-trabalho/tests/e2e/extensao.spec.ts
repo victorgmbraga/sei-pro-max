@@ -29,14 +29,22 @@ test('sempre ativo: abre sozinho no Controle de Processos e lista a caixa real',
   await expect(ws.getByRole('row').filter({ hasText: '99991.000052/2023-22' })).toHaveCount(0);
   await ws.locator('#sm-busca').fill('');
 
+  // Ícone da aba: o do SEI Pro Max enquanto o workspace está aberto; o do SEI na interface original.
+  const iconesDaAba = () =>
+    p.evaluate(() => Array.from(document.querySelectorAll('link[rel]')).filter((l) => l.getAttribute('rel')!.toLowerCase().split(/\s+/).includes('icon')).map((l) => l.id || l.getAttribute('href')));
+  expect(await iconesDaAba()).toEqual(['sei-pro-max-favicon']);
+
   // Volta para a interface original pelo atalho e de novo para o workspace, sem recarregar.
   await p.keyboard.press('Alt+Shift+M');
   await expect(ws).toBeHidden();
+  expect(await iconesDaAba()).not.toContain('sei-pro-max-favicon');
+  expect((await iconesDaAba()).length).toBeGreaterThan(0);
   await expect(p.locator('body')).toHaveJSProperty('inert', false);
   await expect(p.locator('#tblProcessosRecebidos')).toBeVisible();
   await expect(botaoAlternar(p)).toBeVisible();
   await p.keyboard.press('Alt+Shift+M');
   await expect(ws).toBeVisible();
+  expect(await iconesDaAba()).toEqual(['sei-pro-max-favicon']);
 
   expect(externos, 'nenhuma requisição para fora do SEI').toEqual([]);
 });

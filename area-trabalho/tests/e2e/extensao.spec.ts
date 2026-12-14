@@ -508,7 +508,7 @@ test('"Abrir automaticamente" desligado nas Configurações: o Controle abre na 
   await expect(workspace(p)).toBeVisible();
 });
 
-test('SEI 5 (tela real anonimizada do Controle): lista e alterna', async ({ ext }) => {
+test('SEI 5 (telas reais anonimizadas do Controle e da árvore): lista, abre árvore e alterna', async ({ ext }) => {
   const p = await ext.contexto.newPage();
   await p.goto(CONTROLE_SEI5);
   const ws = workspace(p);
@@ -520,9 +520,31 @@ test('SEI 5 (tela real anonimizada do Controle): lista e alterna', async ({ ext 
   expect(nativos).toBeGreaterThan(0);
   await ws.getByRole('navigation').getByRole('button', { name: /Gerados/ }).click();
   await expect(linhas.first()).toBeVisible();
+  // Abre o primeiro processo: o SEI falso serve a árvore real anonimizada do SEI 5 (`sei5/arvore_processo.html`).
+  await linhas.first().click();
+  const painel = ws.getByRole('complementary', { name: /^Processo / });
+  const docs = painel.getByRole('list', { name: 'Documentos do processo' });
+  await expect(docs.getByText('Ofício 0000019')).toBeVisible();
+  await expect(docs.getByText('Contrato Social consolidado')).toBeVisible();
   await p.keyboard.press('Alt+Shift+M');
   await expect(ws).toBeHidden();
   await expect(botaoAlternar(p)).toBeVisible();
+});
+
+test('Pesquisa no SEI falso: processo encontrado fora da caixa traz "Abrir no SEI" e "Nova aba"', async ({ ext }) => {
+  const p = await ext.contexto.newPage();
+  await p.goto(CONTROLE);
+  const ws = workspace(p);
+  await ws.getByRole('navigation').getByRole('button', { name: /Pesquisa/ }).click();
+  await ws.getByLabel('Número do processo ou do documento').fill('99906.713-630.000032/2025-82');
+  await ws.getByRole('button', { name: 'Localizar', exact: true }).click();
+  const painel = ws.getByRole('complementary', { name: /99906\.713-630\.000032\/2025-82/ });
+  await expect(painel.getByText('fora da caixa')).toBeVisible();
+  await expect(painel.getByRole('button', { name: 'Abrir no SEI' })).toBeVisible();
+  const novaAba = painel.getByRole('link', { name: 'Nova aba' });
+  await expect(novaAba).toBeVisible();
+  expect(await novaAba.getAttribute('href')).toContain('acao=procedimento_trabalhar');
+  expect(await novaAba.getAttribute('href')).toContain('id_procedimento=999148');
 });
 
 test('diagnóstico (SEI 5): copia só estrutura e contagens, sem endereço, unidade ou processo', async ({ ext }) => {

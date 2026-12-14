@@ -53,6 +53,24 @@ describe('candidatas a partir do ErroSei do núcleo (resolverUnidade)', () => {
     expect(candidatasDoNucleo(e)).toEqual({ termo: 'XYZ-Q', opcoes: ['XYZ-A - Unidade A', 'XYZ-B - Unidade B'] });
   });
 
+  it('sigla sem casamento exato com um único resultado parecido: recusa e mostra a candidata (nunca envia à outra unidade)', async () => {
+    const e = await erroDe(
+      resolverUnidade(seiCom({ TESTE: [{ id: '2', texto: 'TESTE2 - Unidade Parecida' }] }), 'ajax', 'TESTE'),
+    );
+    expect(e).toBeInstanceOf(ErroSei);
+    expect(candidatasDoNucleo(e)).toEqual({ termo: 'TESTE', opcoes: ['TESTE2 - Unidade Parecida'] });
+    expect(codigoDoErro(e)).toBe('ARGUMENTO_INVALIDO');
+  });
+
+  it('nome completo (com espaço) que casa com uma única unidade: aceita', async () => {
+    const u = await resolverUnidade(
+      seiCom({ 'Coordenação Fictícia': [{ id: '1', texto: 'ABC-CGL - Coordenação Fictícia de Licitações' }] }),
+      'ajax',
+      'Coordenação Fictícia',
+    );
+    expect(u).toEqual({ id: '1', texto: 'ABC-CGL - Coordenação Fictícia de Licitações' });
+  });
+
   it('inexistente: termo sem candidatas', async () => {
     const e = await erroDe(resolverUnidade(seiCom({}), 'ajax', 'NADA-1'));
     expect(candidatasDoNucleo(e)).toEqual({ termo: 'NADA-1', opcoes: [] });

@@ -12,7 +12,7 @@
  */
 
 import { acaoNaArvore, type Arvore, type NivelAcesso } from "./arvore";
-import { hipotesesDoFormulario, mudanca, NIVEIS, NOME_NIVEL, type OpcoesEscrita, type ResultadoEscrita } from "./escrita";
+import { hipoteseObrigatoria, hipotesesDoFormulario, mudanca, NIVEIS, NOME_NIVEL, type OpcoesEscrita, type ResultadoEscrita } from "./escrita";
 import { escolherItem, Formulario, type ItemLupa } from "../formulario/formulario";
 import { lerNegados } from "./lupas";
 import { linkDaAcao, parametros } from "../links/links";
@@ -81,9 +81,28 @@ const NIVEL_POR_VALOR: Record<string, NivelAcesso> = { "0": "publico", "1": "res
  * Metadados pelo link que a árvore já aberta oferece, sem buscar a árvore de novo
  * (buscar a árvore de processo aberto na unidade pode marcar "recebido"). Um GET.
  * Não checa sigilo: quem chama decide.
+ *
+ * `aoLerFormulario` recebe o `#frmProcedimentoCadastro` já lido, depois dos metadados
+ * prontos, sem requisição nova (ex.: o `processo/` tira dele o link das hipóteses
+ * legais para a página de opções). Um erro dele não derruba a leitura.
  */
-export async function consultarDaArvore(http: Http, arv: Arvore, op?: OpcoesHttp): Promise<MetadadosProcesso> {
+export async function consultarDaArvore(
+  http: Http,
+  arv: Arvore,
+  op?: OpcoesHttp,
+  aoLerFormulario?: (form: Formulario) => void,
+): Promise<MetadadosProcesso> {
   const { form, editavel } = await formularioProcesso(http, arv, op);
+  const meta = metadadosDoFormulario(form, arv, editavel);
+  try {
+    aoLerFormulario?.(form);
+  } catch {
+    // o gancho é acessório: a leitura principal segue
+  }
+  return meta;
+}
+
+function metadadosDoFormulario(form: Formulario, arv: Arvore, editavel: boolean): MetadadosProcesso {
   const nivel = NIVEL_POR_VALOR[form.valor("rdoNivelAcesso") ?? ""] ?? arv.nivel;
   const hipotese = nivel === "publico" ? undefined : textoOpcaoSelecionada(form, "selHipoteseLegal").trim() || arv.hipotese;
   const idTipo = (form.valor("hdnIdTipoProcedimento") ?? "").trim();
@@ -138,6 +157,8 @@ export interface AlteracaoProcesso {
   /** Nome (ou id) da hipótese legal, obrigatória para restrito. */
   hipotese?: string;
   observacoes?: string;
+  /** Calcula as observações novas a partir das atuais (o valor lido do formulário). Ignorada se `observacoes` vier. */
+  observacoesDe?: (atual: string) => string;
   /** Substitui a lista de interessados (nomes exatamente como cadastrados, com id). */
   interessados?: ItemLupa[];
   /** Substitui a lista de assuntos (com id). O SEI exige ao menos um. */
@@ -194,12 +215,13 @@ export async function alterarProcesso(
     form.definir({ selHipoteseLegal: h.id });
     mudancas.push(...mudanca("Hip\u00F3tese legal", antes, h.texto));
   }
-  if ((form.valor("rdoNivelAcesso") === "1") && (form.valor("selHipoteseLegal") ?? "null") === "null") {
+  if ((form.valor("rdoNivelAcesso") === "1") && (form.valor("selHipoteseLegal") ?? "null") === "null" && hipoteseObrigatoria(form)) {
     throw new ErroSei("ARGUMENTO_INVALIDO", "Processo restrito exige hip\u00F3tese legal. Informe a hip\u00F3tese.");
   }
-  if (alt.observacoes !== undefined) {
-    mudancas.push(...mudanca("Observa\u00E7\u00F5es da unidade", form.valor("txaObservacoes"), alt.observacoes));
-    form.definir({ txaObservacoes: alt.observacoes });
+  const observacoes = alt.observacoes ?? alt.observacoesDe?.(form.valor("txaObservacoes") ?? "");
+  if (observacoes !== undefined) {
+    mudancas.push(...mudanca("Observa\u00E7\u00F5es da unidade", form.valor("txaObservacoes"), observacoes));
+    form.definir({ txaObservacoes: observacoes });
   }
   if (alt.interessados !== undefined) {
     const atuais = form.itensLupa("selInteressadosProcedimento");

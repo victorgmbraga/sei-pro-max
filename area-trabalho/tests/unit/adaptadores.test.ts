@@ -2,12 +2,15 @@
  * Adaptadores contra telas reais ANONIMIZADAS do SEI (fixtures do upstream: `sei-nucleo/tests/fixtures/sei41` e
  * `grade-controle/tests/fixtures/sei41`). Nada aqui faz rede.
  */
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { lerTabelas } from '../../../grade-controle/src/leitura/tabela';
+import { lerLinhaCaixa } from '../../../sei-nucleo/src/dominio/caixa';
 import { lerArvore } from '../../../sei-nucleo/src/dominio/arvore';
 import { lerHistorico } from '../../../sei-nucleo/src/dominio/historico';
+import { criarFonteSei } from '../../src/adaptadores/sei/fonteSei';
 import { andamentoDe, conteudoDe, detalheDe, documentoDe } from '../../src/adaptadores/sei/mapear';
 import type { DocumentoProcesso } from '../../src/dominio/detalhe';
+import { analisarHtml } from '../../../sei-nucleo/src/sessao/dom';
 import { documentoDaFixture, paginaDaFixture } from './apoio';
 
 const BASE = 'https://treinamento.sei.sp.gov.br/sei/controlador.php';
@@ -23,6 +26,27 @@ describe('lista (Controle de Processos, SEI 4.1)', () => {
       // Links vêm assinados do próprio SEI (hash zerado na fixture) e nunca são montados aqui.
       if (p.link) expect(p.link).toMatch(/infra_hash=/);
     }
+  });
+
+  it('lê atribuído e acompanhamento mesmo com colunas/marcas extras do SEI Pro na linha', () => {
+    const doc = analisarHtml(`<table><tbody id="tblProcessosRecebidos">
+      <tr id="P77">
+        <td><input type="checkbox" value="77" title="00001.000077/2026-01"></td>
+        <td><a class="acompanhamentoesp_icon" data-spro-grupo="Prioritários" onmouseover="return infraTooltipMostrar('Obs', 'Grupo Antigo');"></a></td>
+        <td><a href="controlador.php?acao=procedimento_trabalhar&amp;id_procedimento=77&amp;infra_hash=0">00001.000077/2026-01</a></td>
+        <td>(<a href="controlador.php?acao=procedimento_atribuicao_listar&amp;id_usuario_atribuicao=9" class="ancoraSigla" title="Atribuído para Ana Silva">ana</a>)</td>
+        <td class="prazoBoxDisplay"><a>Adicionar prazo</a></td>
+      </tr>
+    </tbody></table>`);
+    const tr = doc.querySelector('tr#P77')!;
+    expect(lerLinhaCaixa(tr, 'recebidos')?.atribuido).toBe('ana');
+    const l = lerTabelas(doc);
+    expect(l.processos[0]).toMatchObject({
+      id: '77',
+      atribuicao: { sigla: 'ana', nome: 'Ana Silva' },
+      acompanhamentoEspecial: true,
+      acompanhamentoGrupo: 'Prioritários',
+    });
   });
 });
 
@@ -54,6 +78,39 @@ describe('árvore -> detalhe do painel', () => {
   it('relacionados: lidos da árvore que os tem', () => {
     const rel = detalheDe(lerArvore(paginaDaFixture('sei-nucleo/tests/fixtures/sei41/arvore_relacionados.html')), BASE);
     expect(rel.relacionados.length).toBe(2);
+  });
+
+  it('árvore real anonimizada do SEI 5: protocolo, documentos (interno, PDF, formulário), ações e PDF', () => {
+    const pag = paginaDaFixture('sei-nucleo/tests/fixtures/sei5/arvore_processo.html');
+    const arv5 = lerArvore(pag);
+    const d5 = detalheDe(arv5, pag.url);
+    expect(d5.id).toBe('2');
+    expect(d5.protocolo).toBe('26.0.000000002-6');
+    expect(d5.tipo).toBe('Requerimento');
+    expect(d5.documentos.length).toBe(11);
+    expect(d5.documentos.some((x) => !x.externo && x.formato === 'interno')).toBe(true);
+    expect(d5.documentos.some((x) => x.externo && x.formato === 'pdf')).toBe(true);
+    const recibo = d5.documentos.find((x) => x.formato === 'formulario2');
+    expect(recibo).toBeDefined();
+    expect(recibo!.externo).toBe(false);
+    expect(conteudoDe(recibo!)).toMatchObject({ tipo: 'quadro', sandbox: true, escurecivel: true });
+    expect(d5.documentos.some((x) => x.assinado)).toBe(true);
+    expect(d5.acoes).toMatchObject({
+      anotacao: true,
+      andamento: true,
+      atribuir: true,
+      acompanhamento: true,
+      marcador: true,
+      enviar: true,
+      concluir: true,
+      reabrir: false,
+      incluirDocumento: true,
+    });
+    expect(d5.pdf).toBe(true);
+    expect(d5.temHistorico).toBe(true);
+    for (const x of d5.documentos) {
+      if (x.linkConteudo) expect(new URL(x.linkConteudo).origin).toBe(new URL(pag.url).origin);
+    }
   });
 });
 
@@ -102,5 +159,42 @@ describe('histórico -> tramitações', () => {
       expect(a.unidade.length).toBeGreaterThan(0);
       expect(a.descricao.length).toBeGreaterThan(0);
     }
+  });
+});
+
+describe('pesquisa rápida -> link assinado do processo (Localizado.linkProcesso)', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('localizar preserva o link assinado da mesma origem para "Abrir no SEI" e descarta outra origem', async () => {
+    const caixa = paginaDaFixture('sei-nucleo/tests/fixtures/sei41/caixa.html');
+    const trabalhar = paginaDaFixture('sei-nucleo/tests/fixtures/sei41/trabalhar.html');
+    const arvore = paginaDaFixture('sei-nucleo/tests/fixtures/sei41/arvore_completa.html');
+    const urlProcesso = `${BASE}?acao=procedimento_trabalhar&acao_origem=protocolo_pesquisa_rapida&id_procedimento=148265&infra_hash=0`;
+    const responder = (html: string, url: string) => {
+      const r = new Response(Buffer.from(html, 'latin1'), { status: 200, headers: { 'Content-Type': 'text/html; charset=iso-8859-1' } });
+      Object.defineProperty(r, 'url', { value: url });
+      return r;
+    };
+
+    let destino = urlProcesso;
+    vi.stubGlobal('fetch', async (entrada: string) => {
+      const u = new URL(entrada, caixa.url);
+      const acao = u.searchParams.get('acao');
+      if (acao === 'protocolo_pesquisa_rapida') return responder(trabalhar.html, destino);
+      if (acao === 'procedimento_visualizar') return responder(arvore.html, u.href);
+      throw new Error(`requisição inesperada: ${acao}`);
+    });
+
+    const f1 = criarFonteSei({ doc: caixa.doc, url: caixa.url });
+    const achado = await f1.localizar('99906.713-630.000032/2025-82');
+    expect(achado.processo.link).toBe(urlProcesso);
+    expect(f1.linkProcesso(achado.processo)).toBe(urlProcesso);
+
+    // Link de outra origem devolvido no redirecionamento é descartado por `linkMesmaOrigem`.
+    destino = 'https://outro.exemplo/sei/controlador.php?acao=procedimento_trabalhar&id_procedimento=148265&infra_hash=0';
+    const f2 = criarFonteSei({ doc: caixa.doc, url: caixa.url });
+    const outro = await f2.localizar('99906.713-630.000032/2025-82');
+    expect(outro.processo.link).toBeUndefined();
+    expect(f2.linkProcesso(outro.processo)).toBeUndefined();
   });
 });

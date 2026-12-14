@@ -13,6 +13,8 @@ import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { areaMemoria } from '../../../sei-comum/src/armazenamento/area';
 import { lerArvore } from '../../../sei-nucleo/src/dominio/arvore';
+import { hipoteseObrigatoria } from '../../../sei-nucleo/src/dominio/escrita';
+import { Formulario } from '../../../sei-nucleo/src/formulario/formulario';
 import { ErroSei } from '../../../sei-nucleo/src/sessao/erros';
 import { planejarAcaoDemo } from '../../src/adaptadores/demo/acoesDemo';
 import { HIPOTESES_DEMO, TIPOS_DOCUMENTO_DEMO } from '../../src/adaptadores/demo/documentoDemo';
@@ -183,6 +185,35 @@ describe('SEI real: ação oferecida e listas', () => {
     seiFalso();
     await expect(fonte().opcoesAcao(p148265({ sigiloso: true }), 'tipos_documento')).rejects.toMatchObject({ codigo: 'SEI_SIGILOSO' });
     expect(pedidos).toEqual([]);
+  });
+
+  it('SEI 5 (telas reais anonimizadas): lê os tipos de documento sem o Externo (-1) e identifica hipótese opcional', async () => {
+    const arvore5 = paginaDaFixture('sei-nucleo/tests/fixtures/sei5/arvore_processo.html');
+    const escolher5 = paginaDaFixture('sei-nucleo/tests/fixtures/sei5/documento_externo_escolher.html');
+    const receber5 = paginaDaFixture('sei-nucleo/tests/fixtures/sei5/documento_externo_receber.html');
+    vi.stubGlobal('fetch', async (entrada: string, init: RequestInit = {}) => {
+      const url = new URL(entrada, arvore5.url);
+      const acao = url.searchParams.get('acao') ?? '';
+      const metodo = (init.method ?? 'GET').toUpperCase();
+      pedidos.push({ metodo, acao, url: url.href, campos: campos(init.body) });
+      if (acao === 'procedimento_visualizar') return resposta(arvore5.html, url.href);
+      if (acao === 'documento_escolher_tipo') return resposta(escolher5.html, url.href);
+      throw new Error(`requisição inesperada: ${metodo} ${acao}`);
+    });
+    const controle5 = paginaDaFixture('sei-nucleo/tests/fixtures/sei5/controle_gerados.html');
+    const f5 = criarFonteSei({ doc: controle5.doc, url: arvore5.url });
+    const p5 = processo({ id: '2', protocolo: '26.0.000000002-6', link: arvore5.url });
+    const tipos = await f5.opcoesAcao(p5, 'tipos_documento');
+    expect(tipos).toEqual([
+      { id: '344', nome: 'Certidão' },
+      { id: '290', nome: 'Ofício' },
+    ]);
+    expect(escolhasDeTipo()).toEqual([]);
+    expect(cadastros()).toEqual([]);
+
+    // `hipoteseObrigatoria`: SEI 4.1 exige (`infraLabelObrigatorio`), SEI 5 local vem opcional (`class=""`).
+    expect(hipoteseObrigatoria(Formulario.de(paginaDaFixture(`${SEI41}despacho_alterar.html`), '#frmDocumentoCadastro'))).toBe(true);
+    expect(hipoteseObrigatoria(Formulario.de(receber5, '#frmDocumentoCadastro'))).toBe(false);
   });
 });
 

@@ -31,6 +31,12 @@ import type { Sei } from "../sei";
 export interface Envio {
   /** Siglas (ou nomes) das unidades de destino. */
   unidades: string[];
+  /**
+   * Destinos já identificados (id e texto), postos direto no formulário, sem a busca da tela. Serve à própria unidade:
+   * a busca do Enviar Processo nunca a oferece (`unidade_atual=0` no SEI 3, 4 e 5), mas o SEI aceita o envio a ela
+   * (é assim que o processo volta como não visualizado). Quando informado, `unidades` é ignorado.
+   */
+  destinos?: ItemLupa[];
   /** Manter o processo aberto na unidade atual. */
   manterAberto?: boolean;
   removerAnotacao?: boolean;
@@ -57,7 +63,11 @@ export async function resolverUnidade(sei: Sei, ajax: string, termo: string, sin
   const alvo = normalizar(termo);
   const sigla = (t: string) => normalizar(t.split(" - ")[0]);
   const exatos = itens.filter((i) => sigla(i.texto) === alvo || normalizar(i.texto) === alvo);
-  const escolhido = exatos.length === 1 ? exatos[0] : itens.length === 1 ? itens[0] : null;
+  // Resultado único sem casamento exato só vale quando o termo é um NOME (tem espaço e aparece no texto): uma sigla que
+  // não casou não pode virar outra. No SEI 3 a busca da tela de envio não oferece a própria unidade, e "TESTE" achava
+  // só "TESTE2 - ...": o processo ia para a unidade errada.
+  const unico = itens.length === 1 && /\s/.test(termo.trim()) && normalizar(itens[0].texto).includes(alvo) ? itens[0] : null;
+  const escolhido = exatos.length === 1 ? exatos[0] : unico;
   if (!escolhido) {
     throw new ErroSei(
       "ARGUMENTO_INVALIDO",
@@ -68,17 +78,25 @@ export async function resolverUnidade(sei: Sei, ajax: string, termo: string, sin
   return { id: escolhido.id, texto: escolhido.texto };
 }
 
+/** O link do autocompletar de unidades da tela "Enviar Processo", como vem no HTML (entidades ainda codificadas). */
+export function linkAutocompletarEnvio(html: string): string | undefined {
+  return /controlador_ajax\.php\?acao_ajax=unidade_auto_completar_envio_processo[^'"]*/.exec(html)?.[0];
+}
+
 export async function enviarProcesso(sei: Sei, referencia: string, e: Envio, op: OpcoesEscrita): Promise<ResultadoEscrita> {
-  if (!e.unidades?.length) throw new ErroSei("ARGUMENTO_INVALIDO", "Informe ao menos uma unidade de destino.");
+  if (!e.unidades?.length && !e.destinos?.length) throw new ErroSei("ARGUMENTO_INVALIDO", "Informe ao menos uma unidade de destino.");
   const arv = await sei.arvore(referencia, { sinal: op.sinal, forcar: true });
   if (arv.nivel === "sigiloso") throw new ErroSei("SEI_SIGILOSO", "Processo sigiloso: o agente n\u00E3o atua nele.");
   const link = acaoNaArvore(arv, "procedimento_enviar");
   if (!link) throw new ErroSei("SEI_ACAO_INDISPONIVEL", `O processo ${arv.protocolo} n\u00E3o pode ser enviado pela sua unidade (fechado ou sem permiss\u00E3o).`);
   const form = await Formulario.abrir(sei.http, link, "#frmAtividadeListar", { sinal: op.sinal });
-  const ajax = /controlador_ajax\.php\?acao_ajax=unidade_auto_completar_envio_processo[^'"]*/.exec(form.pagina.html)?.[0];
-  if (!ajax) throw new ErroSei("SEI_VERSAO_NAO_SUPORTADA", "A tela de envio n\u00E3o tem a busca de unidades esperada.");
   const destinos: ItemLupa[] = [];
-  for (const u of e.unidades) destinos.push(await resolverUnidade(sei, decodificarEntidades(ajax), u, op.sinal));
+  if (e.destinos?.length) destinos.push(...e.destinos);
+  else {
+    const ajax = linkAutocompletarEnvio(form.pagina.html);
+    if (!ajax) throw new ErroSei("SEI_VERSAO_NAO_SUPORTADA", "A tela de envio n\u00E3o tem a busca de unidades esperada.");
+    for (const u of e.unidades) destinos.push(await resolverUnidade(sei, decodificarEntidades(ajax), u, op.sinal));
+  }
 
   const mudancas: ResultadoEscrita["mudancas"] = [{ campo: "Enviar para", antes: "", depois: destinos.map((d) => d.texto).join("; ") }];
   if (e.manterAberto) mudancas.push({ campo: "Manter aberto na unidade", antes: "", depois: "sim" });
@@ -131,6 +149,15 @@ async function telaAssinatura(sei: Sei, numero: string, sinal?: AbortSignal) {
 }
 
 /**
+ * O usuário está entre as linhas do tooltip de assinatura? O SEI 4/5 põe nome, cargo e unidade
+ * em linhas separadas; o SEI 3 põe "Nome / Cargo" numa linha só.
+ */
+export function assinadoPor(linhas: string[], usuario: string): boolean {
+  const u = normalizar(usuario);
+  return linhas.some((l) => normalizar(l) === u || normalizar(l.split(" / ")[0]) === u);
+}
+
+/**
  * Assina um documento. Sem `senha`, é a prévia: devolve os cargos disponíveis
  * em `dados.cargos` (separados por "|") e quem já assinou.
  */
@@ -138,7 +165,7 @@ export async function assinarDocumento(sei: Sei, numero: string, a: Assinatura, 
   const { d, form } = await telaAssinatura(sei, numero, op.sinal);
   const cargos = form.opcoes("selCargoFuncao").filter((o) => o.valor && o.valor !== "null").map((o) => o.texto);
   const usuario = sei.contexto().usuario.nome;
-  const jaAssinou = d.documento.assinaturas.some((l) => normalizar(l) === normalizar(usuario));
+  const jaAssinou = assinadoPor(d.documento.assinaturas, usuario);
   const base: ResultadoEscrita = {
     alvo: d.documento.numero,
     mudancas: jaAssinou ? [] : [{ campo: "Assinatura", antes: d.documento.assinado ? "assinado por outros" : "sem assinatura", depois: `assinado por ${usuario}${a.cargo ? ` (${a.cargo})` : ""}` }],
@@ -158,7 +185,7 @@ export async function assinarDocumento(sei: Sei, numero: string, a: Assinatura, 
 
   sei.invalidar(d.arvore.idProcedimento);
   const depois = await localizarDocumento(sei, numero, { sinal: op.sinal });
-  if (!depois.documento.assinaturas.some((l) => normalizar(l) === normalizar(usuario))) {
+  if (!assinadoPor(depois.documento.assinaturas, usuario)) {
     throw new ErroSei("SEI_RESPOSTA_INESPERADA", `O SEI n\u00E3o registrou a assinatura do documento ${d.documento.numero} (senha ou cargo incorretos?).`);
   }
   return { ...base, aplicado: true, resumo: `Documento ${d.documento.numero} assinado.`, dados: {} };

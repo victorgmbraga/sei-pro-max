@@ -90,3 +90,7 @@ Respostas montadas dentro das provas (não há arquivo): o XML do
 `protocolo_RI1023` (`InfraAjax::gerarXMLComplementosArray` do SEI 5) e a tela
 `documento_selecionar` da lupa do PDF (`documento_selecao.php` do SEI 5, linhas
 com `chkInfraItemN`). Também a confirmar com captura real na Tarefa 13.
+
+## Capturas do upstream para o envio de documentos externos (plano 5), 09/12/2026
+
+Telas do fluxo "Incluir Documento > Externo" do SEI 5.0 local trazidas do upstream (`v3.9.8`), capturadas só com GET e com o POST de escolha do tipo (nada foi gravado): `sei5/documento_externo_escolher.html` (tela `documento_escolher_tipo`, `hdnFiltroSerie=U`), `sei5/documento_externo_receber.html` (o formulário `#frmDocumentoCadastro` de documento externo, com `new infraUpload`, `arrExt` e `objTabelaAnexos.adicionar`) e `sei5/arvore_processo.html` (a primeira árvore real do SEI 5 nas fixtures). Hashes de sessão zerados; dados de pessoa fictícios.

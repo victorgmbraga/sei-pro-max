@@ -5,6 +5,20 @@ Mudanças deste fork. O histórico do SEI Pro original está nas releases do ups
 ## Não publicado
 
 ### Alterado
+- **Sincronização seletiva com o upstream (`v3.9.8` / `331c16c0`):** atualizados os arquivos mantidos de `sei-nucleo`
+  e `grade-controle/src/leitura/linha.ts` (mantendo `sei-nucleo/src/sessao/http.ts` sem o XHR de upload externo, que
+  não é usado no SEI Pro Max). Principais efeitos no fork:
+  - **Segurança no envio de processo (`resolverUnidade`):** uma sigla sem casamento exato que retorne 1 único resultado
+    parecido no autocompletar do SEI não é mais aceita silenciosamente — agora cai na lista de unidades candidatas para
+    escolha explícita do usuário.
+  - **Pesquisa rápida com "Abrir no SEI" e "Nova aba":** `fonteSei.localizar` agora aproveita `Localizado.linkProcesso`
+    (validado com `linkMesmaOrigem`), dando link assinado também a processos encontrados fora da caixa (inclusive
+    sigilosos).
+  - **Leitura da caixa mais resiliente:** `sei-nucleo/src/dominio/caixa.ts` localiza a coluna de atribuição pelo link
+    (ignorando colunas extras como `td.prazoBoxDisplay`) e `grade-controle/src/leitura/linha.ts` lê `data-spro-grupo`.
+  - **Fixtures reais do SEI 5:** trazidas `sei5/arvore_processo.html`, `sei5/documento_externo_escolher.html` e
+    `sei5/documento_externo_receber.html` do upstream, cobertas por testes de unidade e pelo SEI falso (`/sei5/`) no e2e.
+  - Atualizados os dois links de `CREDITOS.md` que apontavam para arquivos legados removidos no upstream.
 - O projeto passa a se chamar **SEI Pro Max** (antes "SEI Modern"). O módulo foi de `sei-modern/` para
   `area-trabalho/`; os arquivos gerados agora são `js/init_area_trabalho.js`, `js/area-trabalho/` e
   `html/area-trabalho-demo.html`. As preferências mudaram de chave (`seipromax/...`): as gravadas com o nome antigo

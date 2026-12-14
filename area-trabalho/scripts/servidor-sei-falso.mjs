@@ -125,7 +125,12 @@ const ESCRITAS = new Set([
   'procedimento_enviar',
   'documento_cadastrar', // Entrega 3 · B: só o POST do cadastro cria o documento
 ]);
-const ROTAS_SEI5 = { ...ROTAS, procedimento_controlar: 'sei5/controle_gerados.html' };
+const ROTAS_SEI5 = {
+  ...ROTAS,
+  procedimento_controlar: 'sei5/controle_gerados.html',
+  procedimento_visualizar: 'sei5/arvore_processo.html',
+  documento_escolher_tipo: 'sei5/documento_externo_escolher.html',
+};
 
 const cache = new Map();
 function fixture(nome) {
@@ -265,7 +270,16 @@ export function criarServidorSeiFalso() {
         }
         return responder(200, 'text/html; charset=iso-8859-1', latin1(lista.pagina(lista.lembrada)));
       }
-      // Os demais POSTs (paginação do Controle, histórico, pesquisa rápida) respondem com a fixture, como um GET.
+      // Pesquisa rápida: como o SEI real, redireciona para a tela do processo (id fora da caixa; URL assinada vira `linkProcesso`).
+      if (req.method === 'POST' && acao === 'protocolo_pesquisa_rapida' && url.pathname.endsWith('/controlador.php')) {
+        const destino = `controlador.php?acao=procedimento_trabalhar&acao_origem=protocolo_pesquisa_rapida&id_procedimento=999148&infra_sistema=100000100&infra_unidade_atual=110000001&infra_hash=${H0}`;
+        res.writeHead(302, { Location: destino, 'Cache-Control': 'no-store' });
+        return res.end();
+      }
+      if (acao === 'procedimento_trabalhar' && url.searchParams.get('id_procedimento') === '999148') {
+        return responder(200, 'text/html; charset=iso-8859-1', latin1(fixture('sei41/trabalhar.html').replace(/id_procedimento=148265/g, 'id_procedimento=999148')));
+      }
+      // Os demais POSTs (paginação do Controle, histórico) respondem com a fixture, como um GET.
       return rotear(url, acao, responder, criados.n);
     });
   });

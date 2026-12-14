@@ -497,11 +497,13 @@ export function criarFonteSei(dep: DependenciasFonteSei): FonteDados {
     async localizar(referencia, sinal) {
       const loc = await limitar(() => sei.localizar(referencia, { sinal }));
       const arv = await limitar(() => sei.arvore(referencia, { sinal }));
+      const link = linkMesmaOrigem(loc.linkProcesso, dep.url);
       const processo = processoExterno({
         id: loc.idProcedimento,
         protocolo: arv.protocolo,
         tipo: arv.tipo,
         sigiloso: arv.nivel === 'sigiloso',
+        ...(link ? { link } : {}),
       });
       arvores.gravar(processo.id, arv);
       return { processo, ...(loc.idDocumento ? { idDocumento: loc.idDocumento } : {}) };

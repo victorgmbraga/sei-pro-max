@@ -59,6 +59,8 @@ Padrões de tela (em `ui/workspace/`):
 ## Movimento, temas e acessibilidade
 
 - Temas claro, escuro e automático (`prefers-color-scheme`). O botão de tema muda a aparência já no primeiro clique.
+- No tema escuro, o documento gerado no SEI acompanha (filtro de inversão no quadro, imagens nas cores originais;
+  `ui/documentoEscuro.ts`). Botão de lua no cabeçalho do leitor (`aria-pressed`) e Configurações → Aparência desligam.
 - `prefers-reduced-motion`: animações desligadas. `forced-colors`: seleção e item atual com contorno do sistema.
 - Foco sempre visível (`:focus-visible` com o acento). O teclado cobre toda a navegação: atalhos com `?`.
 - Idioma `pt-BR` em todo texto; números e datas no formato brasileiro.

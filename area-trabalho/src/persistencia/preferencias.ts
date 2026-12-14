@@ -70,6 +70,8 @@ export interface Preferencias {
   roteiro: MarcasRoteiro;
   /** Gravar no Histórico os processos abertos, no painel e na interface original (`persistencia/historico.ts`). Ligado por padrão. */
   registrarHistorico: boolean;
+  /** No tema escuro, escurecer também os documentos gerados no SEI abertos no leitor (`ui/documentoEscuro.ts`). Ligado por padrão. */
+  documentosEscuros: boolean;
 }
 
 export const LIMITES = {
@@ -102,6 +104,7 @@ export function preferenciasPadrao(): Preferencias {
     previaConteudo: false, // Fase 2 · C
     roteiro: {},
     registrarHistorico: true,
+    documentosEscuros: true,
   };
 }
 
@@ -154,6 +157,7 @@ export function normalizar(bruto: unknown): Preferencias {
     previaConteudo: b.previaConteudo === true, // Fase 2 · C
     roteiro: normalizarMarcas(b.roteiro),
     registrarHistorico: b.registrarHistorico !== false,
+    documentosEscuros: b.documentosEscuros !== false,
   };
 }
 

@@ -149,6 +149,7 @@ function documentoFicticio(id) {
 <body style="font-family: Georgia, serif; max-width: 720px; margin: 32px auto">
 <h1 id="titulo-documento-ficticio">Documento fictício ${escapar(id)}</h1>
 <p>Conteúdo gerado pelo SEI falso dos testes do SEI Pro Max. Não corresponde a nenhum documento real.</p>
+<img id="imagem-documento-ficticio" alt="" width="40" height="40" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Crect width='40' height='40' fill='%23c00'/%3E%3C/svg%3E">
 <script>document.title = 'script executou';</script>
 </body></html>`;
 }

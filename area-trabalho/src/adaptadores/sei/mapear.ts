@@ -144,12 +144,13 @@ const FORMATOS_NO_QUADRO = new Set(['interno', 'html', 'pdf', 'imagem', 'formula
  * Como mostrar o documento. Documento gerado no SEI (HTML) vai num quadro SEM scripts (`sandbox`); PDF precisa do
  * leitor do navegador, que não roda em quadro `sandbox`, então vai sem ele — é o mesmo endereço que o próprio SEI
  * põe no quadro da árvore (`#ifrArvoreHtml`). Cancelado, sigiloso sem link, ou formato que só baixa: abre pelo SEI.
+ * Só o documento gerado no SEI acompanha o tema escuro: um externo (imagem, HTML de terceiros) fica como veio.
  */
 export function conteudoDe(d: DocumentoProcesso): ConteudoDocumento {
   if (!d.linkConteudo) return { tipo: 'indisponivel', motivo: 'O SEI não oferece a visualização deste documento para o seu usuário.' };
   if (d.cancelado) return { tipo: 'indisponivel', motivo: 'Documento cancelado.', url: d.linkConteudo };
   if (d.formato === 'pdf') return { tipo: 'quadro', url: d.linkConteudo, sandbox: false };
-  if (!d.externo) return { tipo: 'quadro', url: d.linkConteudo, sandbox: true };
+  if (!d.externo) return { tipo: 'quadro', url: d.linkConteudo, sandbox: true, escurecivel: true };
   if (FORMATOS_NO_QUADRO.has(d.formato)) return { tipo: 'quadro', url: d.linkConteudo, sandbox: true };
   return { tipo: 'indisponivel', motivo: 'Este formato não tem visualização no navegador. Baixe pelo SEI.', url: d.linkConteudo };
 }

@@ -34,6 +34,12 @@ test('demonstração: lista, filtros, painel, paleta, tema e teclado', async ({ 
   // Leitor da demonstração: HTML fictício em quadro sandbox sem permissões.
   await ws.locator('.sm-doc:not(.cancelado)').first().click();
   await expect(ws.locator('.sm-leitor iframe')).toHaveAttribute('sandbox', '');
+  // Tema escuro: o documento fictício acompanha (sem a origem do workspace, a folha vai no próprio HTML).
+  await ws.getByRole('button', { name: /^Tema .* alternar$/ }).click();
+  await expect(ws).toHaveAttribute('data-tema', 'escuro');
+  await expect(ws.locator('.sm-leitor iframe')).toHaveAttribute('data-escuro', '');
+  await expect(ws.locator('.sm-leitor iframe')).toHaveAttribute('srcdoc', /sei-pro-max-documento-escuro/);
+  await expect(ws.locator('.sm-leitor iframe')).toHaveAttribute('sandbox', '');
 
   // Paleta de comandos.
   await p.keyboard.press('Control+k');

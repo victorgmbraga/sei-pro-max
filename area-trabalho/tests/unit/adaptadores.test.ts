@@ -75,6 +75,13 @@ describe('conteúdo do leitor', () => {
   it('documento do SEI vai em quadro sem scripts', () => {
     expect(conteudoDe(doc({}))).toMatchObject({ tipo: 'quadro', sandbox: true });
   });
+  it('só o documento gerado no SEI acompanha o tema escuro; externo (imagem, HTML, PDF) fica como veio', () => {
+    expect(conteudoDe(doc({}))).toMatchObject({ escurecivel: true });
+    for (const formato of ['html', 'imagem', 'pdf', 'email']) {
+      const c = conteudoDe(doc({ formato, externo: true }));
+      expect(c.tipo === 'quadro' && c.escurecivel, formato).toBeFalsy();
+    }
+  });
   it('PDF usa o leitor do navegador (sem sandbox), no mesmo endereço do SEI', () => {
     expect(conteudoDe(doc({ formato: 'pdf', externo: true }))).toMatchObject({ tipo: 'quadro', sandbox: false });
   });

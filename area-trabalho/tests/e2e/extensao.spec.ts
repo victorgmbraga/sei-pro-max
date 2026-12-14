@@ -326,6 +326,96 @@ test('abre processo: documentos da árvore, leitor isolado, tramitações', asyn
   await expect(ws.getByText(/ações de escrita são feitas na interface original/)).toBeVisible();
 });
 
+/** Filtro calculado do quadro do leitor e, dentro do documento, da imagem e da folha do tema escuro. */
+async function temaDoDocumento(quadro: import('@playwright/test').Locator) {
+  return quadro.evaluate((f: HTMLIFrameElement) => {
+    const doc = f.contentDocument!;
+    const img = doc.getElementById('imagem-documento-ficticio')!;
+    return {
+      quadro: getComputedStyle(f).filter,
+      imagem: doc.defaultView!.getComputedStyle(img).filter,
+      folha: !!doc.getElementById('sei-pro-max-documento-escuro'),
+      titulo: doc.title,
+    };
+  });
+}
+
+test('tema escuro: o documento gerado no SEI fica escuro, a imagem não; o botão do leitor volta ao claro sem reler', async ({ ext }) => {
+  const p = await ext.contexto.newPage();
+  const leituras: string[] = [];
+  p.on('request', (r) => {
+    if (r.url().includes('acao=documento_visualizar')) leituras.push(r.url());
+  });
+  await p.goto(CONTROLE);
+  const ws = workspace(p);
+  await expect(ws).toHaveAttribute('data-tema', 'claro'); // o Chromium dos testes não prefere escuro
+  await ws.getByRole('row').filter({ hasText: '012.00000178/2025-23' }).click();
+  const docs = ws.getByRole('list', { name: 'Documentos do processo' });
+  await docs.locator('.sm-doc:not(.cancelado)').first().click();
+  const quadro = ws.locator('.sm-leitor iframe');
+  await expect(p.frameLocator('#sei-pro-max-host .sm-leitor iframe').locator('#imagem-documento-ficticio')).toBeVisible();
+  const botao = ws.getByRole('button', { name: 'Documento no tema escuro' });
+
+  // Tema claro: o documento como o SEI o entrega, e o botão nem aparece.
+  expect(await temaDoDocumento(quadro)).toMatchObject({ quadro: 'none', imagem: 'none', folha: false });
+  await expect(botao).toHaveCount(0);
+
+  // Tema escuro, com o documento já aberto: escurece sem recarregar.
+  await ws.getByRole('button', { name: /^Tema .* alternar$/ }).click();
+  await expect(ws).toHaveAttribute('data-tema', 'escuro');
+  await expect(quadro).toHaveAttribute('data-escuro', '');
+  await expect.poll(async () => (await temaDoDocumento(quadro)).folha).toBe(true);
+  const escuro = await temaDoDocumento(quadro);
+  expect(escuro.quadro).toBe('invert(0.9) hue-rotate(180deg)');
+  expect(escuro.imagem).toBe('invert(1) hue-rotate(180deg)'); // a imagem volta às cores dela
+  expect(escuro.titulo, 'o script do documento continua sem rodar').toMatch(/^Documento /);
+  await expect(botao).toHaveAttribute('aria-pressed', 'true');
+
+  // Abrir outro documento no escuro: já carrega escuro.
+  await docs.locator('.sm-doc:not(.cancelado)').nth(1).click();
+  await expect.poll(async () => (await temaDoDocumento(quadro)).folha).toBe(true);
+  expect((await temaDoDocumento(quadro)).quadro).toBe('invert(0.9) hue-rotate(180deg)');
+
+  // O botão do leitor: documento claro dentro do tema escuro, sem reler o documento; e de volta.
+  const n = leituras.length;
+  await botao.click();
+  await expect(botao).toHaveAttribute('aria-pressed', 'false');
+  await expect(quadro).not.toHaveAttribute('data-escuro', '');
+  expect(await temaDoDocumento(quadro)).toMatchObject({ quadro: 'none', imagem: 'none', folha: false });
+  await botao.click();
+  await expect.poll(async () => (await temaDoDocumento(quadro)).folha).toBe(true);
+  expect(leituras.length, 'alternar não relê o documento').toBe(n);
+
+  // A escolha é uma preferência: aparece nas Configurações.
+  await botao.click();
+  await ws.getByRole('navigation').getByRole('button', { name: /Configurações/ }).click();
+  await expect(ws.getByRole('checkbox', { name: 'Documentos no tema escuro' })).not.toBeChecked();
+});
+
+test('tema escuro: documento com CSP de estilo restritiva ainda escurece, e a imagem nunca fica invertida', async ({ ext }) => {
+  // O SEI real pode mandar CSP. O Chromium não a aplica ao <style> posto pelo content script (o estilo do próprio
+  // documento, sim, fica bloqueado): o documento escurece igual. Onde a folha não pegar, o quadro volta ao claro
+  // (`aplicarDocumentoEscuro` devolve false; ver tests/unit/documento-escuro.test.ts).
+  const p = await ext.contexto.newPage();
+  await p.route(/acao=documento_visualizar/, async (rota) => {
+    const r = await rota.fetch({ url: rota.request().url().replace(HOST, '127.0.0.1') }); // o Node não conhece o nome do SEI falso
+    await rota.fulfill({ response: r, headers: { ...r.headers(), 'content-security-policy': "style-src 'none'" } });
+  });
+  await p.goto(CONTROLE);
+  const ws = workspace(p);
+  await ws.getByRole('button', { name: /^Tema .* alternar$/ }).click();
+  await expect(ws).toHaveAttribute('data-tema', 'escuro');
+  await ws.getByRole('row').filter({ hasText: '012.00000178/2025-23' }).click();
+  await ws.getByRole('list', { name: 'Documentos do processo' }).locator('.sm-doc:not(.cancelado)').first().click();
+  const quadro = ws.locator('.sm-leitor iframe');
+  await expect(p.frameLocator('#sei-pro-max-host .sm-leitor iframe').locator('#imagem-documento-ficticio')).toBeVisible();
+  await expect.poll(async () => (await temaDoDocumento(quadro)).folha).toBe(true);
+  // A CSP valeu: o estilo do próprio documento (fonte Georgia no <body>) foi bloqueado.
+  expect(await quadro.evaluate((f: HTMLIFrameElement) => getComputedStyle(f.contentDocument!.body).fontFamily)).not.toContain('Georgia');
+  const t = await temaDoDocumento(quadro);
+  expect(t).toMatchObject({ quadro: 'invert(0.9) hue-rotate(180deg)', imagem: 'invert(1) hue-rotate(180deg)' });
+});
+
 test('Histórico: abrir um processo no painel o grava neste navegador; volta depois de recarregar; "Apagar o histórico" esvazia', async ({ ext }) => {
   // O formato das chaves (o do módulo Histórico do SEI Pro) é conferido em tests/unit/historico.test.ts: aqui, a
   // extensão real com o chrome.storage.local de verdade, também no pacote (que não leva a página de demonstração).

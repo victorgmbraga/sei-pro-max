@@ -19,6 +19,8 @@ import { useStore } from '../../estado/store';
 import type { AbaPainel, Remoto } from '../../estado/workspace';
 import { Alerta, Botao, BotaoIcone, Esqueleto, Marcador, Selo, Vazio } from '../componentes/basicos';
 import { enderecoDeLogin } from '../../seguranca/urls';
+import { aplicarDocumentoEscuro, comFolhaEscura, FILTRO_DOCUMENTO_ESCURO } from '../documentoEscuro';
+import { temaEfetivo, usePrefereEscuro } from '../tema';
 import { useDerivados, useWorkspace } from '../contexto';
 import { numero, plural, prazoDe, ROTULO_NIVEL } from '../formato';
 import { I, type Icone } from '../icones';
@@ -172,7 +174,10 @@ function Cabecalho({ p, detalhe, dadosVisiveis, alternarDados }: { p: Processo; 
   );
 }
 
-function Quadro({ conteudo, titulo }: { conteudo: ConteudoDocumento; titulo: string }) {
+/** Filtro do quadro no tema escuro (`ui/documentoEscuro.ts`): o papel fica escuro, as imagens voltam pela folha de dentro. */
+const ESTILO_ESCURO = { filter: FILTRO_DOCUMENTO_ESCURO };
+
+function Quadro({ conteudo, titulo, escuro }: { conteudo: ConteudoDocumento; titulo: string; escuro: boolean }) {
   if (conteudo.tipo === 'indisponivel') {
     return (
       <Vazio
@@ -191,30 +196,66 @@ function Quadro({ conteudo, titulo }: { conteudo: ConteudoDocumento; titulo: str
     );
   }
   if (conteudo.tipo === 'html') {
-    // Demonstração: HTML fictício, num quadro sem scripts e sem a origem da página.
-    return <iframe title={titulo} sandbox="" srcDoc={conteudo.html} referrerpolicy="no-referrer" />;
+    // Demonstração: HTML fictício, num quadro sem scripts e sem a origem da página (a folha escura vai no próprio HTML).
+    return (
+      <iframe
+        title={titulo}
+        sandbox=""
+        srcDoc={escuro ? comFolhaEscura(conteudo.html) : conteudo.html}
+        referrerpolicy="no-referrer"
+        data-escuro={escuro ? '' : undefined}
+        style={escuro ? ESTILO_ESCURO : undefined}
+      />
+    );
   }
-  return <QuadroDoSei key={conteudo.url} url={conteudo.url} sandbox={conteudo.sandbox} titulo={titulo} />;
+  return <QuadroDoSei key={conteudo.url} url={conteudo.url} sandbox={conteudo.sandbox} titulo={titulo} escurecivel={!!conteudo.escurecivel} escuro={escuro} />;
 }
 
 /**
  * O documento como o SEI o entrega, num quadro. Com a sessão encerrada, o SEI responde com a tela de login: ela não
  * aparece dentro do painel (sem scripts, nem daria para entrar por ela); no lugar, o aviso, e o da sessão no topo.
  * Só dá para ver o endereço de um quadro da mesma origem (é o caso do SEI); de outra origem, fica como está.
+ *
+ * Tema escuro (documento gerado no SEI): o filtro vai no quadro desde o início (sem clarão branco enquanto carrega) e,
+ * a cada carga, a folha que devolve as cores das imagens entra no documento. Se ela não pegar, o documento fica claro.
  */
-function QuadroDoSei({ url, sandbox, titulo }: { url: string; sandbox: boolean; titulo: string }) {
+function QuadroDoSei({ url, sandbox, titulo, escurecivel, escuro }: { url: string; sandbox: boolean; titulo: string; escurecivel: boolean; escuro: boolean }) {
   const ws = useWorkspace();
   const [semSessao, setSemSessao] = useState(false);
+  const [semFolha, setSemFolha] = useState(false);
+  const quadro = useRef<HTMLIFrameElement>(null);
+  const carregou = useRef(false);
+  const escuroAgora = useRef(escuro);
+  escuroAgora.current = escuro;
+  const ajustarTema = (f: HTMLIFrameElement | null) => {
+    if (!escurecivel || !f) return;
+    let doc: Document | null = null;
+    try {
+      doc = f.contentDocument;
+    } catch {
+      doc = null; // outra origem: não dá para alcançar
+    }
+    if (!aplicarDocumentoEscuro(doc, escuroAgora.current) && escuroAgora.current) setSemFolha(true);
+  };
+  // Trocar o tema com o documento aberto: ajusta o que já carregou, sem recarregar.
+  useEffect(() => {
+    if (carregou.current) ajustarTema(quadro.current);
+  }, [escuro]);
   const aoCarregar = (e: Event) => {
+    const f = e.currentTarget as HTMLIFrameElement;
     let endereco: string | undefined;
     try {
-      endereco = (e.currentTarget as HTMLIFrameElement).contentWindow?.location.href;
+      endereco = f.contentWindow?.location.href;
     } catch {
-      return; // outra origem: não dá para saber
+      endereco = undefined; // outra origem: não dá para saber
     }
-    if (!enderecoDeLogin(endereco)) return;
-    setSemSessao(true);
-    ws.sessaoEncerrada('leitor');
+    if (enderecoDeLogin(endereco)) {
+      setSemSessao(true);
+      ws.sessaoEncerrada('leitor');
+      return;
+    }
+    carregou.current = true;
+    ajustarTema(f);
   };
   if (semSessao) {
     return (
@@ -223,11 +264,9 @@ function QuadroDoSei({ url, sandbox, titulo }: { url: string; sandbox: boolean; 
       </Vazio>
     );
   }
-  return sandbox ? (
-    <iframe title={titulo} src={url} sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-downloads" referrerpolicy="same-origin" onLoad={aoCarregar} />
-  ) : (
-    <iframe title={titulo} src={url} referrerpolicy="same-origin" onLoad={aoCarregar} />
-  );
+  const filtro = escurecivel && escuro && !semFolha;
+  const comuns = { ref: quadro, title: titulo, src: url, referrerpolicy: 'same-origin' as const, onLoad: aoCarregar, 'data-escuro': filtro ? '' : undefined, style: filtro ? ESTILO_ESCURO : undefined };
+  return sandbox ? <iframe {...comuns} sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-downloads" /> : <iframe {...comuns} />;
 }
 
 function Leitor({ idProcesso, documentos, idDoc, fechavel = true }: { idProcesso: string; documentos: DocumentoProcesso[]; idDoc: string; fechavel?: boolean }) {
@@ -237,6 +276,11 @@ function Leitor({ idProcesso, documentos, idDoc, fechavel = true }: { idProcesso
   if (!d) return null;
   const conteudo = ws.fonte.conteudo(d);
   const urlNova = conteudo.tipo === 'quadro' ? conteudo.url : conteudo.tipo === 'indisponivel' ? conteudo.url : undefined;
+  // Tema escuro: só o documento gerado no SEI (ou o fictício da demonstração) acompanha, e só se a pessoa quiser.
+  const prefsTema = useStore(ws.store, (e) => ({ tema: e.prefs.tema, documentosEscuros: e.prefs.documentosEscuros }));
+  const temaEscuro = temaEfetivo(prefsTema.tema, usePrefereEscuro()) === 'escuro';
+  const escurecivel = conteudo.tipo === 'html' || (conteudo.tipo === 'quadro' && !!conteudo.escurecivel);
+  const escuro = temaEscuro && escurecivel && prefsTema.documentosEscuros;
   return (
     <section class="sm-leitor" aria-label={`Documento ${d.titulo}`}>
       <div class="sm-leitor-cab">
@@ -248,6 +292,15 @@ function Leitor({ idProcesso, documentos, idDoc, fechavel = true }: { idProcesso
         <span class="sm-fraco sm-posicao-doc" aria-hidden="true">
           {i + 1}/{documentos.length}
         </span>
+        {temaEscuro && escurecivel && (
+          <BotaoIcone
+            icone="lua"
+            rotulo="Documento no tema escuro"
+            pequeno
+            aria-pressed={prefsTema.documentosEscuros}
+            onClick={() => ws.mudarPrefs({ documentosEscuros: !prefsTema.documentosEscuros })}
+          />
+        )}
         <BotaoIcone icone="cima" rotulo="Documento anterior ([)" pequeno disabled={i <= 0} onClick={() => ws.documentoVizinho(-1)} />
         <BotaoIcone icone="baixo" rotulo="Próximo documento (])" pequeno disabled={i >= documentos.length - 1} onClick={() => ws.documentoVizinho(1)} />
         {urlNova && (
@@ -269,7 +322,7 @@ function Leitor({ idProcesso, documentos, idDoc, fechavel = true }: { idProcesso
           />
         )}
       </div>
-      <Quadro conteudo={conteudo} titulo={d.titulo} />
+      <Quadro conteudo={conteudo} titulo={d.titulo} escuro={escuro} />
     </section>
   );
 }

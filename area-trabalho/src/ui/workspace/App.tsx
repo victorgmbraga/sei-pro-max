@@ -6,7 +6,7 @@
  * do legado do SEI Pro (que escutam o `document`) não reagirem ao que o usuário digita no workspace.
  */
 import { Component, type ComponentChildren } from 'preact';
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useMemo } from 'preact/hooks';
 import { consultar } from '../../dominio/consulta';
 import { comandoDaTecla, definicaoComando, mapaDeTeclas, type IdComando } from '../../dominio/atalhos'; // Fase 2 · A
 import { combinarComCaixa, type OrigemExterna } from '../../dominio/externos';
@@ -24,18 +24,7 @@ import { Centro } from './Centro';
 import { Ajuda, Paleta } from './Paleta';
 import { Navegacao } from './Navegacao';
 import { Painel } from './Painel';
-
-function usePrefereEscuro(): boolean {
-  const consulta = typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: dark)') : null;
-  const [escuro, setEscuro] = useState(!!consulta?.matches);
-  useEffect(() => {
-    if (!consulta) return;
-    const f = () => setEscuro(consulta.matches);
-    consulta.addEventListener('change', f);
-    return () => consulta.removeEventListener('change', f);
-  }, []);
-  return escuro;
-}
+import { temaEfetivo, usePrefereEscuro } from '../tema';
 
 const ehCampoDeTexto = (alvo: EventTarget | null): boolean => {
   const el = alvo as HTMLElement | null;
@@ -108,7 +97,7 @@ function Workspace({ ws }: { ws: Workspace }) {
   const escuroSistema = usePrefereEscuro();
   const [dialogoAcao, controleAcoes, fecharDialogoAcao] = useDialogoAcao();
   const telaCheia = !!s.aberto && s.leitorMaximizado;
-  const tema = s.prefs.tema === 'auto' ? (escuroSistema ? 'escuro' : 'claro') : s.prefs.tema;
+  const tema = temaEfetivo(s.prefs.tema, escuroSistema);
   // O "hoje" muda à meia-noite; recalcular junto com a carga basta para uma sessão de trabalho.
   const ctx = useMemo(() => ws.ctx(), [s.processos, s.visitaAnterior]); // visitaAnterior: Fase 2 · C
   const def = definicaoDe(s.visao);

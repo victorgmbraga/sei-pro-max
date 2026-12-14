@@ -178,6 +178,25 @@ A interface só conhece o contrato `FonteDados` (`src/adaptadores/fonte.ts`). H�
   telas abertas pelo `__seiProMax.ws` da demonstração; a regra `target-size` fica de fora só com o menu de ações
   aberto (o axe conta os alvos cobertos pelo menu).
 
+### 3.5 Documentos no tema escuro (14/12/2026)
+
+- **O quê**: com o workspace no tema escuro, o documento gerado no SEI (o do editor) também fica escuro no leitor do
+  painel e da tela cheia. Externos (PDF, imagem, HTML de terceiros) ficam como vieram. Preferência
+  `documentosEscuros` (ligada por padrão) em Configurações → Aparência e no botão de lua do cabeçalho do leitor, que só
+  aparece no tema escuro e com documento que acompanha. A interface original do SEI não muda.
+- **Como** (`ui/documentoEscuro.ts`): o quadro recebe `filter: invert(0.9) hue-rotate(180deg)` (papel cinza-escuro,
+  texto cinza-claro; fundos e cores do documento continuam distinguíveis, com os matizes preservados) e, dentro do
+  documento, entra **uma** folha `<style>` de texto fixo que inverte de volta `img, video, canvas, object, embed`
+  (brasão, QR code e carimbo nas cores originais, com 80% do contraste). Nenhuma regra do documento é reescrita.
+  `ConteudoDocumento` (quadro) ganhou `escurecivel?`, que `conteudoDe` liga só para `!externo`; na demonstração
+  (`srcdoc` sem origem), a folha vai no fim do próprio HTML (`comFolhaEscura`).
+- **Ciclo**: o filtro vai no quadro desde o início (sem clarão branco); a folha entra a cada `load` (também se um link
+  navegar dentro do quadro) e sai/volta ao trocar o tema ou a preferência, sem reler o documento. A folha leva uma
+  propriedade de prova (`--sei-pro-max-documento-escuro`): se o estilo calculado não a mostrar (folha bloqueada), o
+  quadro tira o filtro e o documento fica claro, nunca com as imagens invertidas. No Chromium, a CSP de estilo da
+  página não bloqueia o `<style>` posto pelo content script (e2e com `style-src 'none'`).
+- O `usePrefereEscuro` saiu de `App.tsx` para `ui/tema.ts` (com `temaEfetivo`), usado também pelo leitor.
+
 ## 4. O que não foi feito de propósito
 
 - **Escrita só com prévia e confirmação** (Entregas 2 e 3): anotação, andamento, atribuir, acompanhamento, marcador,

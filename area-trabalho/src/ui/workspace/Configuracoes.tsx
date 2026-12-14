@@ -61,6 +61,9 @@ export function Configuracoes() {
         <Campo titulo="Tema" ajuda="Automático acompanha o tema do sistema operacional.">
           <Segmentado rotulo="Tema" valor={p.tema} opcoes={[['auto', 'Automático'], ['claro', 'Claro'], ['escuro', 'Escuro']]} aoMudar={(tema) => ws.mudarPrefs({ tema })} />
         </Campo>
+        <Campo titulo="Documentos no tema escuro" ajuda="No tema escuro, os documentos gerados no SEI também ficam escuros no leitor; imagens mantêm as cores. Desligado, aparecem como no SEI.">
+          <input type="checkbox" checked={p.documentosEscuros} onChange={() => ws.mudarPrefs({ documentosEscuros: !p.documentosEscuros })} aria-label="Documentos no tema escuro" />
+        </Campo>
         <Campo titulo="Densidade" ajuda="Compacta mostra mais processos por tela.">
           <Segmentado rotulo="Densidade" valor={p.densidade} opcoes={[['confortavel', 'Confortável'], ['compacta', 'Compacta']]} aoMudar={(densidade) => ws.mudarPrefs({ densidade })} />
         </Campo>

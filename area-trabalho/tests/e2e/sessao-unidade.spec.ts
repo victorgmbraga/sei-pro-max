@@ -99,10 +99,8 @@ test('troca de unidade: o botão leva à tela nativa sem lembrar a interface ori
   await expect(ws.getByRole('row').filter({ hasText: '001.00000003/2026-62' })).toBeVisible();
 
   // O botão sai do workspace e usa o link nativo do SEI (a tela de troca não tem captura: o SEI falso não a tem).
-  const troca = p.waitForRequest(/acao=infra_trocar_unidade/);
   await ws.getByRole('button', { name: 'Trocar de unidade (interface original do SEI)' }).click();
-  await troca;
-  await p.waitForLoadState();
+  await p.waitForURL(/acao=infra_trocar_unidade/); // a tela nova já aberta, não só pedida
   expect(await p.evaluate(() => localStorage.getItem('sei_pro_max_original'))).toBeNull();
 
   // Escolhida a outra unidade, o SEI volta ao Controle dela: o workspace abre sozinho, com a unidade e a lista dela.

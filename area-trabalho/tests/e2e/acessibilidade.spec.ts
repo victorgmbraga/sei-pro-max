@@ -209,8 +209,8 @@ for (const tema of ['claro', 'escuro'] as const) {
     await a('blocos de reunião: processos do bloco');
 
     // Uma tela do SEI pelo link do menu: na demonstração, sem o link, sai o aviso de erro.
-    await chamar(p, 'abrirTelaDoSei', 'blocosAssinatura', 'Blocos de Assinatura');
-    await expect(ws.locator('.sm-aviso.erro')).toContainText('Blocos de Assinatura');
+    await ws.locator('.sm-blocos > .topo').getByRole('button', { name: 'Abrir no SEI' }).click();
+    await expect(ws.locator('.sm-aviso.erro')).toContainText('não oferece o link de Blocos de Reunião');
     await a('aviso de erro');
 
     expect(achados).toEqual([]);

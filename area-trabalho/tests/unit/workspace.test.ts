@@ -201,7 +201,7 @@ describe('workspace', () => {
     expect(prefs.filtrosSalvos).toMatchObject([{ nome: 'Novos', busca: 'novo:sim' }]);
   });
 
-  it('blocos de assinatura: lista lida da fonte, sem sair para o SEI; "Abrir no SEI" segue o link do menu ou avisa', async () => {
+  it('blocos de assinatura: lista lida da fonte, sem sair para o SEI', async () => {
     const { ws, fonte, saidas } = montar();
     await ws.iniciar();
     ws.definirVisao('blocos');
@@ -220,10 +220,6 @@ describe('workspace', () => {
     expect(leituras).toEqual([]);
     ws.carregarBlocos('assinatura', true);
     expect(leituras).toEqual(['assinatura']);
-    // A demonstração não tem SEI: sem link, não navega e avisa.
-    ws.abrirTelaDoSei('blocosAssinatura', 'Blocos de Assinatura');
-    expect(saidas).toEqual([]);
-    expect(ws.store.get().aviso).toMatchObject({ tom: 'erro', texto: expect.stringContaining('Blocos de Assinatura') });
   });
 
   it('cada tipo de bloco tem a sua visão e a sua leitura; trocar de tipo cancela a do outro', async () => {
@@ -340,8 +336,8 @@ describe('workspace', () => {
     expect(saidas).toEqual([]);
   });
 
-  it('lista parcial do SEI: guarda total e lidos; "ver todos" segue o link do menu ou avisa sem ele', async () => {
-    const { ws, fonte, saidas } = montar();
+  it('lista parcial do SEI: guarda total e lidos', async () => {
+    const { ws, fonte } = montar();
     fonte.acompanhamentos = async () => ({ itens: [{ id: 'fora1', protocolo: '00000.000001/0000-00', acompanhamento: { grupos: ['Grupo 01'], observacoes: [] } }], total: 678, lidos: 50 });
     await ws.iniciar();
     ws.definirVisao('monitorados');
@@ -349,12 +345,6 @@ describe('workspace', () => {
     expect(ws.store.get().externos.monitorados).toMatchObject({ total: 678, lidos: 50 });
     expect(ws.store.get().foraDaCaixa.has('fora1')).toBe(true);
     expect(ws.store.get().porId.get('fora1')).toMatchObject({ acompanhamentoEspecial: true, acompanhamentoGrupo: 'Grupo 01' });
-    ws.abrirTelaDoSei('acompanhamento', 'Acompanhamento Especial');
-    expect(saidas).toEqual([]);
-    expect(ws.store.get().aviso).toMatchObject({ tom: 'erro', texto: expect.stringContaining('Acompanhamento Especial') });
-    fonte.linkNativo = (d) => (d === 'acompanhamento' ? 'https://sei.exemplo.gov.br/sei/controlador.php?acao=acompanhamento_listar' : undefined);
-    ws.abrirTelaDoSei('acompanhamento', 'Acompanhamento Especial');
-    expect(saidas).toEqual(['https://sei.exemplo.gov.br/sei/controlador.php?acao=acompanhamento_listar']);
   });
 
   it('páginas do SEI chegando: a lista aparece já na primeira (lendo), cresce e termina sem "lendo"', async () => {

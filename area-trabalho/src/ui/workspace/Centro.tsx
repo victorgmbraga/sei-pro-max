@@ -19,6 +19,7 @@ import { IndicadorFiltrosVisao } from './FiltrosVisao'; // Fase 2 · A
 import { Lista } from './Lista';
 import { Pesquisa } from './Pesquisa';
 import { Quadro } from './Quadro';
+import { TelaDoSei } from './TelaDoSei';
 
 const AGRUPAMENTOS: AgruparPor[] = ['nenhum', 'responsavel', 'tipo', 'marcador', 'prazo', 'grupo', 'anotacao', 'acompanhamento'];
 
@@ -205,7 +206,7 @@ function CorpoLista() {
     );
   }
   const acompanhamento = def.id === 'monitorados';
-  const abrirNoSei = () => ws.abrirTelaDoSei('acompanhamento', 'Acompanhamento Especial');
+  const tela = { destino: 'acompanhamento', nome: 'Acompanhamento Especial' } as const;
   if (externo?.estado === 'carregando') return <Vazio icone="carregando" titulo={acompanhamento ? 'Lendo o acompanhamento especial do SEI…' : 'Lendo…'} />;
   if (externo?.estado === 'erro')
     return (
@@ -218,9 +219,7 @@ function CorpoLista() {
               <Botao variante="primario" icone="recarregar" onClick={() => ws.carregarExternos('monitorados', true)}>
                 Tentar de novo
               </Botao>
-              <Botao icone="voltar" onClick={abrirNoSei}>
-                Abrir no SEI
-              </Botao>
+              <TelaDoSei {...tela} />
             </>
           ) : undefined
         }
@@ -265,7 +264,11 @@ function CorpoLista() {
         singular="acompanhamento"
         pluralRotulo="acompanhamentos"
         aoReler={() => ws.carregarExternos('monitorados', true)}
-        aoAbrirNoSei={abrirNoSei}
+        verTodos={
+          <TelaDoSei {...tela} pequeno>
+            Ver todos no SEI
+          </TelaDoSei>
+        }
         estilo={{ padding: '8px 16px 0' }}
       />
       {s.modo === 'quadro' ? <Quadro /> : <Lista />}

@@ -8,10 +8,11 @@ import { useMemo, useState } from 'preact/hooks';
 import { DESTINO_DO_BLOCO } from '../../adaptadores/fonte';
 import { ESTADOS_BLOCO, filtrarBlocos, TIPOS_BLOCO, type Bloco, type ItemDoBloco, type TipoBloco, type UnidadeDoBloco } from '../../dominio/blocos';
 import { useStore } from '../../estado/store';
-import { Alerta, AvisoPaginacao, Botao, Carregando, Selo, Vazio } from '../componentes/basicos';
+import { AbrirNoSei, Alerta, AvisoPaginacao, Botao, Carregando, Selo, Vazio } from '../componentes/basicos';
 import { useWorkspace } from '../contexto';
 import { numero, plural } from '../formato';
 import { I } from '../icones';
+import { TelaDoSei } from './TelaDoSei';
 
 const TOM: Record<string, 'info' | 'aviso' | 'ok' | undefined> = { Disponibilizado: 'info', Recebido: 'aviso', Retornado: 'ok' };
 const ICONE = { assinatura: 'caneta', reuniao: 'camadas', interno: 'pasta' } as const;
@@ -39,7 +40,7 @@ export function Blocos({ tipo }: { tipo: TipoBloco }) {
   // Os estados do SEI na ordem dele; um estado que o SEI escreva diferente também aparece (nada é descartado).
   const opcoes = [...ESTADOS_BLOCO.filter((e) => contagem.has(e)), ...[...contagem.keys()].filter((e) => !(ESTADOS_BLOCO as readonly string[]).includes(e))];
   const visiveis = useMemo(() => filtrarBlocos(todos, busca, estados), [todos, busca, estados]);
-  const abrirNoSei = () => ws.abrirTelaDoSei(DESTINO_DO_BLOCO[tipo], nomes.menu);
+  const tela = { destino: DESTINO_DO_BLOCO[tipo], nome: nomes.menu };
   const reler = () => ws.carregarBlocos(tipo, true);
   const alternar = (e: string) => {
     const novo = new Set(estados);
@@ -60,9 +61,7 @@ export function Blocos({ tipo }: { tipo: TipoBloco }) {
             <Botao variante="primario" icone="recarregar" onClick={reler}>
               Tentar de novo
             </Botao>
-            <Botao icone="voltar" onClick={abrirNoSei}>
-              Abrir no SEI
-            </Botao>
+            <TelaDoSei {...tela} />
           </>
         }
       >
@@ -71,7 +70,7 @@ export function Blocos({ tipo }: { tipo: TipoBloco }) {
     );
   else if (!todos.length)
     corpo = (
-      <Vazio icone={ICONE[tipo]} titulo="Nenhum bloco" acoes={<Botao icone="voltar" onClick={abrirNoSei}>Abrir no SEI</Botao>}>
+      <Vazio icone={ICONE[tipo]} titulo="Nenhum bloco" acoes={<TelaDoSei {...tela} />}>
         A tela de {nomes.menu} do SEI não trouxe nenhum bloco com o filtro de estado que ela guarda.
       </Vazio>
     );
@@ -88,14 +87,12 @@ export function Blocos({ tipo }: { tipo: TipoBloco }) {
           <Botao pequeno icone="recarregar" onClick={reler} disabled={!blocos || blocos.estado === 'carregando'}>
             Atualizar
           </Botao>
-          <Botao pequeno icone="voltar" onClick={abrirNoSei}>
-            Abrir no SEI
-          </Botao>
+          <TelaDoSei {...tela} pequeno />
         </div>
       </div>
       <p class="ajuda">
         Os blocos da unidade, como a tela do SEI os lista (com o filtro de estado que ela guarda). A seta mostra os {nomes.itens} do bloco.{' '}
-        {tipo === 'assinatura' ? 'Assinar, disponibilizar e concluir continuam no SEI' : 'As ações do bloco continuam no SEI'}: o número abre o bloco lá.
+        {tipo === 'assinatura' ? 'Assinar, disponibilizar e concluir continuam no SEI' : 'As ações do bloco continuam no SEI'}: o número abre o bloco lá, em outra aba.
       </p>
       <AvisoPaginacao
         lendo={lendo}
@@ -107,7 +104,11 @@ export function Blocos({ tipo }: { tipo: TipoBloco }) {
         singular="bloco"
         pluralRotulo="blocos"
         aoReler={reler}
-        aoAbrirNoSei={abrirNoSei}
+        verTodos={
+          <TelaDoSei {...tela} pequeno>
+            Ver todos no SEI
+          </TelaDoSei>
+        }
       />
       {todos.length > 0 && (
         <div class="filtros">
@@ -192,9 +193,9 @@ function Tabela({ tipo, blocos }: { tipo: TipoBloco; blocos: readonly Bloco[] })
                   </td>
                   <th scope="row" class="sm-mono">
                     {b.link ? (
-                      <button type="button" class="sm-link" title="Abrir o bloco no SEI" onClick={() => ws.sairParaOriginal(b.link)}>
+                      <a class="sm-link" href={b.link} target="_blank" rel="noopener noreferrer" title="Abrir o bloco no SEI, em outra aba do navegador">
                         {b.numero}
-                      </button>
+                      </a>
                     ) : (
                       b.numero
                     )}
@@ -267,9 +268,9 @@ function Itens({ tipo, bloco }: { tipo: TipoBloco; bloco: Bloco }) {
     );
   const { itens, total, incompleto } = r.dados!;
   const abrirBloco = bloco.link ? (
-    <Botao pequeno icone={assinatura ? 'caneta' : 'voltar'} onClick={() => ws.sairParaOriginal(bloco.link)}>
+    <AbrirNoSei link={bloco.link} pequeno oque="o bloco" icone={assinatura ? 'caneta' : 'externo'}>
       {assinatura ? 'Assinar no SEI' : 'Abrir no SEI'}
-    </Botao>
+    </AbrirNoSei>
   ) : null;
   return (
     <div class="sm-bloco-documentos">

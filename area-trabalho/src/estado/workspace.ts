@@ -13,7 +13,7 @@
  *   (`confirmarAcao`) sobre ESSA prévia; a gravação em curso não é cancelada nem substituída.
  */
 import { hojeISO } from '../../../sei-comum/src/datas/dias';
-import type { FonteDados, ContextoSessao, DestinoNativo } from '../adaptadores/fonte';
+import type { FonteDados, ContextoSessao } from '../adaptadores/fonte';
 import { candidatasDoErro, type CandidatasUnidade } from '../dominio/candidatas'; // Entrega 3 · C
 import { efeitoNaLinha, nadaGravado, type AcaoProcesso, type ListaOpcoesAcao, type OpcaoAcao, type ResultadoAcao } from '../dominio/acoes';
 import type { AndamentoProcesso, DadosProcesso, DetalheProcesso } from '../dominio/detalhe';
@@ -232,8 +232,6 @@ export interface Workspace {
   carregarItensDoBloco(tipo: TipoBloco, idBloco: string, forcar?: boolean): void;
   /** Abre no painel o processo do item (no documento, se for de um bloco de assinatura). */
   abrirItemDoBloco(item: ItemDoBloco): void;
-  /** Sai para uma tela do SEI pelo link do menu do próprio SEI; sem o link, avisa (`nome` é o do menu). */
-  abrirTelaDoSei(destino: DestinoNativo, nome: string): void;
   mudarPrefs(p: Partial<Preferencias>): void;
   alternarColuna(c: ColunaTabela): void;
   salvarFiltro(nome: string): void;
@@ -1110,12 +1108,6 @@ export function criarWorkspace(fonte: FonteDados, armazem: ArmazemPreferencias, 
 
     sairParaOriginal(link) {
       o.sairParaOriginal(link);
-    },
-
-    abrirTelaDoSei(destino, nome) {
-      const link = fonte.linkNativo(destino);
-      if (link) ws.sairParaOriginal(link);
-      else avisar(`Esta tela do SEI não oferece o link de ${nome} no menu.`, 'erro');
     },
 
     trocarUnidade() {

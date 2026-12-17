@@ -21,17 +21,22 @@ export function Botao({ icone, variante = 'padrao', pequeno, children, class: cl
   );
 }
 
-/** Processo na interface original, sempre em outra aba do navegador: o workspace continua como está. `link`: o que o SEI entregou. */
-export function AbrirNoSei({ link, pequeno, primario, children = 'Abrir no SEI' }: { link: string; pequeno?: boolean; primario?: boolean; children?: ComponentChildren }) {
+type AbrirNoSeiProps = { link: string; pequeno?: boolean; primario?: boolean; icone?: Icone; oque?: string; children?: ComponentChildren };
+
+/**
+ * Uma tela da interface original (`oque`: "o processo", "o bloco"…), sempre em outra aba do navegador: o workspace
+ * continua como está. `link`: o que o SEI entregou.
+ */
+export function AbrirNoSei({ link, pequeno, primario, icone = 'externo', oque = 'o processo', children = 'Abrir no SEI' }: AbrirNoSeiProps) {
   return (
     <a
       class={`sm-botao${primario ? ' primario' : ''}${pequeno ? ' pequeno' : ''}`}
       href={link}
       target="_blank"
       rel="noopener noreferrer"
-      title="Abre o processo na interface original do SEI, em outra aba do navegador"
+      title={`Abre ${oque} na interface original do SEI, em outra aba do navegador`}
     >
-      <I n="externo" t={pequeno ? 14 : 15} />
+      <I n={icone} t={pequeno ? 14 : 15} />
       {children}
     </a>
   );
@@ -122,7 +127,7 @@ export function AvisoPaginacao({
   singular,
   pluralRotulo,
   aoReler,
-  aoAbrirNoSei,
+  verTodos,
   estilo,
 }: {
   lendo: boolean;
@@ -134,7 +139,8 @@ export function AvisoPaginacao({
   singular: string;
   pluralRotulo: string;
   aoReler: () => void;
-  aoAbrirNoSei: () => void;
+  /** O link para a lista na tela do SEI. */
+  verTodos: ComponentChildren;
   estilo?: JSX.CSSProperties;
 }) {
   if (!lendo && !parcial) return null;
@@ -158,9 +164,7 @@ export function AvisoPaginacao({
               Ler de novo
             </Botao>
           )}
-          <Botao pequeno icone="voltar" onClick={aoAbrirNoSei}>
-            Ver todos no SEI
-          </Botao>
+          {verTodos}
         </>
       }
     >

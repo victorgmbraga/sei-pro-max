@@ -122,7 +122,7 @@ test('Acompanhamento especial: página que falha deixa a lista incompleta, com a
   await expect(aviso).toHaveCount(0);
   await expect.poll(async () => (await registro()).paginaLembrada).toBe(0);
 
-  // De novo com falha, para conferir o "Ver todos no SEI": sai para a tela do SEI pelo link do menu.
+  // De novo com falha, para conferir o "Ver todos no SEI": a tela do SEI, pelo link do menu, em outra aba.
   // (Lista completa fica guardada nesta página: a nova leitura é numa página nova.)
   await fetch(`${base}/__sei-falso/acompanhamento?falhar=2`, { method: 'POST' });
   const p2 = await ext.contexto.newPage();
@@ -131,11 +131,11 @@ test('Acompanhamento especial: página que falha deixa a lista incompleta, com a
   await ws2.getByRole('navigation').getByRole('button', { name: /Acompanhamento especial/ }).click();
   const aviso2 = ws2.getByRole('status').filter({ hasText: 'A leitura de uma das páginas falhou.' });
   await expect(aviso2).toBeVisible();
-  const [ida] = await Promise.all([
-    p2.waitForRequest((q) => q.isNavigationRequest() && q.url().includes('acao=acompanhamento_listar')),
-    aviso2.getByRole('button', { name: 'Ver todos no SEI' }).click(),
-  ]);
-  expect(new URL(ida.url()).searchParams.get('infra_hash')).toMatch(/^0{64}$/);
+  const [aba] = await Promise.all([ext.contexto.waitForEvent('page'), aviso2.getByRole('link', { name: 'Ver todos no SEI' }).click()]);
+  await aba.waitForLoadState();
+  expect(aba.url()).toContain('acao=acompanhamento_listar');
+  expect(new URL(aba.url()).searchParams.get('infra_hash')).toMatch(/^0{64}$/);
+  await expect(aviso2, 'o workspace continua na outra aba').toBeVisible();
   await fetch(`${base}/__sei-falso/zerar`, { method: 'POST' });
 });
 
@@ -211,12 +211,20 @@ test('Blocos de assinatura: lista todas as páginas da tela do SEI, filtra, e o 
   await expect(ws).toBeVisible();
   expect((await registro()).escritas).toEqual([]);
 
-  // O número abre a relação de documentos do bloco no SEI, pelo link que a tela do SEI entregou.
-  const [ida] = await Promise.all([
-    p.waitForRequest((q) => q.isNavigationRequest() && q.url().includes('acao=rel_bloco_protocolo_listar')),
-    ws.locator('.sm-blocos tbody tr').first().getByRole('button', { name: '815551', exact: true }).click(),
-  ]);
-  const u = new URL(ida.url());
+  // O número abre a relação de documentos do bloco no SEI, pelo link que a tela do SEI entregou, em outra aba.
+  const emOutraAba = async (link: import('@playwright/test').Locator) => {
+    const [aba] = await Promise.all([ext.contexto.waitForEvent('page'), link.click()]);
+    await aba.waitForLoadState();
+    const url = new URL(aba.url());
+    await aba.close();
+    return url;
+  };
+  const u = await emOutraAba(linhas.first().getByRole('link', { name: '815551', exact: true }));
+  expect(u.searchParams.get('acao')).toBe('rel_bloco_protocolo_listar');
+  expect((await emOutraAba(ws.getByRole('link', { name: 'Assinar no SEI' }))).href).toBe(u.href);
+  const menu = await emOutraAba(ws.locator('.sm-blocos > .topo').getByRole('link', { name: 'Abrir no SEI' }));
+  expect(menu.searchParams.get('acao')).toBe('bloco_assinatura_listar');
+  await expect(ws, 'o workspace continua aberto').toBeVisible();
   expect(u.searchParams.get('id_bloco')).toBe('815551');
   expect(u.searchParams.get('infra_hash')).toMatch(/^0{64}$/);
   expect((await registro()).escritas).toEqual([]);

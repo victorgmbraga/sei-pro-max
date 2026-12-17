@@ -28,6 +28,10 @@ export interface DocumentoProcesso {
   unidadeGeradora?: string;
   /** Conteúdo do documento, como o SEI o exibe no quadro da árvore (`documento_visualizar` ou `documento_download_anexo`). */
   linkConteudo?: string;
+  /** Arquivo que o SEI só entrega para baixar (planilha, vídeo, .zip): o link que ele põe no texto do documento. */
+  linkAnexo?: string;
+  /** Tamanho do anexo em bytes, como o SEI informa. */
+  tamanhoAnexo?: number;
 }
 
 export interface ProcessoRelacionadoResumo {
@@ -105,5 +109,10 @@ export type ConteudoDocumento =
   | { tipo: 'quadro'; url: string; sandbox: boolean; escurecivel?: boolean }
   /** HTML já higienizado (só na demonstração). Vai num quadro `sandbox` sem scripts. */
   | { tipo: 'html'; html: string }
+  /**
+   * Planilha .xlsx, lida no navegador (`dominio/planilha`) e desenhada pela interface. `automatico: false`: o SEI não
+   * diz que é planilha; só baixa se a pessoa pedir. `url`: abrir ou baixar pelo SEI.
+   */
+  | { tipo: 'planilha'; automatico: boolean; url?: string }
   /** Não há visualização segura no painel: oferece abrir/baixar pelo SEI. */
   | { tipo: 'indisponivel'; motivo: string; url?: string };

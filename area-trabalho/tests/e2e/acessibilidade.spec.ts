@@ -37,6 +37,22 @@ for (const tema of ['claro', 'escuro'] as const) {
 
     await a('lista (tabela)');
 
+    // Planilha .xlsx no leitor (fictícia), com células coloridas e duas abas.
+    const planilha = await p.evaluate(() => {
+      const { fonte } = (globalThis as unknown as { __seiProMax: { fonte: { base: { detalhes: Map<string, { nivel: string; documentos: Array<{ id: string; formato: string; cancelado: boolean }> }> } } } }).__seiProMax;
+      for (const [processo, d] of fonte.base.detalhes) {
+        const doc = d.nivel !== 'sigiloso' && d.documentos.find((x) => x.formato === 'planilha' && !x.cancelado);
+        if (doc) return { processo, doc: doc.id };
+      }
+      throw new Error('demonstração sem planilha');
+    });
+    await chamar(p, 'abrir', planilha.processo);
+    await ws.locator(`.sm-doc[data-doc="${planilha.doc}"]`).click();
+    await expect(ws.locator('.sm-planilha').getByRole('cell', { name: 'Papel A4 (resma)' })).toBeVisible();
+    if (process.env.CAPTURAS) await p.screenshot({ path: `${process.env.CAPTURAS}/planilha-${tema}.png` });
+    await a('planilha no leitor');
+    await chamar(p, 'fecharAba', planilha.processo);
+
     // Painel: abas, leitor, prévia do documento e modo PDF.
     // Um processo aberto na unidade (com todas as ações, inclusive incluir documento).
     const alvo = await p.evaluate(() => {

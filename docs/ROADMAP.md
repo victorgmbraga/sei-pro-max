@@ -25,6 +25,7 @@ ordem de risco, no [roteiro de teste](ROTEIRO-SEI5.md).
 - [x] Painel: documentos da árvore, leitor (HTML com `sandbox`, PDF), tramitações, detalhes, relacionados, abas internas
 - [x] Temas claro, escuro e automático, densidade, preferências por instância e usuário
 - [x] Documentos gerados no SEI no tema escuro, no leitor (14/12/2026; falta conferir com documentos reais do SEI 5)
+- [x] Planilhas .xlsx no leitor (17/12/2026; falta conferir com um .xlsx num SEI 5 real)
 - [x] Volta à interface original (botão, atalho, "Abrir no SEI")
 - [x] Demonstração com dados fictícios (`html/area-trabalho-demo.html`)
 - [x] Pacote instalável descompactado (`npm run empacotar`)

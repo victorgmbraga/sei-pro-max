@@ -334,6 +334,58 @@ test('abre processo: documentos da árvore, leitor isolado, tramitações', asyn
   await expect(ws.getByText(/ações de escrita são feitas na interface original/)).toBeVisible();
 });
 
+test('planilha .xlsx: aberta no painel só quando pedida, um GET do link do SEI, sem rede por fora', async ({ ext }) => {
+  const p = await ext.contexto.newPage();
+  const baixados: string[] = [];
+  const externos: string[] = [];
+  p.on('request', (r) => {
+    const u = new URL(r.url());
+    if (u.searchParams.get('acao') === 'documento_download_anexo') baixados.push(`${r.method()} ${u.searchParams.get('id_anexo')} ${u.searchParams.get('infra_hash')}`);
+    if (!['chrome-extension:', 'data:', 'blob:'].includes(u.protocol) && u.hostname !== HOST) externos.push(u.hostname);
+  });
+  await p.goto(CONTROLE);
+  const ws = workspace(p);
+  await ws.getByRole('row').filter({ hasText: '012.00000178/2025-23' }).click();
+  // Na captura, um anexo sem visualização no SEI (ícone de .zip): o painel não baixa sozinho.
+  await ws.locator('.sm-doc[data-doc="160172"]').click();
+  const leitor = ws.locator('.sm-leitor');
+  await expect(leitor.getByRole('link', { name: 'Abrir ou baixar pelo SEI' })).toHaveAttribute('href', /id_anexo=26976/);
+  expect(baixados).toEqual([]);
+  await leitor.getByRole('button', { name: 'Abrir como planilha' }).click();
+  await expect(leitor.getByRole('cell', { name: 'Orçamento fictício 2026' })).toBeVisible();
+  await expect(leitor.getByRole('cell', { name: '-R$ 1.500,00' })).toBeVisible();
+  await expect(leitor.getByText('1 linha oculta na planilha.')).toBeVisible();
+  await expect(leitor.getByText('1 aba oculta na planilha.')).toBeVisible();
+  await leitor.getByRole('tab', { name: 'Orçamento' }).press('ArrowRight');
+  await expect(leitor.getByRole('tab', { name: 'Muitas linhas' })).toBeFocused();
+  await expect(leitor.getByRole('cell', { name: 'Linha 1', exact: true })).toBeVisible();
+  await expect(leitor.getByText(/só o começo da aba \(até a linha 5\.000\)/)).toBeVisible();
+  const linhas = leitor.locator('tbody tr');
+  const antes = await linhas.count();
+  expect(antes).toBeLessThan(5000);
+  await leitor.getByRole('button', { name: /^Mostrar mais/ }).click();
+  await expect.poll(() => linhas.count()).toBeGreaterThan(antes);
+  expect(baixados).toEqual([`GET 26976 ${'0'.repeat(64)}`]);
+  expect(externos).toEqual([]);
+});
+
+test('planilha: sessão encerrada ao baixar mostra o aviso, não a tela de login', async ({ ext }) => {
+  const base = `http://127.0.0.1:${PORTA}`;
+  const p = await ext.contexto.newPage();
+  await p.goto(CONTROLE);
+  const ws = workspace(p);
+  await ws.getByRole('row').filter({ hasText: '012.00000178/2025-23' }).click();
+  await ws.locator('.sm-doc[data-doc="160172"]').click();
+  try {
+    await fetch(`${base}/__sei-falso/sessao?encerrada=1`, { method: 'POST' });
+    await ws.getByRole('button', { name: 'Abrir como planilha' }).click();
+    await expect(ws.locator('.sm-leitor')).toContainText('Sua sessão do SEI terminou');
+    await expect(ws.getByRole('button', { name: /Voltar e entrar/ })).toBeVisible();
+  } finally {
+    await fetch(`${base}/__sei-falso/zerar`, { method: 'POST' });
+  }
+});
+
 /** Filtro calculado do quadro do leitor e, dentro do documento, da imagem e da folha do tema escuro. */
 async function temaDoDocumento(quadro: import('@playwright/test').Locator) {
   return quadro.evaluate((f: HTMLIFrameElement) => {

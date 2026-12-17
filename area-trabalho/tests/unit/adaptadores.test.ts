@@ -142,8 +142,16 @@ describe('conteúdo do leitor', () => {
   it('PDF usa o leitor do navegador (sem sandbox), no mesmo endereço do SEI', () => {
     expect(conteudoDe(doc({ formato: 'pdf', externo: true }))).toMatchObject({ tipo: 'quadro', sandbox: false });
   });
-  it('planilha, cancelado ou sem link: abre pelo SEI', () => {
-    expect(conteudoDe(doc({ formato: 'planilha', externo: true })).tipo).toBe('indisponivel');
+  it('planilha abre no painel; formato desconhecido, só se a pessoa pedir; vídeo, sigiloso e arquivo enorme, pelo SEI', () => {
+    const { linkConteudo: url, ...semSrc } = doc({ externo: true, formato: 'planilha' });
+    const anexo = (o: Partial<DocumentoProcesso>) => conteudoDe({ ...semSrc, linkAnexo: url!, ...o });
+    expect(anexo({})).toEqual({ tipo: 'planilha', automatico: true, url });
+    expect(anexo({ formato: 'zip' })).toEqual({ tipo: 'planilha', automatico: false, url });
+    expect(anexo({ formato: 'zip', titulo: 'Anexo custos.xlsx' })).toMatchObject({ automatico: true });
+    for (const o of [{ formato: 'video' }, { nivel: 'sigiloso' }, { tamanhoAnexo: 26 * 1024 * 1024 }, { cancelado: true }, { formato: 'pdf' }] as const)
+      expect(anexo(o), JSON.stringify(o)).toMatchObject({ tipo: 'indisponivel', url });
+  });
+  it('cancelado ou sem link: abre pelo SEI', () => {
     expect(conteudoDe(doc({ cancelado: true })).tipo).toBe('indisponivel');
     const { linkConteudo: _sem, ...semLink } = doc({});
     expect(conteudoDe(semLink as DocumentoProcesso).tipo).toBe('indisponivel');

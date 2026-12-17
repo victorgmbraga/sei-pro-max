@@ -16,6 +16,9 @@ import type { ItemExterno, ListaExterna, OrigemExterna } from '../dominio/extern
 import type { Processo } from '../dominio/processos';
 import type { PdfGerado } from '../dominio/pdf'; // Entrega 3 · A
 
+/** Maior anexo que o painel lê (bytes). Acima disso, só baixando pelo SEI. */
+export const MAX_ANEXO = 25 * 1024 * 1024;
+
 export interface ContextoSessao {
   /** Host do SEI (isola preferências por instância). */
   host: string;
@@ -85,6 +88,11 @@ export interface FonteDados {
   andamentos(p: Processo, sinal?: AbortSignal): Promise<{ total: number; itens: AndamentoProcesso[] }>;
   /** Como mostrar o documento no leitor integrado. */
   conteudo(d: DocumentoProcesso): ConteudoDocumento;
+  /**
+   * Os bytes de um documento que `conteudo(d)` diz ser `planilha`. No SEI real: um GET do link de download que a árvore
+   * entregou, o mesmo do clique em "aqui" na tela do SEI. Só quando a pessoa abre o documento. Nada é guardado.
+   */
+  baixarAnexo(d: DocumentoProcesso, sinal?: AbortSignal): Promise<Uint8Array>;
   // Fase 2 · C
   /**
    * Trecho de TEXTO do documento (até ~500 caracteres), para o cartão de prévia. Só documento gerado no SEI (HTML):

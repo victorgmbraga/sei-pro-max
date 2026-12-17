@@ -6,7 +6,8 @@
  * leitura: árvore (documentos ou tramitações) numa coluna, leitor grande ao centro e os dados do processo ao lado.
  *
  * Leitor: o documento abre no MESMO endereço que o SEI usa no quadro da árvore (`#ifrArvoreHtml`). Documento HTML
- * gerado no SEI vai num quadro `sandbox` sem scripts; PDF usa o leitor do navegador. Nada é copiado nem guardado.
+ * gerado no SEI vai num quadro `sandbox` sem scripts; PDF usa o leitor do navegador; planilha .xlsx é lida aqui mesmo e
+ * vira tabela (`LeitorPlanilha.tsx`). Nada é copiado nem guardado.
  * Ações do processo (anotação, atribuir, enviar...): menu "Ações" do cabeçalho, sempre com prévia antes de gravar
  * (`Acoes.tsx`). Assinar, incluir e editar documentos continuam na interface original: "Abrir no SEI".
  */
@@ -27,6 +28,7 @@ import { I, type Icone } from '../icones';
 import { acoesDoProcesso } from '../formularioAcao';
 import { MenuAcoes } from './Acoes';
 import { DicaDocumentos } from './Atalhos'; // Fase 2 · A
+import { LeitorPlanilha } from './LeitorPlanilha';
 import { BotaoFavorito, NotaLocalProcesso } from './Locais'; // Fase 2 · B
 import { usePreviaDocumentos } from './PreviaDocumento'; // Fase 2 · C
 import { BarraPdf, ItemMarcavelPdf, useSelecaoPdf } from './Pdf'; // Entrega 3 · A
@@ -36,6 +38,7 @@ const LARGURA_COLUNA_DADOS = 1100;
 
 function iconeDoDocumento(d: DocumentoProcesso): Icone {
   if (d.formato === 'imagem') return 'imagem';
+  if (d.formato === 'planilha') return 'tabela';
   if (!d.externo) return 'documento';
   return 'arquivo';
 }
@@ -177,7 +180,9 @@ function Cabecalho({ p, detalhe, dadosVisiveis, alternarDados }: { p: Processo; 
 /** Filtro do quadro no tema escuro (`ui/documentoEscuro.ts`): o papel fica escuro, as imagens voltam pela folha de dentro. */
 const ESTILO_ESCURO = { filter: FILTRO_DOCUMENTO_ESCURO };
 
-function Quadro({ conteudo, titulo, escuro }: { conteudo: ConteudoDocumento; titulo: string; escuro: boolean }) {
+function Quadro({ d, conteudo, escuro }: { d: DocumentoProcesso; conteudo: ConteudoDocumento; escuro: boolean }) {
+  const { titulo } = d;
+  if (conteudo.tipo === 'planilha') return <LeitorPlanilha key={d.id} d={d} automatico={conteudo.automatico} url={conteudo.url} />;
   if (conteudo.tipo === 'indisponivel') {
     return (
       <Vazio
@@ -275,7 +280,7 @@ function Leitor({ idProcesso, documentos, idDoc, fechavel = true }: { idProcesso
   const d = documentos[i];
   if (!d) return null;
   const conteudo = ws.fonte.conteudo(d);
-  const urlNova = conteudo.tipo === 'quadro' ? conteudo.url : conteudo.tipo === 'indisponivel' ? conteudo.url : undefined;
+  const urlNova = conteudo.tipo === 'html' ? undefined : conteudo.url;
   // Tema escuro: só o documento gerado no SEI (ou o fictício da demonstração) acompanha, e só se a pessoa quiser.
   const prefsTema = useStore(ws.store, (e) => ({ tema: e.prefs.tema, documentosEscuros: e.prefs.documentosEscuros }));
   const temaEscuro = temaEfetivo(prefsTema.tema, usePrefereEscuro()) === 'escuro';
@@ -322,7 +327,7 @@ function Leitor({ idProcesso, documentos, idDoc, fechavel = true }: { idProcesso
           />
         )}
       </div>
-      <Quadro conteudo={conteudo} titulo={d.titulo} escuro={escuro} />
+      <Quadro d={d} conteudo={conteudo} escuro={escuro} />
     </section>
   );
 }

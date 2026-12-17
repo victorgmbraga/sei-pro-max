@@ -397,7 +397,13 @@ export function paginaDosBlocos(n) {
     .replace(/(?<!\d)\d{6,8}(?!\d)/g, (id) => (ids.has(id) ? `${n}${id}` : id));
 }
 
+/** Anexo do documento 160172 (na captura, um .zip sem visualização no SEI): aqui, uma planilha .xlsx fictícia. */
+const ANEXO_PLANILHA = '26976';
+
 function rotear(url, acao, responder, criados = 0) {
+  if (acao === 'documento_download_anexo' && url.searchParams.get('id_anexo') === ANEXO_PLANILHA) {
+    return responder(200, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', readFileSync(new URL('../tests/fixtures/planilha-ficticia.xlsx', import.meta.url)));
+  }
   if (acao === 'documento_visualizar' || acao === 'documento_download_anexo') {
     return responder(200, 'text/html; charset=iso-8859-1', latin1(documentoFicticio(url.searchParams.get('id_documento') ?? '')));
   }

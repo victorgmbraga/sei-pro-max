@@ -88,6 +88,14 @@ Mudanças deste fork. O histórico do SEI Pro original está nas releases do ups
   demonstração), aviso de Privacidade em Configurações atualizado com o que é guardado e com as ações de escrita.
 
 ### Adicionado
+- **Planilhas .xlsx no leitor** (painel e tela cheia): abas, formato de número e data em português, negrito, itálico,
+  alinhamento, cor de fundo, mesclas e largura das colunas, nos dois temas. Só leitura, sem recalcular fórmulas (valor
+  guardado no arquivo; a fórmula aparece na dica). Lida no próprio navegador, sem biblioteca externa. Limites: 25 MB,
+  5.000 linhas e 200 colunas por aba; imagens, gráficos, formatação condicional e cor da letra não aparecem; `.xls`,
+  `.xlsb`, `.ods` e arquivo com senha só baixando. Anexo que o SEI não identifica como planilha ganha o botão "Abrir
+  como planilha".
+- **Baixar anexos sem visualização**: planilha, vídeo e .zip tinham "o SEI não oferece a visualização", sem link. O
+  painel agora usa o link que o SEI põe no texto do documento na árvore.
 - **Autoteste de leitura** (Configurações → Roteiro de teste no SEI 5 → "Testar a leitura"): roda no navegador de
   quem testa as conferências do bloco A que não pedem sair da página. Confere usuário, unidade, caixa, links e novos
   (passo 1); árvore, documentos, ações, tramitações e detalhes do processo **que a pessoa abriu no painel** (2); põe e

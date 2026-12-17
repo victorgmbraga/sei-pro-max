@@ -250,6 +250,26 @@
 .sm-posicao-doc { font-size: var(--sm-texto-xs); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .sm-leitor iframe { flex: 1; width: 100%; border: 0; background: #ffffff; min-height: 0; }
 .sm-leitor .sm-vazio { flex: 1; }
+.sm-planilha { flex: 1; min-height: 0; display: flex; flex-direction: column; background: var(--sm-superficie); }
+.sm-planilha .sm-abas { overflow-x: auto; overflow-y: hidden; }
+.sm-planilha .sm-aba { flex: none; white-space: nowrap; }
+.sm-planilha .sm-aba[aria-selected="true"]::after { bottom: 0; }
+.sm-planilha .celulas { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.sm-planilha .avisos { flex: none; margin: 0; padding: var(--sm-e-3) var(--sm-e-5); font-size: var(--sm-texto-sm); color: var(--sm-texto-suave); background: var(--sm-superficie-2); border-bottom: 1px solid var(--sm-borda); }
+.sm-planilha .rolagem { flex: 1; min-height: 0; overflow: auto; }
+.sm-planilha .rolagem:focus-visible { outline: 2px solid var(--sm-foco); outline-offset: -2px; }
+.sm-planilha table { table-layout: fixed; border-collapse: separate; border-spacing: 0; font-size: var(--sm-texto-sm); line-height: 1.35; }
+.sm-planilha th, .sm-planilha td { padding: 3px 5px; border-right: 1px solid var(--sm-borda); border-bottom: 1px solid var(--sm-borda); vertical-align: bottom; text-align: left; white-space: pre-wrap; overflow-wrap: anywhere; }
+.sm-planilha th, .sm-planilha thead td { background: var(--sm-superficie-2); color: var(--sm-texto-suave); font-weight: var(--sm-peso-medio); font-size: var(--sm-texto-xs); text-align: center; font-variant-numeric: tabular-nums; }
+.sm-planilha thead > tr > * { position: sticky; top: 0; z-index: 2; }
+.sm-planilha thead > tr > td:first-child { left: 0; z-index: 3; }
+.sm-planilha tbody th { position: sticky; left: 0; z-index: 1; }
+.sm-planilha td.numero { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sm-planilha td.direita { text-align: right; }
+.sm-planilha td.centro { text-align: center; }
+.sm-planilha td.negrito { font-weight: var(--sm-peso-forte); }
+.sm-planilha td.italico { font-style: italic; }
+.sm-planilha .mais { position: sticky; left: 0; padding: var(--sm-e-5); }
 .sm-docs-recolhidos .sm-docs { max-height: 34%; overflow-y: auto; flex: none; }
 .sm-linha-tempo { list-style: none; margin: 0; padding: var(--sm-e-5) var(--sm-e-6); display: flex; flex-direction: column; }
 .sm-linha-tempo li { position: relative; padding: 0 0 var(--sm-e-6) var(--sm-e-7); border-left: 2px solid var(--sm-borda); margin-left: 5px; }

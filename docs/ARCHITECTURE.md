@@ -77,7 +77,7 @@ Decisões tomadas de forma autônoma, todas reversíveis:
 conteudo/      Content script: abertura, botão, atalho, sobreposição, ciclo de vida           (Compatibilidade)
 ui/            Preact: workspace, componentes, ícones, virtualização, estilos/tokens         (Interface)
 estado/        store mínima + workspace (estado, ações, cache em memória, abas)             (Interface/Domínio)
-dominio/       visões, consulta, externos, detalhe: regras puras sem DOM nem rede           (Domínio)
+dominio/       visões, consulta, externos, detalhe, planilha: regras puras sem DOM nem rede           (Domínio)
 adaptadores/   fonte.ts (contrato), sei/ (SEI real via sei-nucleo), demo/ (dados fictícios) (Adaptadores)
 persistencia/  preferências, filtros por visão, notas locais e registro de "novos" (chrome.storage.local) (Persistência)
 seguranca/     links da mesma origem, registro de falhas sem dado processual                (Segurança)
@@ -196,6 +196,19 @@ A interface só conhece o contrato `FonteDados` (`src/adaptadores/fonte.ts`). H�
   quadro tira o filtro e o documento fica claro, nunca com as imagens invertidas. No Chromium, a CSP de estilo da
   página não bloqueia o `<style>` posto pelo content script (e2e com `style-src 'none'`).
 - O `usePrefereEscuro` saiu de `App.tsx` para `ui/tema.ts` (com `temaEfetivo`), usado também pelo leitor.
+
+### 3.6 Planilhas .xlsx no leitor (17/12/2026)
+
+- **De onde vem o arquivo** (`adaptadores/sei/anexos.ts`): para anexo que o navegador não mostra, a árvore deixa
+  `Nos[n].src` vazio e põe o link em `Nos[n].html`. O `sei-nucleo` não lê esse campo; o adaptador o lê da página já
+  carregada (sem mudar o núcleo). `DocumentoProcesso` ganhou `linkAnexo` e `tamanhoAnexo`; `FonteDados`, `baixarAnexo`.
+- **Leitura** (`dominio/planilha/`, sem DOM nem rede): `zip.ts` (índice central e `DecompressionStream`), `xml.ts`
+  (varredura em sequência), `formato.ts` (códigos de formato em pt-BR), `xlsx.ts` (abas, estilos, células, mesclas).
+  Código próprio em vez de SheetJS ou ExcelJS: centenas de KB a mais num content script que carrega em toda tela do SEI,
+  para usar só a leitura.
+- **Tela** (`ui/workspace/LeitorPlanilha.tsx`): `ConteudoDocumento` do tipo `planilha`. Cada aba é lida ao ser aberta e
+  desenhada em lotes de cerca de 6.000 células. `automatico: false` (formato que o SEI não diz ser planilha): nada é
+  baixado até a pessoa pedir.
 
 ## 4. O que não foi feito de propósito
 

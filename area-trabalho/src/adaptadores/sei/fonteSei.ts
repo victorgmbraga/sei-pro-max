@@ -35,12 +35,13 @@ import type { ItemExterno, OrigemExterna } from '../../dominio/externos';
 import { processoExterno } from '../../dominio/externos';
 import type { LeituraTabela, Processo } from '../../dominio/processos';
 import { fetchSoDaOrigem, linkMesmaOrigem } from '../../seguranca/urls';
-import { DESTINO_DO_BLOCO, type ContextoSessao, type DestinoNativo, type FonteDados, type ResultadoLista, type SondasPagina } from '../fonte';
+import { DESTINO_DO_BLOCO, MAX_ANEXO, type ContextoSessao, type DestinoNativo, type FonteDados, type ResultadoLista, type SondasPagina } from '../fonte';
 import { lerFavoritos, lerHistorico } from './externos';
 import { lerAcompanhamentos, lerTodasAsPaginas } from './acompanhamento';
 import { lerItensDoBloco, lerListaDeBlocos, lerTodosOsBlocos } from './blocos';
 import type { PaginaLida } from './paginas';
 import { TIPOS_BLOCO } from '../../dominio/blocos';
+import { baixarAnexoDoSei } from './anexos';
 import { criarFavoritador } from './favoritar'; // Fase 2 · B
 import { andamentoDe, conteudoDe, dadosDe, detalheDe } from './mapear';
 import { criarCacheLimitado, criarLimitador } from './cache';
@@ -202,7 +203,8 @@ export interface DependenciasFonteSei {
 
 export function criarFonteSei(dep: DependenciasFonteSei): FonteDados {
   const viva = (): Pagina => paginaDe(dep.doc, dep.url);
-  const sei = new SeiDoPainel(dep.url, viva, { fetch: fetchSoDaOrigem(dep.url) });
+  const buscar = fetchSoDaOrigem(dep.url);
+  const sei = new SeiDoPainel(dep.url, viva, { fetch: buscar });
   const ctx = lerContexto(viva());
   const contexto: ContextoSessao = {
     host: ctx.host,
@@ -383,6 +385,13 @@ export function criarFonteSei(dep: DependenciasFonteSei): FonteDados {
     },
 
     conteudo: (d) => conteudoDe(d),
+
+    async baixarAnexo(d, sinal) {
+      const c = conteudoDe(d);
+      const link = c.tipo === 'planilha' ? linkMesmaOrigem(c.url, dep.url) : undefined;
+      if (!link) throw new ErroSei('SEI_ACAO_INDISPONIVEL', 'O SEI não oferece o arquivo deste documento.');
+      return limitar(() => baixarAnexoDoSei(buscar, link, MAX_ANEXO, sinal));
+    },
 
     // Fase 2 · C: trecho para o cartão de prévia. O MESMO link que o leitor põe no quadro (entregue pelo SEI e
     // validado), um GET por vez, e só o texto sai daqui. Nada fica guardado no adaptador.

@@ -9,9 +9,12 @@ import type { Andamento } from '../../../../sei-nucleo/src/dominio/historico';
 import type { MetadadosProcesso } from '../../../../sei-nucleo/src/dominio/processo';
 import type { AcoesOferecidas, TipoAcao } from '../../dominio/acoes';
 import type { AndamentoProcesso, ConteudoDocumento, DadosProcesso, DetalheProcesso, DocumentoProcesso } from '../../dominio/detalhe';
+import { MAX_ANEXO } from '../fonte';
 import { linkMesmaOrigem } from '../../seguranca/urls';
+import { anexosDaArvore, type AnexoDaArvore } from './anexos';
 
-export function documentoDe(d: DocumentoArvore, base: string): DocumentoProcesso {
+export function documentoDe(d: DocumentoArvore, base: string, anexo?: AnexoDaArvore): DocumentoProcesso {
+  const linkAnexo = linkMesmaOrigem(anexo?.link, base);
   return {
     id: d.id,
     numero: d.numero,
@@ -25,6 +28,8 @@ export function documentoDe(d: DocumentoArvore, base: string): DocumentoProcesso
     cancelado: d.cancelado,
     ...(d.unidadeGeradora ? { unidadeGeradora: d.unidadeGeradora } : {}),
     ...(linkMesmaOrigem(d.src, base) ? { linkConteudo: linkMesmaOrigem(d.src, base)! } : {}),
+    ...(linkAnexo ? { linkAnexo } : {}),
+    ...(linkAnexo && anexo?.tamanho !== undefined ? { tamanhoAnexo: anexo.tamanho } : {}),
   };
 }
 
@@ -82,6 +87,7 @@ export function detalheDe(arv: Arvore, base: string): DetalheProcesso {
   } catch {
     // Relacionados é complemento: a árvore sem o quadro (ou num formato novo) não impede o resto.
   }
+  const anexos = anexosDaArvore(arv);
   return {
     id: arv.idProcedimento,
     protocolo: arv.protocolo,
@@ -89,7 +95,7 @@ export function detalheDe(arv: Arvore, base: string): DetalheProcesso {
     nivel: arv.nivel,
     ...(arv.hipotese ? { hipotese: arv.hipotese } : {}),
     marcadores: arv.marcadores,
-    documentos: arv.documentos.map((d) => documentoDe(d, base)),
+    documentos: arv.documentos.map((d) => documentoDe(d, base, anexos.get(d.id))),
     relacionados,
     acoesDisponiveis: [...new Set(arv.botoesProcesso.map((b) => b.trim()).filter(Boolean))],
     acoes: acoesDe(arv),
@@ -141,16 +147,32 @@ export function andamentoDe(a: Andamento): AndamentoProcesso {
 const FORMATOS_NO_QUADRO = new Set(['interno', 'html', 'pdf', 'imagem', 'formulario', 'email']);
 
 /**
+ * Ícones de planilha na árvore do SEI. NÃO há captura de um processo com .xlsx: o nome exato no SEI 5 não é conhecido.
+ * Por isso, anexo de formato não reconhecido também pode ser aberto como planilha, mas só se a pessoa pedir.
+ */
+const PLANILHA = /^(planilha|excel|xlsx?|calc)\d*$/;
+const MIDIA = new Set(['video', 'audio']);
+
+/**
  * Como mostrar o documento. Documento gerado no SEI (HTML) vai num quadro SEM scripts (`sandbox`); PDF precisa do
  * leitor do navegador, que não roda em quadro `sandbox`, então vai sem ele — é o mesmo endereço que o próprio SEI
  * põe no quadro da árvore (`#ifrArvoreHtml`). Cancelado, sigiloso sem link, ou formato que só baixa: abre pelo SEI.
+ * Planilha .xlsx: lida no navegador e desenhada pelo painel (`dominio/planilha`).
  * Só o documento gerado no SEI acompanha o tema escuro: um externo (imagem, HTML de terceiros) fica como veio.
  */
 export function conteudoDe(d: DocumentoProcesso): ConteudoDocumento {
-  if (!d.linkConteudo) return { tipo: 'indisponivel', motivo: 'O SEI não oferece a visualização deste documento para o seu usuário.' };
-  if (d.cancelado) return { tipo: 'indisponivel', motivo: 'Documento cancelado.', url: d.linkConteudo };
+  const url = d.linkConteudo ?? d.linkAnexo;
+  if (!url) return { tipo: 'indisponivel', motivo: 'O SEI não oferece a visualização deste documento para o seu usuário.' };
+  if (d.cancelado) return { tipo: 'indisponivel', motivo: 'Documento cancelado.', url };
+  const baixar = (motivo: string): ConteudoDocumento => ({ tipo: 'indisponivel', motivo, url });
+  if (d.externo && d.formato !== 'pdf' && !FORMATOS_NO_QUADRO.has(d.formato)) {
+    if (MIDIA.has(d.formato)) return baixar('Este formato não tem visualização no painel. Baixe pelo SEI.');
+    if (d.nivel === 'sigiloso') return baixar('Documento sigiloso: abra-o pelo SEI.');
+    if ((d.tamanhoAnexo ?? 0) > MAX_ANEXO) return baixar('O arquivo é grande demais para abrir no painel. Baixe pelo SEI.');
+    return { tipo: 'planilha', automatico: PLANILHA.test(d.formato) || /\.xlsx\b/i.test(d.titulo), url };
+  }
+  if (!d.linkConteudo) return baixar('O SEI não mostra este documento na tela. Baixe pelo SEI.');
   if (d.formato === 'pdf') return { tipo: 'quadro', url: d.linkConteudo, sandbox: false };
   if (!d.externo) return { tipo: 'quadro', url: d.linkConteudo, sandbox: true, escurecivel: true };
-  if (FORMATOS_NO_QUADRO.has(d.formato)) return { tipo: 'quadro', url: d.linkConteudo, sandbox: true };
-  return { tipo: 'indisponivel', motivo: 'Este formato não tem visualização no navegador. Baixe pelo SEI.', url: d.linkConteudo };
+  return { tipo: 'quadro', url: d.linkConteudo, sandbox: true };
 }

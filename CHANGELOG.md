@@ -5,6 +5,8 @@ Mudanças deste fork. O histórico do SEI Pro original está nas releases do ups
 ## Não publicado
 
 ### Alterado
+- Corrigido: ao abrir a paleta (Ctrl+K), quem digitasse na mesma hora podia acionar o botão que estava em foco antes; o
+  campo agora recebe o foco junto com a abertura (a ajuda também).
 - **"Abrir no SEI" abre o processo em outra aba do navegador**, e o workspace continua como está. O botão "Nova aba" saiu:
   os dois viraram um só. Vale para o cabeçalho do painel, os avisos dele e o fim das ações, e também
   para blocos (inclusive o número do bloco e "Assinar no SEI"), acompanhamento especial e pesquisa avançada.

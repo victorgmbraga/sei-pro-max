@@ -1278,3 +1278,27 @@ test('roteiro de teste: marcar passos, o diagnóstico leva só número e marca, 
   await expect(passo(1).getByRole('radio', { name: 'Certo' })).not.toBeChecked();
   expect(erros).toEqual([]);
 });
+
+test('paleta e ajuda recebem o foco junto com a abertura: tecla digitada em seguida não aciona o botão de antes', async ({ ext }) => {
+  const p = await ext.contexto.newPage();
+  await p.goto(`chrome-extension://${ext.id}/html/area-trabalho-demo.html?rapido`);
+  const ws = workspace(p);
+  await expect(ws.locator('.sm-linha').first()).toBeVisible();
+  await ws.getByRole('navigation').getByRole('button', { name: /Gerados/ }).focus();
+  // Sem esperar quadro de tela: só o tempo de o próximo evento (a tecla seguinte) chegar.
+  const papelEmFoco = (abrir: 'abrirPaleta' | 'abrirAjuda') =>
+    p.evaluate(async (abrir) => {
+      const { ws } = (globalThis as unknown as { __seiProMax: { ws: Record<string, (v: boolean) => void> } }).__seiProMax;
+      ws[abrir]!(true);
+      await new Promise<void>((r) => {
+        const c = new MessageChannel();
+        c.port1.onmessage = () => r();
+        c.port2.postMessage(0);
+      });
+      const papel = document.querySelector('#sei-pro-max-host')!.shadowRoot!.activeElement?.getAttribute('role');
+      ws[abrir]!(false);
+      return papel;
+    }, abrir);
+  expect(await papelEmFoco('abrirPaleta')).toBe('combobox');
+  expect(await papelEmFoco('abrirAjuda')).toBe('dialog');
+});

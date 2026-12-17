@@ -2,7 +2,7 @@
  * Paleta de comandos (Ctrl+K): ir para visões, abrir processos carregados, localizar no SEI por número, filtros
  * salvos e ações de tela. E o diálogo de atalhos (?).
  */
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { normalizarTexto } from '../../../../sei-comum/src/texto';
 import { ROTULO_ACAO } from '../../dominio/acoes';
 import { VISAO_CONFIGURACOES, VISOES } from '../../dominio/visoes';
@@ -59,7 +59,8 @@ export function Paleta() {
   const [ativo, setAtivo] = useState(0);
   const entrada = useRef<HTMLInputElement>(null);
   const lista = useRef<HTMLUListElement>(null);
-  useEffect(() => entrada.current?.focus(), []);
+  // Junto com o desenho: num `useEffect`, a tecla digitada logo em seguida ainda acionaria o botão que estava em foco.
+  useLayoutEffect(() => entrada.current?.focus(), []);
 
   const fechar = () => ws.abrirPaleta(false);
   const comandosB = useComandosLocais(fechar); // Fase 2 · B
@@ -276,7 +277,7 @@ export function Ajuda() {
   const fechar = () => ws.abrirAjuda(false);
   const teclas = useTeclas(); // Fase 2 · A
   const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => ref.current?.focus(), []);
+  useLayoutEffect(() => ref.current?.focus(), []);
   return (
     <div class="sm-veu" onMouseDown={(e) => { if (e.target === e.currentTarget) fechar(); }}>
       <div class="sm-dialogo" role="dialog" aria-modal="true" aria-labelledby="sm-ajuda-titulo" tabIndex={-1} ref={ref} onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fechar(); } }}>

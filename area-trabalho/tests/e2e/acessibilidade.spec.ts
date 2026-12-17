@@ -4,6 +4,7 @@
  * Não substitui o teste com leitor de tela real (ver DESIGN_SYSTEM, Pendências); pega o que dá para pegar sozinho:
  * nomes, papéis, estrutura, foco em regiões roláveis, contraste e tamanho de alvo.
  */
+import { readFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, workspace } from './apoio';
 
@@ -59,6 +60,21 @@ for (const tema of ['claro', 'escuro'] as const) {
     await expect(ws.locator('.sm-texto').getByRole('cell', { name: 'Suporte técnico' })).toBeVisible();
     if (process.env.CAPTURAS) await p.screenshot({ path: `${process.env.CAPTURAS}/docx-${tema}.png` });
     await a('documento .docx no leitor');
+    await chamar(p, 'fecharAba', texto0.processo);
+    // A demonstração não tem apresentação: o mesmo documento passa a entregar a fixture .pptx.
+    await p.evaluate((bytes) => {
+      const { fonte } = (globalThis as unknown as { __seiProMax: { fonte: { baixarAnexo: () => Promise<Uint8Array> } } }).__seiProMax;
+      const original = fonte.baixarAnexo;
+      fonte.baixarAnexo = () => {
+        fonte.baixarAnexo = original;
+        return Promise.resolve(new Uint8Array(bytes));
+      };
+    }, [...readFileSync(new URL('../fixtures/slides-ficticios.pptx', import.meta.url))]);
+    await chamar(p, 'abrir', texto0.processo);
+    await ws.locator(`.sm-doc[data-doc="${texto0.doc}"]`).click();
+    await expect(ws.locator('.sm-slides').getByRole('heading', { name: 'Plano de contratação fictício' })).toBeVisible();
+    if (process.env.CAPTURAS) await p.screenshot({ path: `${process.env.CAPTURAS}/pptx-${tema}.png` });
+    await a('apresentação .pptx no leitor');
     await chamar(p, 'fecharAba', texto0.processo);
 
     // Painel: abas, leitor, prévia do documento e modo PDF.

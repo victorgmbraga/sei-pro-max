@@ -7,12 +7,13 @@ import { achar, arvore, filho, TEXTO, type No } from './arvore';
 import { ErroArquivo } from './erro';
 import { corOdf, espacos, fundoOdf, juntarBrancos, lerEstilosOdf, medida, negritoOdf, porcento, vezes, type EstiloOdf, type EstilosOdf } from './odf';
 import type { Pacote } from './pacote';
+import type { Zip } from './zip';
 import { acrescentar, contador, entre, leitorDeImagens, marcaDeLista, temConteudo, type AlinhamentoTexto, type Bloco, type CelulaTexto, type DocumentoTexto, type EstiloTexto, type Imagem, type Paragrafo, type TabelaTexto } from './texto';
 
 // Propriedades ---------------------------------------------------------------------------------------------------------
 
-type PropsTexto = EstiloTexto & { oculto?: boolean };
-type PropsParagrafo = Pick<Paragrafo, 'alinhar' | 'esquerda' | 'direita' | 'primeira' | 'antes' | 'depois' | 'entrelinha' | 'fundo'>;
+export type PropsTexto = EstiloTexto & { oculto?: boolean };
+export type PropsParagrafo = Pick<Paragrafo, 'alinhar' | 'esquerda' | 'direita' | 'primeira' | 'antes' | 'depois' | 'entrelinha' | 'fundo'>;
 
 const TAMANHO_PADRAO = 16;
 const tamanhoValido = (px: number): number => Math.round(entre(px, 6, 128) * 10) / 10;
@@ -24,7 +25,7 @@ function fonteDe(a: Record<string, string>, estilos: EstilosOdf): string | undef
 }
 
 /** `base` com o que `tp` (`style:text-properties`) diz por cima. */
-function comTexto(base: PropsTexto, tp: No | undefined, estilos: EstilosOdf): PropsTexto {
+export function comTexto(base: PropsTexto, tp: No | undefined, estilos: EstilosOdf): PropsTexto {
   if (!tp) return base;
   const r: PropsTexto = { ...base };
   const { a } = tp;
@@ -65,7 +66,7 @@ function recuos(a: Record<string, string> | undefined): PropsParagrafo {
   return r;
 }
 
-function propsParagrafo(no: No | undefined): PropsParagrafo {
+export function propsParagrafo(no: No | undefined): PropsParagrafo {
   const a = filho(no, 'paragraph-properties')?.a;
   if (!a) return {};
   const r = recuos(a);
@@ -137,13 +138,24 @@ interface Nivel {
   mostrar: number;
   inicio: number;
   recuo: PropsParagrafo;
+  /** Modo antigo: o recuo da lista soma ao do parágrafo, em vez de tomar o lugar dele. */
+  soma?: boolean;
+  /** Do marcador: fração da letra do parágrafo e cor. */
+  tamanho?: number;
+  cor?: string;
 }
 
 const FORMATOS: Record<string, string> = { '1': 'decimal', a: 'lowerLetter', A: 'upperLetter', i: 'lowerRoman', I: 'upperRoman', '': 'none' };
 const MAX_NIVEL = 9;
 
+const doMarcador = (a: Record<string, string> | undefined): Pick<Nivel, 'tamanho' | 'cor'> => {
+  const tamanho = porcento(a?.['font-size']);
+  const cor = a?.['use-window-font-color'] === 'true' ? undefined : corOdf(a?.['fo:color']);
+  return { ...(tamanho ? { tamanho } : {}), ...(cor ? { cor } : {}) };
+};
+
 /** Serve para `text:list-style` e para `text:outline-style` (numeração dos títulos). */
-function lerNiveis(no: No | undefined): Map<number, Nivel> {
+export function lerNiveis(no: No | undefined): Map<number, Nivel> {
   const r = new Map<number, Nivel>();
   for (const f of no?.filhos ?? []) {
     if (!/^(list-level-style-(number|bullet|image)|outline-level-style)$/.test(f.nome)) continue;
@@ -166,6 +178,8 @@ function lerNiveis(no: No | undefined): Map<number, Nivel> {
       mostrar: vezes(f.a['display-levels']),
       inicio: f.a['start-value'] === undefined ? 1 : Number(f.a['start-value']) || 0,
       recuo,
+      ...(!rotulo && props ? { soma: true } : {}),
+      ...doMarcador(filho(f, 'text-properties')?.a),
     });
   }
   return r;
@@ -178,7 +192,10 @@ function marcador(niveis: Map<number, Nivel>, nivel: number, c: Contagem, inicio
   if (!def) return '';
   c[nivel] = inicio ?? (c[nivel] === undefined ? def.inicio : c[nivel]! + 1);
   c.length = nivel + 1;
-  if (def.formato === undefined) return def.marca;
+  if (def.formato === undefined) {
+    c.length = nivel;
+    return def.marca;
+  }
   if (def.formato === 'none') return def.prefixo + def.sufixo;
   const numero = (i: number): string => {
     const l = niveis.get(i);
@@ -202,7 +219,17 @@ interface NaLista {
 
 // Corpo ----------------------------------------------------------------------------------------------------------------
 
-interface Contexto {
+/** No slide, a letra e o parágrafo partem da forma, e cada parágrafo diz a própria letra. */
+export interface BaseDoSlide {
+  texto: (nivel: number) => PropsTexto;
+  paragrafo: (nivel: number) => PropsParagrafo;
+  /** Lista que a forma traz, para quando `text:list` não diz qual. */
+  lista?: No;
+  pagina: string;
+  titulo: boolean;
+}
+
+export interface Contexto {
   estilos: EstilosOdf;
   paragrafo: (nome: string | undefined) => EstiloParagrafo;
   niveis: (nome: string) => Map<number, Nivel>;
@@ -213,6 +240,7 @@ interface Contexto {
   /** `null`: dentro da própria nota, ou no cabeçalho. */
   notas: DocumentoTexto['notas'] | null;
   marcas: { alteracoes: boolean; comentarios: boolean };
+  slide?: BaseDoSlide;
 }
 
 /** Elementos que não são texto do documento. */
@@ -225,7 +253,7 @@ const DESENHOS = new Set(['frame', 'custom-shape', 'g', 'a', 'rect', 'ellipse', 
 const ehDesenho = (no: No): boolean => DESENHOS.has(no.nome) && (no.nome !== 'a' || no.filhos.some((f) => f.nome === 'frame'));
 const escondido = (no: No): boolean => no.a['text:display'] === 'none';
 
-function imagemDe(frame: No, ctx: Contexto): Imagem | null {
+export function imagemDe(frame: No, ctx: Contexto): Imagem | null {
   // Várias versões da mesma imagem (o SVG e o PNG dele): fica a primeira que o navegador mostra. Imagem que está fora do
   // arquivo não entra: buscá-la seria uma requisição para fora.
   const partes = frame.filhos.filter((f) => f.nome === 'image').map((f) => (f.a['xlink:href'] ?? '').replace(/^\.\//, '')).filter(ctx.tem);
@@ -254,30 +282,38 @@ function lerDesenho(no: No, ctx: Contexto, itens: Paragrafo['itens'], depois: Bl
 
 function lerParagrafo(p: No, ctx: Contexto, lista?: NaLista): Bloco[] {
   const estilo = ctx.paragrafo(p.a['text:style-name']);
-  const titulo = p.nome === 'h' ? Math.min(MAX_NIVEL, vezes(p.a['outline-level'])) : estilo.titulo;
+  const { slide } = ctx;
+  const titulo = slide ? (slide.titulo ? 1 : undefined) : p.nome === 'h' ? Math.min(MAX_NIVEL, vezes(p.a['outline-level'])) : estilo.titulo;
 
   let marca = '';
   let recuo: PropsParagrafo = {};
+  let def: Nivel | undefined;
   if (lista) {
     const nome = lista.estilo || estilo.lista;
-    if (nome) {
-      const niveis = ctx.niveis(nome);
+    if (nome || slide?.lista) {
+      const niveis = nome ? ctx.niveis(nome) : lerNiveis(slide!.lista);
+      def = niveis.get(lista.nivel);
       recuo = niveis.get(lista.nivel)?.recuo ?? {};
       if (lista.marcar) marca = marcador(niveis, lista.nivel, lista.contagem, lista.inicio);
       // Sem número, o deslocamento da primeira linha (o lugar dele) não existe.
       else recuo = { ...recuo, primeira: 0 };
     }
-  } else if (p.nome === 'h' && estilo.lista !== '' && p.a['is-list-header'] !== 'true') {
+  } else if (!slide && p.nome === 'h' && estilo.lista !== '' && p.a['is-list-header'] !== 'true') {
     const nome = estilo.lista || 'Outline';
     const niveis = ctx.niveis(nome);
-    const def = niveis.get(titulo! - 1);
+    def = niveis.get(titulo! - 1);
     if (def) {
       recuo = def.recuo;
       const inicio = p.a['restart-numbering'] === 'true' ? (p.a['start-value'] === undefined ? def.inicio : Number(p.a['start-value']) || 0) : undefined;
       marca = marcador(niveis, titulo! - 1, ctx.titulos, inicio);
     }
   }
-  const visual: PropsParagrafo = { ...propsParagrafo(ctx.estilos.padrao('paragraph')), ...estilo.p, ...recuo, ...estilo.sobreLista };
+  const doSlide = slide?.paragrafo(lista?.nivel ?? 0);
+  const visual: PropsParagrafo = { ...(doSlide ?? propsParagrafo(ctx.estilos.padrao('paragraph'))), ...estilo.p, ...(def?.soma ? {} : recuo), ...estilo.sobreLista };
+  if (def?.soma) {
+    visual.esquerda = entre((visual.esquerda ?? 0) + (recuo.esquerda ?? 0), 0, 600);
+    visual.primeira = entre((visual.primeira ?? 0) + (recuo.primeira ?? 0), -300, 300);
+  }
 
   const itens: Paragrafo['itens'] = [];
   const depois: Bloco[] = [];
@@ -308,7 +344,7 @@ function lerParagrafo(p: No, ctx: Contexto, lista?: NaLista): Bloco[] {
         case 'span': emLinha(f, trechoDe(e, f.a['text:style-name']), dica); break;
         // O painel não pagina: o número guardado estaria errado.
         case 'page-number':
-        case 'page-count': escrever('…', e, dica); break;
+        case 'page-count': escrever((f.nome === 'page-number' && slide?.pagina) || '…', e, dica); break;
         case 'note': {
           const corpo = filho(f, 'note-body');
           if (!ctx.notas || !corpo) break;
@@ -331,9 +367,18 @@ function lerParagrafo(p: No, ctx: Contexto, lista?: NaLista): Bloco[] {
       }
     }
   };
-  emLinha(p, estilo.r);
+  const daForma = slide?.texto(lista?.nivel ?? 0);
+  emLinha(p, daForma ? ctx.estilos.cadeia('paragraph', p.a['text:style-name']).reduce((r, { no }) => comTexto(r, filho(no, 'text-properties'), ctx.estilos), daForma) : estilo.r);
 
   const bloco: Paragrafo = { tipo: 'p', ...visual, ...(titulo ? { titulo } : {}), ...(marca ? { marcador: marca } : {}), itens };
+  if (slide && daForma) {
+    const { oculto: _o, posicao: _p, realce: _r, sublinhado: _s, riscado: _t, ...letra } = { ...daForma, ...estilo.r };
+    const primeiro = itens.find((i) => 'texto' in i && i.texto.trim());
+    bloco.estilo = { ...letra, ...(primeiro && 'texto' in primeiro ? { tamanho: primeiro.tamanho, cor: primeiro.cor, fonte: primeiro.fonte } : {}) };
+    if (marca && (def?.tamanho || def?.cor)) bloco.estiloMarcador = { ...(def.cor ? { cor: def.cor } : {}), ...(def.tamanho && bloco.estilo.tamanho ? { tamanho: tamanhoValido(bloco.estilo.tamanho * def.tamanho) } : {}) };
+    // Marcador sem texto não aparece no slide.
+    if (!itens.length) delete bloco.marcador;
+  }
   const quebra = { tipo: 'quebra' } as const;
   // Parágrafo que só existe para segurar a caixa de texto: sem linha em branco.
   const soSuporte = !itens.length && !marca && depois.length > 0;
@@ -346,9 +391,11 @@ function lerLista(no: No, ctx: Contexto, blocos: Bloco[], pai?: NaLista): void {
   let contagem = pai?.contagem;
   if (!contagem) {
     const seguida = no.a['continue-list'] ? ctx.contagens.get(`#${no.a['continue-list']}`) : no.a['continue-numbering'] === 'true' ? ctx.contagens.get(estilo ?? '') : undefined;
-    contagem = seguida ?? (estilo === 'Outline' ? ctx.titulos : []);
+    // No Impress a contagem segue na mesma caixa, ainda que cada parágrafo venha numa lista separada.
+    contagem = seguida ?? (ctx.slide && ctx.contagens.get('#caixa')) ?? (estilo === 'Outline' ? ctx.titulos : []);
   }
   ctx.contagens.set(estilo ?? '', contagem);
+  if (ctx.slide) ctx.contagens.set('#caixa', contagem);
   if (no.a['xml:id']) ctx.contagens.set(`#${no.a['xml:id']}`, contagem);
   for (const item of no.filhos) {
     if (item.nome !== 'list-item' && item.nome !== 'list-header') continue;
@@ -405,8 +452,10 @@ function lerTabela(t: No, ctx: Contexto): TabelaTexto {
 function lerBloco(f: No, ctx: Contexto, blocos: Bloco[]): void {
   // `*-source`: o modelo com que o índice foi gerado, não o índice.
   if (IGNORAR.has(f.nome) || f.nome.endsWith('-source') || escondido(f)) return;
-  if (f.nome === 'p' || f.nome === 'h') for (const b of lerParagrafo(f, ctx)) blocos.push(b);
-  else if (f.nome === 'list') lerLista(f, ctx, blocos);
+  if (f.nome === 'p' || f.nome === 'h') {
+    ctx.contagens.delete('#caixa');
+    for (const b of lerParagrafo(f, ctx)) blocos.push(b);
+  } else if (f.nome === 'list') lerLista(f, ctx, blocos);
   else if (f.nome === 'table') {
     const estilo = ctx.estilos.cadeia('table', f.a['table:style-name']);
     if (estilo.some((e) => e.no.a['master-page-name'] || filho(e.no, 'table-properties')?.a['break-before'] === 'page')) blocos.push({ tipo: 'quebra' });
@@ -422,10 +471,28 @@ function lerBloco(f: No, ctx: Contexto, blocos: Bloco[]): void {
   } else for (const x of f.filhos) lerBloco(x, ctx, blocos);
 }
 
-function lerBlocos(no: No, ctx: Contexto): Bloco[] {
+export function lerBlocos(no: No, ctx: Contexto): Bloco[] {
   const blocos: Bloco[] = [];
   for (const f of no.filhos) lerBloco(f, ctx, blocos);
   return blocos;
+}
+
+export function novoContexto(estilos: EstilosOdf, zip: Zip): Contexto {
+  const prontos = new Map<string, Map<number, Nivel>>();
+  return {
+    estilos,
+    paragrafo: estiloDeParagrafo(estilos),
+    niveis(nome) {
+      let n = prontos.get(nome);
+      if (!n) prontos.set(nome, (n = lerNiveis(estilos.definicao('list-style', nome) ?? estilos.definicao('outline-style', nome))));
+      return n;
+    },
+    tem: (imagem) => zip.tem(imagem),
+    contagens: new Map(),
+    titulos: [],
+    notas: null,
+    marcas: { alteracoes: false, comentarios: false },
+  };
 }
 
 export async function lerDocumentoOdf(pacote: Pacote): Promise<DocumentoTexto> {
@@ -435,23 +502,7 @@ export async function lerDocumentoOdf(pacote: Pacote): Promise<DocumentoTexto> {
   if (!corpo) throw new ErroArquivo('O documento está incompleto ou corrompido. Baixe-o pelo SEI para conferir.');
   const estilos = await lerEstilosOdf(pacote);
 
-  const contextoCom = (e: EstilosOdf): Contexto => {
-    const prontos = new Map<string, Map<number, Nivel>>();
-    return {
-      estilos: e,
-      paragrafo: estiloDeParagrafo(e),
-      niveis(nome) {
-        let n = prontos.get(nome);
-        if (!n) prontos.set(nome, (n = lerNiveis(e.definicao('list-style', nome) ?? e.definicao('outline-style', nome))));
-        return n;
-      },
-      tem: (imagem) => zip.tem(imagem),
-      contagens: new Map(),
-      titulos: [],
-      notas: null,
-      marcas: { alteracoes: false, comentarios: false },
-    };
-  };
+  const contextoCom = (e: EstilosOdf) => novoContexto(e, zip);
   const notas: DocumentoTexto['notas'] = [];
   const ctx: Contexto = { ...contextoCom(estilos), notas };
   const blocos = lerBlocos(corpo, ctx);

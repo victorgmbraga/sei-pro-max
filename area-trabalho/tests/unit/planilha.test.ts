@@ -158,10 +158,10 @@ describe('variações do formato', () => {
 describe('arquivo que não é .xlsx, ou malfeito', () => {
   const recusa = (b: Uint8Array) => abrirPlanilha(b).then(() => 'abriu', (e: Error) => `${e.name}: ${e.message}`);
   it('diz o que é, sem citar conteúdo', async () => {
-    expect(await recusa(new Uint8Array([0xd0, 0xcf, 0x11, 0xe0]))).toMatch(/^ErroArquivo: .*\.doc\) ou protegido por senha/);
+    expect(await recusa(new Uint8Array([0xd0, 0xcf, 0x11, 0xe0]))).toMatch(/^ErroArquivo: .*\.ppt\) ou protegido por senha/);
     expect(await recusa(montarZip({ mimetype: 'x', 'content.xml': '<a/>' }))).toMatch(/LibreOffice/);
     expect(await recusa(montarZip({ 'xl/workbook.bin': 'x' }))).toMatch(/\.xlsb/);
-    expect(await recusa(montarZip({ 'ppt/presentation.xml': '<presentation/>', '_rels/.rels': '<Relationships><Relationship Id="a" Type="x/officeDocument" Target="ppt/presentation.xml"/></Relationships>' }))).toMatch(/não é uma planilha/);
+    expect(await recusa(montarZip({ 'visio/document.xml': '<VisioDocument/>', '_rels/.rels': '<Relationships><Relationship Id="a" Type="x/officeDocument" Target="visio/document.xml"/></Relationships>' }))).toMatch(/não é uma planilha/);
     expect(await recusa(new TextEncoder().encode('%PDF-1.4'))).toMatch(/não é uma planilha/);
     expect(await recusa(new Uint8Array())).toMatch(/não é uma planilha/);
   });

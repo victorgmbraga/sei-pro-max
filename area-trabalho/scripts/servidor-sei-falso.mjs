@@ -407,10 +407,10 @@ export function paginaDosBlocos(n) {
 
 /**
  * Anexo do documento 160172 (na captura, um .zip sem visualização no SEI): aqui, uma planilha .xlsx fictícia ou, depois
- * de `POST /__sei-falso/anexo?tipo=docx` (ou `ods`, `odt`), outro arquivo fictício (`/zerar` volta à planilha .xlsx).
+ * de `POST /__sei-falso/anexo?tipo=docx` (ou `ods`, `odt`, `pptx`, `odp`), outro arquivo fictício (`/zerar` volta à planilha .xlsx).
  */
 const ANEXO = '26976';
-const ARQUIVOS_DO_ANEXO = { xlsx: 'planilha-ficticia.xlsx', docx: 'texto-ficticio.docx', ods: 'planilha-ficticia.ods', odt: 'texto-ficticio.odt' };
+const ARQUIVOS_DO_ANEXO = { xlsx: 'planilha-ficticia.xlsx', docx: 'texto-ficticio.docx', ods: 'planilha-ficticia.ods', odt: 'texto-ficticio.odt', pptx: 'slides-ficticios.pptx', odp: 'slides-ficticios.odp' };
 let tipoDoAnexo = 'xlsx';
 
 function rotear(url, acao, responder, criados = 0) {

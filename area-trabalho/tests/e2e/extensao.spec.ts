@@ -410,6 +410,55 @@ for (const tipo of ['docx', 'odt'])
     }
   });
 
+for (const tipo of ['pptx', 'odp'])
+  test(`apresentação .${tipo}: formas, texto, tabela e imagem no lugar; slide oculto fica de fora`, async ({ ext }) => {
+    const base = `http://127.0.0.1:${PORTA}`;
+    const p = await ext.contexto.newPage();
+    const externos: string[] = [];
+    p.on('request', (r) => {
+      const u = new URL(r.url());
+      if (!['chrome-extension:', 'data:', 'blob:'].includes(u.protocol) && u.hostname !== HOST) externos.push(u.hostname);
+    });
+    await p.goto(CONTROLE);
+    const ws = workspace(p);
+    await ws.getByRole('row').filter({ hasText: '012.00000178/2025-23' }).click();
+    try {
+      expect((await fetch(`${base}/__sei-falso/anexo?tipo=${tipo}`, { method: 'POST' })).ok).toBe(true);
+      await ws.locator('.sm-doc[data-doc="160172"]').click();
+      const leitor = ws.locator('.sm-leitor');
+      await leitor.getByRole('button', { name: 'Abrir no painel' }).click();
+      await expect(leitor.getByText('1 slide oculto na apresentação.')).toBeVisible();
+      const capa = leitor.getByRole('region', { name: 'Slide 1: Plano de contratação fictício' });
+      await expect(capa.getByRole('heading', { name: 'Plano de contratação fictício' })).toBeVisible();
+      await capa.getByText('Anotações do apresentador').click();
+      await expect(capa.getByText('Anotação fictícia do apresentador.')).toBeVisible();
+      const etapas = leitor.getByRole('region', { name: 'Slide 2: Etapas' });
+      await etapas.scrollIntoViewIfNeeded();
+      await expect(etapas).toContainText('Levantamento <b>literal</b> & pesquisa');
+      const custos = leitor.getByRole('region', { name: 'Slide 3: Custos' });
+      await custos.scrollIntoViewIfNeeded();
+      await expect(custos.getByRole('cell', { name: 'R$ 18.500,00' })).toBeVisible();
+      const brasao = custos.getByRole('img', { name: 'Brasão fictício' });
+      await expect.poll(() => brasao.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBe(40);
+      // A imagem está a 19 cm da esquerda numa página de 25,4 cm.
+      const [pagina, img] = [(await custos.locator('.moldura').boundingBox())!, (await brasao.boundingBox())!];
+      expect((img.x - pagina.x) / pagina.width).toBeCloseTo(19 / 25.4, 2);
+      if (process.env.CAPTURAS) for (const n of [1, 2, 3, 4]) {
+        const s = leitor.getByRole('region', { name: new RegExp(`^Slide ${n}`) });
+        await s.scrollIntoViewIfNeeded();
+        await s.locator('.slide').waitFor();
+        await s.locator('.moldura').screenshot({ path: `${process.env.CAPTURAS}/${tipo}-${n}.png` });
+      }
+      await expect(leitor.getByRole('region', { name: 'Slide 4: Gráfico' })).toContainText('só no arquivo original');
+      await expect(leitor.locator('.sm-slides')).not.toContainText('Slide oculto fictício');
+      await expect(leitor.locator('.sm-slides').locator('a, script, iframe')).toHaveCount(0);
+      if (process.env.CAPTURAS) await p.screenshot({ path: `${process.env.CAPTURAS}/${tipo}-painel.png` });
+      expect(externos).toEqual([]);
+    } finally {
+      await fetch(`${base}/__sei-falso/zerar`, { method: 'POST' });
+    }
+  });
+
 test('planilha .ods: abas, valores em português e avisos, como no .xlsx', async ({ ext }) => {
   const base = `http://127.0.0.1:${PORTA}`;
   const p = await ext.contexto.newPage();

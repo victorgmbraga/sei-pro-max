@@ -3,6 +3,8 @@ import { ErroArquivo } from './erro';
 import { percorrerXml } from './xml';
 
 export const TEXTO = '#texto';
+/** Elementos do OOXML que têm texto dentro. */
+const COM_TEXTO = new Set(['t', 'instrText', 'tableStyleId']);
 const MAX_NOS = 1_500_000;
 const MAX_NIVEIS = 150;
 
@@ -14,7 +16,7 @@ export interface No {
 }
 
 /**
- * A árvore do XML. No OOXML, texto só existe dentro de `t` e `instrText` e fica em `No.texto`. No ODF, texto e elementos
+ * A árvore do XML. No OOXML, texto só existe dentro de alguns elementos e fica em `No.texto`. No ODF, texto e elementos
  * se misturam (`misto`): cada pedaço vira um filho de nome `TEXTO`, na ordem.
  */
 export function arvore(xml: string, misto = false): { raiz: No; cortado: boolean } {
@@ -38,7 +40,7 @@ export function arvore(xml: string, misto = false): { raiz: No; cortado: boolean
       if (misto) {
         no.filhos.push({ nome: TEXTO, a: {}, filhos: [], texto: t });
         total += 1;
-      } else if (no.nome === 't' || no.nome === 'instrText') no.texto += t;
+      } else if (COM_TEXTO.has(no.nome)) no.texto += t;
     },
     parar: () => total >= MAX_NOS,
   });

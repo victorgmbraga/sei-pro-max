@@ -1,4 +1,4 @@
-/** O que .ods e .odt dividem (OpenDocument): medidas, cores, espaços em branco e estilos com herança. */
+/** O que .ods, .odt e .odp dividem (OpenDocument): medidas, cores, espaços em branco e estilos com herança. */
 import { arvore, filho, type No } from './arvore';
 import { lerParte, type Pacote } from './pacote';
 
@@ -72,7 +72,7 @@ export async function lerEstilosOdf({ zip, xml }: Pacote): Promise<EstilosOdf> {
         else if (s.nome === 'default-style') padroes.set(s.a.family ?? '', s);
         else {
           // A numeração dos títulos é uma só, e nos arquivos antigos não tem nome.
-          const nome = s.a['style:name'] ?? (s.nome === 'outline-style' ? 'Outline' : '');
+          const nome = s.a['style:name'] ?? s.a['draw:name'] ?? (s.nome === 'outline-style' ? 'Outline' : '');
           if (nome) outras.set(`${s.nome}:${nome}`, s);
         }
       }

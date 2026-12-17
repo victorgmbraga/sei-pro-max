@@ -142,12 +142,12 @@ describe('conteúdo do leitor', () => {
   it('PDF usa o leitor do navegador (sem sandbox), no mesmo endereço do SEI', () => {
     expect(conteudoDe(doc({ formato: 'pdf', externo: true }))).toMatchObject({ tipo: 'quadro', sandbox: false });
   });
-  it('planilha e documento de texto abrem no painel; formato desconhecido, só se a pessoa pedir; vídeo, sigiloso e arquivo enorme, pelo SEI', () => {
+  it('planilha, documento de texto e apresentação abrem no painel; formato desconhecido, só se a pessoa pedir; vídeo, sigiloso e arquivo enorme, pelo SEI', () => {
     const { linkConteudo: url, ...semSrc } = doc({ externo: true, formato: 'planilha' });
     const anexo = (o: Partial<DocumentoProcesso>) => conteudoDe({ ...semSrc, linkAnexo: url!, ...o });
     expect(anexo({})).toEqual({ tipo: 'anexo', automatico: true, url });
     expect(anexo({ formato: 'zip' })).toEqual({ tipo: 'anexo', automatico: false, url });
-    for (const o of [{ titulo: 'Anexo custos.xlsx' }, { titulo: 'Minuta.DOCX' }, { titulo: 'Mapa.ods' }, { titulo: 'Minuta.odt' }, { formato: 'word' }, { formato: 'docx' }, { formato: 'ods' }, { formato: 'odt' }]) expect(anexo({ formato: 'zip', ...o }), JSON.stringify(o)).toMatchObject({ automatico: true });
+    for (const o of [{ titulo: 'Anexo custos.xlsx' }, { titulo: 'Minuta.DOCX' }, { titulo: 'Mapa.ods' }, { titulo: 'Minuta.odt' }, { titulo: 'Aula.pptx' }, { titulo: 'Aula.PPSX' }, { titulo: 'Aula.odp' }, { formato: 'word' }, { formato: 'docx' }, { formato: 'ods' }, { formato: 'odt' }, { formato: 'powerpoint' }, { formato: 'pptx' }, { formato: 'odp' }]) expect(anexo({ formato: 'zip', ...o }), JSON.stringify(o)).toMatchObject({ automatico: true });
     for (const o of [{ formato: 'video' }, { nivel: 'sigiloso' }, { tamanhoAnexo: 26 * 1024 * 1024 }, { cancelado: true }, { formato: 'pdf' }] as const)
       expect(anexo(o), JSON.stringify(o)).toMatchObject({ tipo: 'indisponivel', url });
   });

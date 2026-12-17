@@ -50,6 +50,10 @@ export interface Paragrafo {
   /** Múltiplo da altura da letra. */
   entrelinha?: number;
   fundo?: string;
+  /** Letra do parágrafo, quando não é a do documento (slides): dá a altura da linha e o marcador. */
+  estilo?: EstiloTexto;
+  /** Só o que o marcador tem de diferente do parágrafo. */
+  estiloMarcador?: EstiloTexto;
   itens: Array<Trecho | Imagem>;
 }
 
@@ -146,14 +150,20 @@ export function tipoDaImagem(b: Uint8Array): string | null {
   return null;
 }
 
-/** As imagens de dentro do arquivo, com teto por imagem e no total. */
+/** As imagens de dentro do arquivo, com teto por imagem e no total. A mesma imagem (logotipo, fundo) é lida uma vez. */
 export function leitorDeImagens(zip: Zip): DocumentoTexto['imagem'] {
+  const prontas = new Map<string, Promise<Blob | null>>();
   let lidos = 0;
-  return async (nome) => {
+  const ler = async (nome: string): Promise<Blob | null> => {
     if (!zip.tem(nome) || lidos > MAX_IMAGENS) return null;
     const { bytes, cortado } = await zip.bytes(nome, MAX_IMAGEM);
     lidos += bytes.length;
     const tipo = cortado ? null : tipoDaImagem(bytes);
     return tipo ? new Blob([bytes as Uint8Array<ArrayBuffer>], { type: tipo }) : null;
+  };
+  return (nome) => {
+    let p = prontas.get(nome);
+    if (!p) prontas.set(nome, (p = ler(nome)));
+    return p;
   };
 }

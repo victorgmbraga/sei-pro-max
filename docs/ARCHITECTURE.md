@@ -197,24 +197,31 @@ A interface só conhece o contrato `FonteDados` (`src/adaptadores/fonte.ts`). H�
   página não bloqueia o `<style>` posto pelo content script (e2e com `style-src 'none'`).
 - O `usePrefereEscuro` saiu de `App.tsx` para `ui/tema.ts` (com `temaEfetivo`), usado também pelo leitor.
 
-### 3.6 Planilhas (.xlsx, .ods) e documentos de texto (.docx, .odt) no leitor (17/12/2026)
+### 3.6 Planilhas (.xlsx, .ods), documentos de texto (.docx, .odt) e apresentações (.pptx, .odp) no leitor (17/12/2026)
 
 - **De onde vem o arquivo** (`adaptadores/sei/anexos.ts`): para anexo que o navegador não mostra, a árvore deixa
   `Nos[n].src` vazio e põe o link em `Nos[n].html`. O `sei-nucleo` não lê esse campo; o adaptador o lê da página já
   carregada (sem mudar o núcleo). `DocumentoProcesso` ganhou `linkAnexo` e `tamanhoAnexo`; `FonteDados`, `baixarAnexo`.
-- **Leitura** (`dominio/ooxml/`, sem DOM nem rede): `pacote.ts` (abre o arquivo e decide pelo conteúdo se é planilha ou
-  texto), `zip.ts` (índice central e `DecompressionStream`), `xml.ts`
+- **Leitura** (`dominio/ooxml/`, sem DOM nem rede): `pacote.ts` (abre o arquivo e decide pelo conteúdo se é planilha,
+  texto ou apresentação), `zip.ts` (índice central e `DecompressionStream`), `xml.ts`
   (varredura em sequência), `formato.ts` (códigos de formato em pt-BR), `xlsx.ts` (abas, estilos, células, mesclas),
   `docx.ts` (parágrafos, estilos herdados, listas, tabelas, campos, notas, cabeçalho e rodapé, imagens).
   Para o LibreOffice, `ods.ts` e `odt.ts`, com os estilos em `odf.ts`. Os dois formatos de cada tipo saem no mesmo modelo
   (`grade.ts` para planilha, `texto.ts` para documento), então a tela é uma só. O .ods guarda o texto já formatado de
   cada célula: é ele que aparece, sem passar por `formato.ts`.
+  Apresentação: `pptx.ts` (herança slide, leiaute, mestre e tema; cores com brilho e tom; grupos; estilos de tabela) e
+  `odp.ts` (estilos e página mestra; o texto passa pelo `odt.ts`), no modelo de `slides.ts`: cada slide é uma lista de
+  elementos com posição em px da página, e o contorno das formas é um `d` de SVG feito só de comandos e números. Das
+  centenas de formas prontas, `formaPronta` desenha as comuns; as demais viram retângulo. Os dois formatos foram
+  comparados, slide a slide, com o desenho do LibreOffice.
   Código próprio em vez de SheetJS, ExcelJS ou Mammoth: centenas de KB a mais num content script que carrega em toda tela do SEI,
   para usar só a leitura.
-- **Tela** (`ui/workspace/LeitorAnexo.tsx`, que baixa e escolhe `LeitorPlanilha.tsx` ou `LeitorTexto.tsx`):
+- **Tela** (`ui/workspace/LeitorAnexo.tsx`, que baixa e escolhe `LeitorPlanilha.tsx`, `LeitorTexto.tsx` ou
+  `LeitorSlides.tsx`):
   `ConteudoDocumento` do tipo `anexo`. O documento de texto é uma folha clara com as cores do arquivo; no tema escuro leva o filtro de
   `ui/documentoEscuro.ts`. Cada aba é lida ao ser aberta e
-  desenhada em lotes de cerca de 6.000 células. `automatico: false` (formato que o SEI não informa): nada é
+  desenhada em lotes de cerca de 6.000 células. Cada slide é lido do arquivo quando chega perto da tela e desenhado no
+  tamanho original, reduzido por `transform` para caber no painel; as cores não mudam no tema escuro, como num PDF. `automatico: false` (formato que o SEI não informa): nada é
   baixado até a pessoa pedir.
 
 ## 4. O que não foi feito de propósito

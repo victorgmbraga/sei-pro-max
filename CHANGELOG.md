@@ -88,8 +88,14 @@ Mudanças deste fork. O histórico do SEI Pro original está nas releases do ups
   demonstração), aviso de Privacidade em Configurações atualizado com o que é guardado e com as ações de escrita.
 
 ### Adicionado
+- **Apresentações .pptx e .odp no leitor** (painel e tela cheia): os slides um abaixo do outro, com fundo, formas, texto,
+  listas, tabelas e imagens no lugar em que estão no arquivo, herdando o modelo (mestre, leiaute e tema), e as anotações
+  do apresentador recolhidas embaixo de cada um. As cores são as do arquivo nos dois temas. Slide oculto não aparece, mas é
+  contado. Só leitura, lido no próprio navegador, sem biblioteca externa. Animação, transição, vídeo, som, sombra e
+  comentário não aparecem; gráfico e objeto incorporado viram um quadro "só no arquivo original"; forma rara pode
+  sair como retângulo. `.ppt`, `.fodp` e arquivo com senha só baixando.
 - **Planilhas .ods e documentos .odt no leitor** (LibreOffice), com a mesma apresentação e os mesmos limites do .xlsx e do
-  .docx. Na planilha, os valores saem com o formato em que o arquivo foi salvo. Apresentação e desenho do LibreOffice,
+  .docx. Na planilha, os valores saem com o formato em que o arquivo foi salvo. Desenho do LibreOffice (.odg),
   `.fods`, `.fodt` e arquivo com senha só baixando.
 - **Documentos .docx no leitor** (painel e tela cheia): títulos, listas numeradas, alinhamento, negrito e afins, cores,
   tabelas com mesclas, imagens, notas, cabeçalho e rodapé. O texto corre na largura do painel, sem a paginação do Word;

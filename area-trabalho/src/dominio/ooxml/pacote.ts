@@ -1,5 +1,5 @@
 /**
- * Abre o arquivo e diz o que ele é: .xlsx e .docx (Open Packaging: partes e relações entre elas) ou .ods e .odt
+ * Abre o arquivo e diz o que ele é: .xlsx, .docx e .pptx (Open Packaging: partes e relações entre elas) ou .ods, .odt e .odp
  * (OpenDocument: tudo em `content.xml`).
  */
 import { ErroArquivo } from './erro';
@@ -21,8 +21,8 @@ export interface Relacao {
 }
 
 export interface Pacote {
-  tipo: 'planilha' | 'texto';
-  /** `ooxml`: .xlsx, .docx. `odf`: .ods, .odt. */
+  tipo: 'planilha' | 'texto' | 'slides';
+  /** `ooxml`: .xlsx, .docx, .pptx. `odf`: .ods, .odt, .odp. */
   formato: 'ooxml' | 'odf';
   zip: Zip;
   principal: string;
@@ -66,14 +66,14 @@ export async function relacoes(zip: Zip, nome: string): Promise<Relacao[]> {
 
 /** Arquivo que o painel não abre: diz o que parece ser, para a pessoa saber o que fazer. */
 function recusar(bytes: Uint8Array, zip?: Zip): ErroArquivo {
-  const so = 'O painel só abre .xlsx, .docx, .ods e .odt: baixe-o pelo SEI.';
-  if (bytes[0] === 0xd0 && bytes[1] === 0xcf) return new ErroArquivo(`O arquivo está no formato antigo do Office (.xls ou .doc) ou protegido por senha. ${so}`);
+  const so = 'O painel só abre .xlsx, .docx, .pptx, .ods, .odt e .odp: baixe-o pelo SEI.';
+  if (bytes[0] === 0xd0 && bytes[1] === 0xcf) return new ErroArquivo(`O arquivo está no formato antigo do Office (.xls, .doc ou .ppt) ou protegido por senha. ${so}`);
   if (zip?.tem('xl/workbook.bin')) return new ErroArquivo(`O arquivo está no formato binário do Excel (.xlsb). ${so}`);
-  if (zip?.tem('content.xml')) return new ErroArquivo(`O arquivo é do LibreOffice, mas não é planilha nem documento de texto. ${so}`);
-  return new ErroArquivo('Este arquivo não é uma planilha (.xlsx, .ods) nem um documento de texto (.docx, .odt). Baixe-o pelo SEI para abrir.');
+  if (zip?.tem('content.xml')) return new ErroArquivo(`O arquivo é do LibreOffice, mas não é planilha, documento de texto nem apresentação. ${so}`);
+  return new ErroArquivo('Este arquivo não é uma planilha (.xlsx, .ods), um documento de texto (.docx, .odt) nem uma apresentação (.pptx, .odp). Baixe-o pelo SEI para abrir.');
 }
 
-/** .ods e .odt. O arquivo protegido por senha também é um zip: as partes é que estão cifradas, e o manifesto diz. */
+/** .ods, .odt e .odp. O arquivo protegido por senha também é um zip: as partes é que estão cifradas, e o manifesto diz. */
 async function abrirOdf(bytes: Uint8Array, zip: Zip): Promise<Pacote> {
   let cifrado = false;
   if (zip.tem('META-INF/manifest.xml')) percorrerXml(await lerParte(zip, 'META-INF/manifest.xml'), { abre: (n) => void (cifrado ||= n === 'encryption-data'), parar: () => cifrado });
@@ -91,8 +91,9 @@ async function abrirOdf(bytes: Uint8Array, zip: Zip): Promise<Pacote> {
       },
       parar: () => !!conteudo,
     }, corpo);
-  if (conteudo !== 'spreadsheet' && conteudo !== 'text') throw recusar(bytes, zip);
-  return { tipo: conteudo === 'text' ? 'texto' : 'planilha', formato: 'odf', zip, principal: 'content.xml', xml, cortado };
+  const tipo = ({ spreadsheet: 'planilha', text: 'texto', presentation: 'slides' } as Record<string, Pacote['tipo'] | undefined>)[conteudo];
+  if (!tipo) throw recusar(bytes, zip);
+  return { tipo, formato: 'odf', zip, principal: 'content.xml', xml, cortado };
 }
 
 /** Abre o arquivo e decide o que ele é pelo CONTEÚDO (o SEI nem sempre diz o formato do anexo). */
@@ -100,12 +101,13 @@ export async function abrirPacote(bytes: Uint8Array): Promise<Pacote> {
   if (bytes[0] !== 0x50 || bytes[1] !== 0x4b) throw recusar(bytes);
   const zip = abrirZip(bytes);
   const principal =
-    (await relacoes(zip, '')).find((r) => r.tipo === 'officeDocument' && !r.externa)?.alvo ?? ['xl/workbook.xml', 'word/document.xml'].find((n) => zip.tem(n)) ?? '';
+    (await relacoes(zip, '')).find((r) => r.tipo === 'officeDocument' && !r.externa)?.alvo ?? ['xl/workbook.xml', 'word/document.xml', 'ppt/presentation.xml'].find((n) => zip.tem(n)) ?? '';
   if (!principal && (zip.tem('META-INF/manifest.xml') || zip.tem('content.xml'))) return abrirOdf(bytes, zip);
   if (!zip.tem(principal) || !/\.xml$/i.test(principal)) throw recusar(bytes, zip);
   const xml = await lerParte(zip, principal);
   let raiz = '';
   percorrerXml(xml, { abre: (n) => void (raiz ||= n), parar: () => !!raiz });
-  if (raiz !== 'workbook' && raiz !== 'document') throw recusar(bytes, zip);
-  return { tipo: raiz === 'workbook' ? 'planilha' : 'texto', formato: 'ooxml', zip, principal, xml, cortado: false };
+  const tipo = ({ workbook: 'planilha', document: 'texto', presentation: 'slides' } as Record<string, Pacote['tipo'] | undefined>)[raiz];
+  if (!tipo) throw recusar(bytes, zip);
+  return { tipo, formato: 'ooxml', zip, principal, xml, cortado: false };
 }

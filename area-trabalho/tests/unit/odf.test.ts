@@ -237,12 +237,12 @@ describe('estrutura do .odt', () => {
 
 describe('arquivo ODF que o painel não abre', () => {
   const recusa = (b: Uint8Array) => abrirPacote(b).then(() => 'abriu', (e: Error) => `${e.name}: ${e.message}`);
-  it('senha, apresentação e zip qualquer', async () => {
+  it('senha, desenho e zip qualquer', async () => {
     const cifrado = '<manifest:manifest><manifest:file-entry manifest:full-path="content.xml"><manifest:encryption-data/></manifest:file-entry></manifest:manifest>';
     expect(await recusa(montarZip({ 'META-INF/manifest.xml': cifrado, 'content.xml': 'lixo' }))).toMatch(/^ErroArquivo: .*protegido por senha/);
     // Versões novas do LibreOffice cifram o arquivo inteiro numa parte só.
     expect(await recusa(montarZip({ 'META-INF/manifest.xml': cifrado, 'encrypted-package': 'lixo' }))).toMatch(/protegido por senha/);
-    expect(await recusa(odf('presentation', ''))).toMatch(/não é planilha nem documento de texto/);
+    expect(await recusa(odf('drawing', ''))).toMatch(/não é planilha, documento de texto nem apresentação/);
     expect(await recusa(montarZip({ 'META-INF/manifest.xml': MANIFESTO, 'a.txt': 'x' }))).toMatch(/não é uma planilha/);
   });
   it('truncado em qualquer ponto: erro de arquivo, nunca outro', async () => {

@@ -17,14 +17,14 @@ import { numero } from '../formato';
 const BLOCOS_POR_LOTE = 300;
 const ALINHAR = { esquerda: 'left', centro: 'center', direita: 'right', justificado: 'justify' } as const;
 
-const LerImagem = createContext<DocumentoTexto['imagem']>(async () => null);
+export const LerImagem = createContext<DocumentoTexto['imagem']>(async () => null);
 
 function familia(fonte: string): string {
   const generica = /times|georgia|cambria|garamond|roman|book|serif/i.test(fonte) && !/sans/i.test(fonte) ? 'serif' : /courier|consol|mono/i.test(fonte) ? 'monospace' : 'sans-serif';
   return `"${fonte}", ${generica}`;
 }
 
-function estiloDe(e: EstiloTexto): JSX.CSSProperties {
+export function estiloDe(e: EstiloTexto): JSX.CSSProperties {
   const linha = [e.sublinhado && 'underline', e.riscado && 'line-through'].filter(Boolean).join(' ');
   const cor = e.cor ?? (e.realce ? textoSobre(e.realce) : undefined);
   return {
@@ -39,14 +39,15 @@ function estiloDe(e: EstiloTexto): JSX.CSSProperties {
   };
 }
 
-function ImagemDoArquivo({ i }: { i: Imagem }) {
+/** Endereço `blob:` de uma imagem de dentro do arquivo, que vale enquanto quem pediu estiver na tela. */
+export function useImagem(nome: string): { url: string | null; falhou: boolean; falhar: () => void } {
   const ler = useContext(LerImagem);
   const [url, setUrl] = useState<string | null>(null);
   const [falhou, setFalhou] = useState(false);
   useEffect(() => {
     let vale = true;
     let criada: string | null = null;
-    ler(i.imagem).then(
+    ler(nome).then(
       (b) => {
         if (!vale) return;
         if (b) setUrl((criada = URL.createObjectURL(b)));
@@ -62,10 +63,15 @@ function ImagemDoArquivo({ i }: { i: Imagem }) {
       vale = false;
       if (criada) URL.revokeObjectURL(criada);
     };
-  }, [i, ler]);
+  }, [nome, ler]);
+  return { url, falhou, falhar: () => setFalhou(true) };
+}
+
+function ImagemDoArquivo({ i }: { i: Imagem }) {
+  const { url, falhou, falhar } = useImagem(i.imagem);
   if (falhou) return <span class="sem-imagem">[imagem{i.alt ? `: ${i.alt}` : ''}]</span>;
   if (!url) return null;
-  return <img src={url} alt={i.alt || 'Imagem do documento'} width={i.largura || undefined} onError={() => setFalhou(true)} />;
+  return <img src={url} alt={i.alt || 'Imagem do documento'} width={i.largura || undefined} onError={falhar} />;
 }
 
 function TrechoDoTexto({ t }: { t: Trecho }) {
@@ -84,6 +90,7 @@ function ParagrafoDoTexto({ p }: { p: Paragrafo }) {
   // Recuo deslocado maior que o da esquerda puxaria o texto para fora da folha.
   const primeira = Math.max(p.primeira ?? 0, -(p.esquerda ?? 0));
   const estilo: JSX.CSSProperties = {
+    ...(p.estilo ? estiloDe(p.estilo) : {}),
     marginTop: p.antes ?? 0,
     marginBottom: p.depois ?? 0,
     ...(p.alinhar ? { textAlign: ALINHAR[p.alinhar] } : {}),
@@ -96,7 +103,7 @@ function ParagrafoDoTexto({ p }: { p: Paragrafo }) {
   const dentro = (
     <>
       {p.marcador && (
-        <span class="marcador" style={{ minWidth: Math.max(deslocado, 14) }}>
+        <span class="marcador" style={{ ...(p.estiloMarcador ? estiloDe(p.estiloMarcador) : {}), minWidth: Math.max(deslocado, 14) }}>
           {p.marcador}
         </span>
       )}
@@ -139,7 +146,7 @@ function TabelaDoTexto({ t }: { t: TabelaTexto }) {
   );
 }
 
-function Blocos({ blocos }: { blocos: Bloco[] }) {
+export function Blocos({ blocos }: { blocos: Bloco[] }) {
   return (
     <>
       {blocos.map((b, i) =>

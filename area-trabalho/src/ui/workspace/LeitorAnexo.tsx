@@ -1,6 +1,6 @@
 /**
  * Anexo que o navegador não mostra e o painel sabe ler: baixa o arquivo do SEI (o mesmo link do "baixar"), vê pelo
- * conteúdo se é planilha (.xlsx, .ods) ou texto (.docx, .odt) e entrega ao leitor certo. Só em memória: fechar o documento descarta tudo.
+ * conteúdo se é planilha (.xlsx, .ods), texto (.docx, .odt) ou apresentação (.pptx, .odp) e entrega ao leitor certo. Só em memória: fechar o documento descarta tudo.
  */
 import { useEffect, useState } from 'preact/hooks';
 import type { DocumentoProcesso } from '../../dominio/detalhe';
@@ -9,21 +9,26 @@ import type { Planilha } from '../../dominio/ooxml/grade';
 import type { DocumentoTexto } from '../../dominio/ooxml/texto';
 import { lerPlanilhaOdf } from '../../dominio/ooxml/ods';
 import { lerDocumentoOdf } from '../../dominio/ooxml/odt';
+import { lerApresentacaoOdf } from '../../dominio/ooxml/odp';
 import { abrirPacote } from '../../dominio/ooxml/pacote';
+import { lerApresentacao } from '../../dominio/ooxml/pptx';
+import type { Apresentacao } from '../../dominio/ooxml/slides';
 import { lerPlanilha } from '../../dominio/ooxml/xlsx';
 import { registrarFalha, sessaoExpirada } from '../../seguranca/registro';
 import { Botao, Carregando, Vazio } from '../componentes/basicos';
 import { useWorkspace } from '../contexto';
 import { BotaoBaixar, mensagemDoAnexo, type Leitura, type TipoAnexo } from './anexo';
 import { LeitorPlanilha } from './LeitorPlanilha';
+import { LeitorSlides } from './LeitorSlides';
 import { LeitorTexto } from './LeitorTexto';
 
-type Arquivo = { tipo: 'planilha'; planilha: Planilha } | { tipo: 'texto'; documento: DocumentoTexto };
+type Arquivo = { tipo: 'planilha'; planilha: Planilha } | { tipo: 'texto'; documento: DocumentoTexto } | { tipo: 'slides'; apresentacao: Apresentacao };
 
 async function abrirArquivo(bytes: Uint8Array): Promise<Arquivo> {
   const pacote = await abrirPacote(bytes);
   const odf = pacote.formato === 'odf';
   if (pacote.tipo === 'planilha') return { tipo: 'planilha', planilha: await (odf ? lerPlanilhaOdf : lerPlanilha)(pacote) };
+  if (pacote.tipo === 'slides') return { tipo: 'slides', apresentacao: await (odf ? lerApresentacaoOdf : lerApresentacao)(pacote) };
   return { tipo: 'texto', documento: await (odf ? lerDocumentoOdf : lerDocumento)(pacote) };
 }
 
@@ -71,7 +76,7 @@ export function LeitorAnexo({ d, automatico, url, escuro, aoIdentificar }: { d: 
           </>
         }
       >
-        O SEI não informa o tipo deste arquivo. Se for uma planilha (.xlsx ou .ods) ou um documento de texto (.docx ou .odt), dá para abrir aqui.
+        O SEI não informa o tipo deste arquivo. Se for uma planilha (.xlsx ou .ods), um documento de texto (.docx ou .odt) ou uma apresentação (.pptx ou .odp), dá para abrir aqui.
       </Vazio>
     );
   if (arquivo.estado === 'erro')
@@ -98,5 +103,7 @@ export function LeitorAnexo({ d, automatico, url, escuro, aoIdentificar }: { d: 
       </div>
     );
   const { dados } = arquivo;
-  return dados.tipo === 'planilha' ? <LeitorPlanilha planilha={dados.planilha} url={url} /> : <LeitorTexto documento={dados.documento} escuro={escuro} />;
+  if (dados.tipo === 'planilha') return <LeitorPlanilha planilha={dados.planilha} url={url} />;
+  if (dados.tipo === 'slides') return <LeitorSlides apresentacao={dados.apresentacao} />;
+  return <LeitorTexto documento={dados.documento} escuro={escuro} />;
 }

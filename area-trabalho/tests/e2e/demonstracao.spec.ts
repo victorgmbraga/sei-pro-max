@@ -1342,3 +1342,26 @@ test('modo Lista: especificação em destaque, número e tipo embaixo; no Acompa
     await p.screenshot({ path: `${process.env.CAPTURAS}/lista-acomp-painel.png` });
   }
 });
+
+test('modo Tabela: destaque na especificação, no acompanhamento (na visão dele) ou, sem essas colunas, no número', async ({ ext }) => {
+  const p = await ext.contexto.newPage();
+  await p.goto(`chrome-extension://${ext.id}/html/area-trabalho-demo.html?rapido`);
+  const ws = workspace(p);
+  const linha = ws.locator('.sm-linha').first();
+  await expect(linha.locator('.destaque')).toHaveCount(1);
+  await expect(linha.locator('.protocolo')).not.toHaveClass(/destaque/);
+  if (process.env.CAPTURAS) await p.screenshot({ path: `${process.env.CAPTURAS}/tabela-recebidos.png` });
+
+  await ws.getByRole('navigation').getByRole('button', { name: /Acompanhamento especial/ }).click();
+  await expect(linha.locator('.destaque')).toHaveCount(1);
+  await expect(linha.locator('.destaque')).toHaveClass(/acompanhamento/);
+  if (process.env.CAPTURAS) await p.screenshot({ path: `${process.env.CAPTURAS}/tabela-acomp.png` });
+
+  await ws.getByRole('navigation').getByRole('button', { name: /Recebidos/ }).first().click();
+  await p.evaluate(() => {
+    const { ws } = (globalThis as unknown as { __seiProMax: { ws: { mudarPrefs: (x: unknown) => void } } }).__seiProMax;
+    ws.mudarPrefs({ colunas: ['tipo', 'responsavel'] });
+  });
+  await expect(linha.locator('.destaque')).toHaveCount(1);
+  await expect(linha.locator('.protocolo')).toHaveClass(/destaque/);
+});

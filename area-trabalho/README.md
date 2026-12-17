@@ -12,8 +12,8 @@ alterna entre as duas. É parte deste fork do SEI Pro e reaproveita a leitura do
 
 ## No processo e no quadro
 
-- **Modo Lista** (tecla `2`): a especificação vem em destaque, com número e tipo embaixo. No Acompanhamento especial, o
-  destaque é o grupo e a observação do acompanhamento.
+- **Tabela** e **Lista** (teclas `1` e `2`): a especificação tem mais destaque que o número e o tipo. No Acompanhamento
+  especial, o destaque maior é o grupo e a observação do acompanhamento.
 - **Documentos**: um clique abre o documento no leitor; outro clique no mesmo documento o fecha.
 - **Ações** (botão no cabeçalho do processo ou tecla `a`): o menu mostra só o que o SEI oferece no processo. Cada ação
   passa por prévia e confirmação. **Incluir documento** cria o documento (tipo, descrição, nome na árvore, número,

@@ -176,8 +176,10 @@
 .sm-linha[aria-selected="true"] { background: var(--sm-selecao); }
 .sm-linha.focada { box-shadow: inset 3px 0 0 var(--sm-acento); }
 .sm-linha.aberta { background: var(--sm-acento-suave); }
-.sm-linha .protocolo { font-family: var(--sm-fonte-mono); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-.sm-linha.nao-visto .protocolo { font-weight: 700; color: var(--sm-texto); }
+.sm-linha .protocolo { font-family: var(--sm-fonte-mono); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; color: var(--sm-texto-suave); }
+.sm-linha .destaque { font-weight: var(--sm-peso-medio); color: var(--sm-texto); }
+.sm-linha .destaque.acompanhamento { font-weight: var(--sm-peso-forte); }
+.sm-linha.nao-visto .destaque { font-weight: 700; }
 .sm-linha .ponto-novo { width: 7px; height: 7px; border-radius: 50%; background: var(--sm-acento); flex: none; }
 .sm-linha .chk, .sm-tabela .cab .chk { justify-content: center; padding: 0; }
 .sm-linha input[type="checkbox"], .sm-tabela .cab input[type="checkbox"] { width: 14px; height: 14px; margin: 0; accent-color: var(--sm-acento); cursor: pointer; }

@@ -78,7 +78,7 @@ function Sinais({ p, fora }: { p: Processo; fora: boolean }) {
   );
 }
 
-function Celula({ coluna, p, ctx, nota }: { coluna: ColunaLista; p: Processo; ctx: ReturnType<typeof useDerivados>['ctx']; nota?: boolean }) {
+function Celula({ coluna, p, ctx, nota, destaque }: { coluna: ColunaLista; p: Processo; ctx: ReturnType<typeof useDerivados>['ctx']; nota?: boolean; destaque?: boolean }) {
   const ws = useWorkspace();
   const fora = useStore(ws.store, (e) => e.foraDaCaixa.has(p.id));
   switch (coluna) {
@@ -86,9 +86,8 @@ function Celula({ coluna, p, ctx, nota }: { coluna: ColunaLista; p: Processo; ct
       const obs = observacaoDoAcompanhamento(p);
       return (
         <div role="gridcell" title={dicaDoAcompanhamento(p)}>
-          <span class="sm-trunca">
-            {p.acompanhamentoGrupo || <span class="sm-fraco">Sem grupo</span>}
-            {obs && <span class="sm-suave"> · {obs}</span>}
+          <span class="destaque acompanhamento sm-trunca">
+            {[p.acompanhamentoGrupo, obs].filter(Boolean).join(' · ') || <span class="sm-fraco">Sem grupo</span>}
           </span>
         </div>
       );
@@ -96,14 +95,14 @@ function Celula({ coluna, p, ctx, nota }: { coluna: ColunaLista; p: Processo; ct
     case 'tipo':
       return (
         <div role="gridcell" title={p.tipo}>
-          <span class="sm-trunca">{p.tipo || <span class="sm-fraco">—</span>}</span>
+          <span class="sm-trunca sm-suave">{p.tipo || <span class="sm-fraco">—</span>}</span>
         </div>
       );
     case 'especificacao':
       return (
         <div role="gridcell" title={p.sigiloso ? 'Sigiloso' : p.especificacao}>
           {nota && <IndicadorNota id={p.id} /> /* Fase 2 · B */}
-          <span class="sm-trunca sm-suave">{p.sigiloso ? <em>Sigiloso</em> : p.especificacao || '—'}</span>
+          <span class={`sm-trunca${destaque ? ' destaque' : ''}`}>{p.sigiloso ? <em>Sigiloso</em> : p.especificacao || '—'}</span>
         </div>
       );
     case 'responsavel':
@@ -192,6 +191,8 @@ function LinhaTabela({ p, topo, indice, colunas, grade, selecionada, focada, abe
   // Fase 2 · B: o indicador de nota local fica nos Sinais; sem essa coluna, no começo da Especificação; sem as duas,
   // junto do número (que então pode encurtar).
   const ondeNota = colunas.includes('sinais') ? 'sinais' : colunas.includes('especificacao') ? 'especificacao' : 'processo';
+  // Mesma hierarquia da lista compacta: o acompanhamento (só naquela visão), depois a especificação; sem as duas, o número.
+  const ondeDestaque = colunas.includes('acompanhamento') ? 'acompanhamento' : colunas.includes('especificacao') ? 'especificacao' : 'processo';
   return (
     <div
       id={idLinha(p.id)}
@@ -207,7 +208,7 @@ function LinhaTabela({ p, topo, indice, colunas, grade, selecionada, focada, abe
       </div>
       <div role="gridcell">
         {p.naoVisualizado && <span class="ponto-novo" title="Não visualizado" />}
-        <span class="protocolo" title={p.protocolo}>
+        <span class={`protocolo${ondeDestaque === 'processo' ? ' destaque' : ''}`} title={p.protocolo}>
           {p.protocolo}
         </span>
         <EstrelaFavorito id={p.id} /> {/* Fase 2 · B */}
@@ -221,7 +222,7 @@ function LinhaTabela({ p, topo, indice, colunas, grade, selecionada, focada, abe
         )}
       </div>
       {colunas.map((c) => (
-        <Celula key={c} coluna={c} p={p} ctx={ctx} nota={c === ondeNota} />
+        <Celula key={c} coluna={c} p={p} ctx={ctx} nota={c === ondeNota} destaque={c === ondeDestaque} />
       ))}
     </div>
   );

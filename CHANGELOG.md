@@ -88,6 +88,9 @@ Mudanças deste fork. O histórico do SEI Pro original está nas releases do ups
   demonstração), aviso de Privacidade em Configurações atualizado com o que é guardado e com as ações de escrita.
 
 ### Adicionado
+- **PDF integrado ao leitor**: abre sem a barra de ferramentas do navegador e na largura do painel. O botão
+  "Ferramentas do PDF", no cabeçalho do leitor, mostra a barra (número da página, miniaturas, girar, imprimir, baixar);
+  a escolha fica guardada e também está em Configurações → Aparência. Mostrar ou esconder reabre o PDF do começo.
 - **Apresentações .pptx e .odp no leitor** (painel e tela cheia): os slides um abaixo do outro, com fundo, formas, texto,
   listas, tabelas e imagens no lugar em que estão no arquivo, herdando o modelo (mestre, leiaute e tema), e as anotações
   do apresentador recolhidas embaixo de cada um. As cores são as do arquivo nos dois temas. Slide oculto não aparece, mas é

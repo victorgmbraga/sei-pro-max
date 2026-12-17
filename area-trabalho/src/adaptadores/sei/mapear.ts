@@ -173,7 +173,7 @@ export function conteudoDe(d: DocumentoProcesso): ConteudoDocumento {
     return { tipo: 'anexo', automatico: ARQUIVO_DE_ESCRITORIO.test(d.formato) || /\.(xlsx|docx|pptx|ppsx|ods|odt|odp)\b/i.test(d.titulo), url };
   }
   if (!d.linkConteudo) return baixar('O SEI não mostra este documento na tela. Baixe pelo SEI.');
-  if (d.formato === 'pdf') return { tipo: 'quadro', url: d.linkConteudo, sandbox: false };
+  if (d.formato === 'pdf') return { tipo: 'quadro', url: d.linkConteudo, sandbox: false, pdf: true };
   if (!d.externo) return { tipo: 'quadro', url: d.linkConteudo, sandbox: true, escurecivel: true };
   return { tipo: 'quadro', url: d.linkConteudo, sandbox: true };
 }

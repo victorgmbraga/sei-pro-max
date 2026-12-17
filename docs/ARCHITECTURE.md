@@ -224,6 +224,14 @@ A interface só conhece o contrato `FonteDados` (`src/adaptadores/fonte.ts`). H�
   tamanho original, reduzido por `transform` para caber no painel; as cores não mudam no tema escuro, como num PDF. `automatico: false` (formato que o SEI não informa): nada é
   baixado até a pessoa pedir.
 
+### 3.7 PDF no leitor (17/12/2026)
+
+Continua no leitor do Chromium, sem PDF.js (mais de 1 MB e uma biblioteca lendo arquivo de terceiros, para ganhar só
+aparência). `ui/leitorPdf.ts` acrescenta `#toolbar=0&navpanes=0&view=FitH` ao link que o SEI entregou: o que vem depois do
+`#` não vai ao servidor, então o link assinado não muda. Preferência `ferramentasPdf` (desligada por padrão). O leitor só
+lê essas opções ao abrir, por isso trocar a preferência refaz o quadro e pede o PDF ao SEI outra vez. O fundo em volta das páginas é do
+navegador e não segue o tema.
+
 ## 4. O que não foi feito de propósito
 
 - **Escrita só com prévia e confirmação** (Entregas 2 e 3): anotação, andamento, atribuir, acompanhamento, marcador,

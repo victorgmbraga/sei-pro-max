@@ -105,8 +105,9 @@ export type ConteudoDocumento =
   /**
    * Página do SEI (mesma origem) num quadro. `sandbox` desliga scripts (documento HTML gerado no SEI). `escurecivel`:
    * documento HTML gerado no SEI, que acompanha o tema escuro do workspace (`ui/documentoEscuro.ts`).
+   * `pdf`: mostrado pelo leitor do navegador, com ou sem a barra dele (`ui/leitorPdf.ts`).
    */
-  | { tipo: 'quadro'; url: string; sandbox: boolean; escurecivel?: boolean }
+  | { tipo: 'quadro'; url: string; sandbox: boolean; escurecivel?: boolean; pdf?: boolean }
   /** HTML já higienizado (só na demonstração). Vai num quadro `sandbox` sem scripts. */
   | { tipo: 'html'; html: string }
   /**

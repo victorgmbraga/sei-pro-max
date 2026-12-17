@@ -413,10 +413,14 @@ const ANEXO = '26976';
 const ARQUIVOS_DO_ANEXO = { xlsx: 'planilha-ficticia.xlsx', docx: 'texto-ficticio.docx', ods: 'planilha-ficticia.ods', odt: 'texto-ficticio.odt', pptx: 'slides-ficticios.pptx', odp: 'slides-ficticios.odp' };
 let tipoDoAnexo = 'xlsx';
 
+/** Anexos da árvore (`id_anexo`) com ícone de PDF. */
+const PDFS_DA_ARVORE = new Set(['26978', '26979', '26980', '26981']);
+
 function rotear(url, acao, responder, criados = 0) {
   if (acao === 'documento_download_anexo' && url.searchParams.get('id_anexo') === ANEXO) {
     return responder(200, 'application/octet-stream', readFileSync(new URL(`../tests/fixtures/${ARQUIVOS_DO_ANEXO[tipoDoAnexo]}`, import.meta.url)));
   }
+  if (acao === 'documento_download_anexo' && PDFS_DA_ARVORE.has(url.searchParams.get('id_anexo'))) return responder(200, 'application/pdf', pdfFicticio('Laudo ficticio do SEI falso.'));
   if (acao === 'documento_visualizar' || acao === 'documento_download_anexo') {
     return responder(200, 'text/html; charset=iso-8859-1', latin1(documentoFicticio(url.searchParams.get('id_documento') ?? '')));
   }

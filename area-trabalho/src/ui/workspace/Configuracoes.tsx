@@ -64,6 +64,9 @@ export function Configuracoes() {
         <Campo titulo="Documentos no tema escuro" ajuda="No tema escuro, os documentos gerados no SEI também ficam escuros no leitor; imagens mantêm as cores. Desligado, aparecem como no SEI.">
           <input type="checkbox" checked={p.documentosEscuros} onChange={() => ws.mudarPrefs({ documentosEscuros: !p.documentosEscuros })} aria-label="Documentos no tema escuro" />
         </Campo>
+        <Campo titulo="Ferramentas do PDF" ajuda="Mostra a barra do leitor de PDF do navegador: número da página, miniaturas, girar, imprimir e baixar. Desligado, o PDF ocupa todo o leitor.">
+          <input type="checkbox" checked={p.ferramentasPdf} onChange={() => ws.mudarPrefs({ ferramentasPdf: !p.ferramentasPdf })} aria-label="Ferramentas do PDF" />
+        </Campo>
         <Campo titulo="Densidade" ajuda="Compacta mostra mais processos por tela.">
           <Segmentado rotulo="Densidade" valor={p.densidade} opcoes={[['confortavel', 'Confortável'], ['compacta', 'Compacta']]} aoMudar={(densidade) => ws.mudarPrefs({ densidade })} />
         </Campo>

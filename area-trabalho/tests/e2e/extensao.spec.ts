@@ -977,3 +977,48 @@ test('PDF do processo no SEI falso: abrir o modo não pede nada; gerar é UM POS
   expect(download.suggestedFilename()).toBe('SEI-99906.713-630.000032_2025-82.pdf');
   expect(await pdfs()).toHaveLength(1);
 });
+
+test('PDF no leitor: sem a barra do navegador por padrão; o botão mostra e esconde; o pedido ao SEI não muda', async ({ ext }) => {
+  const p = await ext.contexto.newPage();
+  const pedidos: string[] = [];
+  p.on('request', (r) => {
+    if (r.url().includes('acao=documento_download_anexo')) pedidos.push(r.url().split('#')[0]!);
+  });
+  await p.goto(CONTROLE);
+  const ws = workspace(p);
+  await ws.getByRole('row').filter({ hasText: '012.00000178/2025-23' }).click();
+  await ws.locator('.sm-doc[data-doc="160180"]').click();
+  const quadro = ws.locator('.sm-leitor iframe');
+  const botao = ws.getByRole('button', { name: 'Ferramentas do PDF' });
+  // A barra é do leitor do Chromium, fora do alcance do teste: olha o desenho. No alto do quadro, papel branco ou barra escura.
+  const tela = await ext.contexto.newPage();
+  const alto = async () => {
+    const c = (await quadro.boundingBox())!;
+    const png = (await p.screenshot({ clip: { x: c.x + c.width * 0.75, y: c.y + 6, width: 4, height: 4 } })).toString('base64');
+    const claro = await tela.evaluate(async (b64) => {
+      const i = await createImageBitmap(new Blob([Uint8Array.from(atob(b64), (x) => x.charCodeAt(0))]));
+      const ctx = new OffscreenCanvas(1, 1).getContext('2d')!;
+      ctx.drawImage(i, 0, 0);
+      return ctx.getImageData(0, 0, 1, 1).data[0]!;
+    }, png);
+    return claro > 240 ? 'papel' : claro < 100 ? 'barra' : claro;
+  };
+  await expect(botao).toHaveAttribute('aria-pressed', 'false');
+  await expect(quadro).toHaveAttribute('src', /^[^#]+#toolbar=0&navpanes=0&view=FitH$/);
+  await expect.poll(alto).toBe('papel');
+  await botao.click();
+  await expect(botao).toHaveAttribute('aria-pressed', 'true');
+  await expect(quadro).toHaveAttribute('src', /#toolbar=1&/);
+  await expect.poll(alto).toBe('barra');
+  expect(new Set(pedidos).size, 'o mesmo endereço nas duas formas').toBe(1);
+  // Só o PDF tem o botão; a escolha é uma preferência e vale depois de recarregar.
+  await ws.locator('.sm-doc[data-doc="160173"]').click();
+  await expect(botao).toHaveCount(0);
+  await ws.getByRole('navigation').getByRole('button', { name: /Configurações/ }).click();
+  await expect(ws.getByRole('checkbox', { name: 'Ferramentas do PDF' })).toBeChecked();
+  await p.waitForTimeout(600);
+  await p.reload();
+  await ws.getByRole('row').filter({ hasText: '012.00000178/2025-23' }).click();
+  await ws.locator('.sm-doc[data-doc="160180"]').click();
+  await expect(quadro).toHaveAttribute('src', /#toolbar=1&/);
+});

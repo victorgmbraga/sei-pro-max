@@ -72,6 +72,8 @@ export interface Preferencias {
   registrarHistorico: boolean;
   /** No tema escuro, escurecer também os documentos gerados no SEI abertos no leitor (`ui/documentoEscuro.ts`). Ligado por padrão. */
   documentosEscuros: boolean;
+  /** Mostrar a barra do leitor de PDF do navegador (`ui/leitorPdf.ts`). Desligado por padrão. */
+  ferramentasPdf: boolean;
 }
 
 export const LIMITES = {
@@ -105,6 +107,7 @@ export function preferenciasPadrao(): Preferencias {
     roteiro: {},
     registrarHistorico: true,
     documentosEscuros: true,
+    ferramentasPdf: false,
   };
 }
 
@@ -158,6 +161,7 @@ export function normalizar(bruto: unknown): Preferencias {
     roteiro: normalizarMarcas(b.roteiro),
     registrarHistorico: b.registrarHistorico !== false,
     documentosEscuros: b.documentosEscuros !== false,
+    ferramentasPdf: b.ferramentasPdf === true,
   };
 }
 

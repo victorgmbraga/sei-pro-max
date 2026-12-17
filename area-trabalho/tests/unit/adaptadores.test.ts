@@ -3,6 +3,8 @@
  * `grade-controle/tests/fixtures/sei41`). Nada aqui faz rede.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { enderecoDoPdf } from '../../src/ui/leitorPdf';
+import { normalizar } from '../../src/persistencia/preferencias';
 import { lerTabelas } from '../../../grade-controle/src/leitura/tabela';
 import { lerLinhaCaixa } from '../../../sei-nucleo/src/dominio/caixa';
 import { lerArvore } from '../../../sei-nucleo/src/dominio/arvore';
@@ -140,7 +142,14 @@ describe('conteúdo do leitor', () => {
     }
   });
   it('PDF usa o leitor do navegador (sem sandbox), no mesmo endereço do SEI', () => {
-    expect(conteudoDe(doc({ formato: 'pdf', externo: true }))).toMatchObject({ tipo: 'quadro', sandbox: false });
+    expect(conteudoDe(doc({ formato: 'pdf', externo: true }))).toMatchObject({ tipo: 'quadro', sandbox: false, pdf: true });
+    const link = 'https://sei.exemplo.gov.br/sei/controlador.php?acao=x&infra_hash=0';
+    expect(enderecoDoPdf(link, false)).toBe(`${link}#toolbar=0&navpanes=0&view=FitH`);
+    expect(enderecoDoPdf(`${link}#velho`, true)).toBe(`${link}#toolbar=1&navpanes=0&view=FitH`);
+    expect(new URL(enderecoDoPdf(link, false)).search).toBe(new URL(link).search);
+  });
+  it('barra do PDF: escondida por padrão; só true explícito mostra', () => {
+    expect([normalizar({}), normalizar({ ferramentasPdf: 'sim' }), normalizar({ ferramentasPdf: true })].map((p) => p.ferramentasPdf)).toEqual([false, false, true]);
   });
   it('planilha, documento de texto e apresentação abrem no painel; formato desconhecido, só se a pessoa pedir; vídeo, sigiloso e arquivo enorme, pelo SEI', () => {
     const { linkConteudo: url, ...semSrc } = doc({ externo: true, formato: 'planilha' });

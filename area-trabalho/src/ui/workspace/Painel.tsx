@@ -21,6 +21,7 @@ import type { AbaPainel, Remoto } from '../../estado/workspace';
 import { Alerta, Botao, BotaoIcone, Esqueleto, Marcador, Selo, Vazio } from '../componentes/basicos';
 import { enderecoDeLogin } from '../../seguranca/urls';
 import { aplicarDocumentoEscuro, comFolhaEscura, FILTRO_DOCUMENTO_ESCURO } from '../documentoEscuro';
+import { enderecoDoPdf } from '../leitorPdf';
 import { temaEfetivo, usePrefereEscuro } from '../tema';
 import { useDerivados, useWorkspace } from '../contexto';
 import { numero, plural, prazoDe, ROTULO_NIVEL } from '../formato';
@@ -181,7 +182,7 @@ function Cabecalho({ p, detalhe, dadosVisiveis, alternarDados }: { p: Processo; 
 /** Filtro do quadro no tema escuro (`ui/documentoEscuro.ts`): o papel fica escuro, as imagens voltam pela folha de dentro. */
 const ESTILO_ESCURO = { filter: FILTRO_DOCUMENTO_ESCURO };
 
-function Quadro({ d, conteudo, escuro, aoIdentificar }: { d: DocumentoProcesso; conteudo: ConteudoDocumento; escuro: boolean; aoIdentificar: (tipo: TipoAnexo) => void }) {
+function Quadro({ d, conteudo, escuro, ferramentasPdf, aoIdentificar }: { d: DocumentoProcesso; conteudo: ConteudoDocumento; escuro: boolean; ferramentasPdf: boolean; aoIdentificar: (tipo: TipoAnexo) => void }) {
   const { titulo } = d;
   if (conteudo.tipo === 'anexo') return <LeitorAnexo key={d.id} d={d} automatico={conteudo.automatico} url={conteudo.url} escuro={escuro} aoIdentificar={aoIdentificar} />;
   if (conteudo.tipo === 'indisponivel') {
@@ -214,7 +215,9 @@ function Quadro({ d, conteudo, escuro, aoIdentificar }: { d: DocumentoProcesso; 
       />
     );
   }
-  return <QuadroDoSei key={conteudo.url} url={conteudo.url} sandbox={conteudo.sandbox} titulo={titulo} escurecivel={!!conteudo.escurecivel} escuro={escuro} />;
+  // Trocar só o que vem depois do `#` não muda um PDF já aberto: a `key` refaz o quadro.
+  const url = conteudo.pdf ? enderecoDoPdf(conteudo.url, ferramentasPdf) : conteudo.url;
+  return <QuadroDoSei key={url} url={url} sandbox={conteudo.sandbox} titulo={titulo} escurecivel={!!conteudo.escurecivel} escuro={escuro} />;
 }
 
 /**
@@ -286,6 +289,7 @@ function Leitor({ idProcesso, documentos, idDoc, fechavel = true }: { idProcesso
   const urlNova = conteudo.tipo === 'html' ? undefined : conteudo.url;
   // Tema escuro: só o documento gerado no SEI (ou o fictício da demonstração) e o documento de texto que o painel desenha acompanham, e só se a pessoa quiser.
   const prefsTema = useStore(ws.store, (e) => ({ tema: e.prefs.tema, documentosEscuros: e.prefs.documentosEscuros }));
+  const ferramentasPdf = useStore(ws.store, (e) => e.prefs.ferramentasPdf);
   const temaEscuro = temaEfetivo(prefsTema.tema, usePrefereEscuro()) === 'escuro';
   const escurecivel = conteudo.tipo === 'html' || (conteudo.tipo === 'anexo' && anexo?.id === d.id && anexo.tipo === 'texto') || (conteudo.tipo === 'quadro' && !!conteudo.escurecivel);
   const escuro = temaEscuro && escurecivel && prefsTema.documentosEscuros;
@@ -309,6 +313,9 @@ function Leitor({ idProcesso, documentos, idDoc, fechavel = true }: { idProcesso
             onClick={() => ws.mudarPrefs({ documentosEscuros: !prefsTema.documentosEscuros })}
           />
         )}
+        {conteudo.tipo === 'quadro' && conteudo.pdf && (
+          <BotaoIcone icone="ferramentas" rotulo="Ferramentas do PDF" pequeno aria-pressed={ferramentasPdf} onClick={() => ws.mudarPrefs({ ferramentasPdf: !ferramentasPdf })} />
+        )}
         <BotaoIcone icone="cima" rotulo="Documento anterior ([)" pequeno disabled={i <= 0} onClick={() => ws.documentoVizinho(-1)} />
         <BotaoIcone icone="baixo" rotulo="Próximo documento (])" pequeno disabled={i >= documentos.length - 1} onClick={() => ws.documentoVizinho(1)} />
         {urlNova && (
@@ -330,7 +337,7 @@ function Leitor({ idProcesso, documentos, idDoc, fechavel = true }: { idProcesso
           />
         )}
       </div>
-      <Quadro d={d} conteudo={conteudo} escuro={escuro} aoIdentificar={(tipo) => setAnexo({ id: d.id, tipo })} />
+      <Quadro d={d} conteudo={conteudo} escuro={escuro} ferramentasPdf={ferramentasPdf} aoIdentificar={(tipo) => setAnexo({ id: d.id, tipo })} />
     </section>
   );
 }

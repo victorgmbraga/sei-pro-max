@@ -6,7 +6,8 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { montarZip } from '../../src/adaptadores/demo/planilhaDemo';
 import { textoDemo } from '../../src/adaptadores/demo/textoDemo';
-import { contador, lerDocumento, tipoDaImagem, type Bloco, type Paragrafo, type TabelaTexto } from '../../src/dominio/ooxml/docx';
+import { lerDocumento } from '../../src/dominio/ooxml/docx';
+import { contador, tipoDaImagem, type Bloco, type Paragrafo, type TabelaTexto } from '../../src/dominio/ooxml/texto';
 import { abrirPacote } from '../../src/dominio/ooxml/pacote';
 
 const abrir = async (b: Uint8Array) => lerDocumento(await abrirPacote(b));

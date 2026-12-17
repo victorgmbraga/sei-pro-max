@@ -147,18 +147,18 @@ export function andamentoDe(a: Andamento): AndamentoProcesso {
 const FORMATOS_NO_QUADRO = new Set(['interno', 'html', 'pdf', 'imagem', 'formulario', 'email']);
 
 /**
- * Ícones de planilha e de documento de texto na árvore do SEI. NÃO há captura de um processo com .xlsx ou .docx: o nome
+ * Ícones de planilha e de documento de texto na árvore do SEI. NÃO há captura de um processo com esses arquivos: o nome
  * exato no SEI 5 não é conhecido. Por isso, anexo de formato não reconhecido também pode ser aberto, mas só se a pessoa
  * pedir; o que ele é de fato, o conteúdo diz (`dominio/ooxml/pacote.ts`).
  */
-const PLANILHA_OU_TEXTO = /^(planilha|excel|xlsx?|calc|word|docx?|writer)\d*$/;
+const PLANILHA_OU_TEXTO = /^(planilha|excel|xlsx?|calc|ods|word|docx?|writer|odt|libreoffice|openoffice|broffice)\d*$/;
 const MIDIA = new Set(['video', 'audio']);
 
 /**
  * Como mostrar o documento. Documento gerado no SEI (HTML) vai num quadro SEM scripts (`sandbox`); PDF precisa do
  * leitor do navegador, que não roda em quadro `sandbox`, então vai sem ele — é o mesmo endereço que o próprio SEI
  * põe no quadro da árvore (`#ifrArvoreHtml`). Cancelado, sigiloso sem link, ou formato que só baixa: abre pelo SEI.
- * Planilha .xlsx e documento .docx: lidos no navegador e desenhados pelo painel (`dominio/ooxml`).
+ * Planilha (.xlsx, .ods) e documento de texto (.docx, .odt): lidos no navegador e desenhados pelo painel (`dominio/ooxml`).
  * Só o documento gerado no SEI acompanha o tema escuro: um externo (imagem, HTML de terceiros) fica como veio.
  */
 export function conteudoDe(d: DocumentoProcesso): ConteudoDocumento {
@@ -170,7 +170,7 @@ export function conteudoDe(d: DocumentoProcesso): ConteudoDocumento {
     if (MIDIA.has(d.formato)) return baixar('Este formato não tem visualização no painel. Baixe pelo SEI.');
     if (d.nivel === 'sigiloso') return baixar('Documento sigiloso: abra-o pelo SEI.');
     if ((d.tamanhoAnexo ?? 0) > MAX_ANEXO) return baixar('O arquivo é grande demais para abrir no painel. Baixe pelo SEI.');
-    return { tipo: 'anexo', automatico: PLANILHA_OU_TEXTO.test(d.formato) || /\.(xlsx|docx)\b/i.test(d.titulo), url };
+    return { tipo: 'anexo', automatico: PLANILHA_OU_TEXTO.test(d.formato) || /\.(xlsx|docx|ods|odt)\b/i.test(d.titulo), url };
   }
   if (!d.linkConteudo) return baixar('O SEI não mostra este documento na tela. Baixe pelo SEI.');
   if (d.formato === 'pdf') return { tipo: 'quadro', url: d.linkConteudo, sandbox: false };

@@ -1,12 +1,16 @@
 /**
  * Anexo que o navegador não mostra e o painel sabe ler: baixa o arquivo do SEI (o mesmo link do "baixar"), vê pelo
- * conteúdo se é .xlsx ou .docx e entrega ao leitor certo. Só em memória: fechar o documento descarta tudo.
+ * conteúdo se é planilha (.xlsx, .ods) ou texto (.docx, .odt) e entrega ao leitor certo. Só em memória: fechar o documento descarta tudo.
  */
 import { useEffect, useState } from 'preact/hooks';
 import type { DocumentoProcesso } from '../../dominio/detalhe';
-import { lerDocumento, type DocumentoTexto } from '../../dominio/ooxml/docx';
+import { lerDocumento } from '../../dominio/ooxml/docx';
+import type { Planilha } from '../../dominio/ooxml/grade';
+import type { DocumentoTexto } from '../../dominio/ooxml/texto';
+import { lerPlanilhaOdf } from '../../dominio/ooxml/ods';
+import { lerDocumentoOdf } from '../../dominio/ooxml/odt';
 import { abrirPacote } from '../../dominio/ooxml/pacote';
-import { lerPlanilha, type Planilha } from '../../dominio/ooxml/xlsx';
+import { lerPlanilha } from '../../dominio/ooxml/xlsx';
 import { registrarFalha, sessaoExpirada } from '../../seguranca/registro';
 import { Botao, Carregando, Vazio } from '../componentes/basicos';
 import { useWorkspace } from '../contexto';
@@ -18,7 +22,9 @@ type Arquivo = { tipo: 'planilha'; planilha: Planilha } | { tipo: 'texto'; docum
 
 async function abrirArquivo(bytes: Uint8Array): Promise<Arquivo> {
   const pacote = await abrirPacote(bytes);
-  return pacote.tipo === 'planilha' ? { tipo: 'planilha', planilha: await lerPlanilha(pacote) } : { tipo: 'texto', documento: await lerDocumento(pacote) };
+  const odf = pacote.formato === 'odf';
+  if (pacote.tipo === 'planilha') return { tipo: 'planilha', planilha: await (odf ? lerPlanilhaOdf : lerPlanilha)(pacote) };
+  return { tipo: 'texto', documento: await (odf ? lerDocumentoOdf : lerDocumento)(pacote) };
 }
 
 /** Use com `key={d.id}`: cada documento começa do zero. */
@@ -65,7 +71,7 @@ export function LeitorAnexo({ d, automatico, url, escuro, aoIdentificar }: { d: 
           </>
         }
       >
-        O SEI não informa o tipo deste arquivo. Se for uma planilha .xlsx ou um documento .docx, dá para abrir aqui.
+        O SEI não informa o tipo deste arquivo. Se for uma planilha (.xlsx ou .ods) ou um documento de texto (.docx ou .odt), dá para abrir aqui.
       </Vazio>
     );
   if (arquivo.estado === 'erro')

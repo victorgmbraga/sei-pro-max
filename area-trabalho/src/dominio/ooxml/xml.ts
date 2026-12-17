@@ -1,5 +1,5 @@
 /**
- * Varredura de XML em sequência, só o necessário para as partes de um .xlsx. Não monta árvore (uma aba grande tem
+ * Varredura de XML em sequência, só o necessário para as partes de um .xlsx, .docx, .ods ou .odt. Não monta árvore (uma aba grande tem
  * centenas de milhares de elementos), não resolve DTD nem entidade externa (só as cinco do XML e as numéricas) e
  * ignora prefixo de espaço de nomes (`x:row` = `row`: alguns geradores usam).
  */

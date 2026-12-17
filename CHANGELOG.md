@@ -88,11 +88,14 @@ Mudanças deste fork. O histórico do SEI Pro original está nas releases do ups
   demonstração), aviso de Privacidade em Configurações atualizado com o que é guardado e com as ações de escrita.
 
 ### Adicionado
+- **Planilhas .ods e documentos .odt no leitor** (LibreOffice), com a mesma apresentação e os mesmos limites do .xlsx e do
+  .docx. Na planilha, os valores saem com o formato em que o arquivo foi salvo. Apresentação e desenho do LibreOffice,
+  `.fods`, `.fodt` e arquivo com senha só baixando.
 - **Documentos .docx no leitor** (painel e tela cheia): títulos, listas numeradas, alinhamento, negrito e afins, cores,
   tabelas com mesclas, imagens, notas, cabeçalho e rodapé. O texto corre na largura do painel, sem a paginação do Word;
   acompanha o tema escuro pelo botão da lua. Só leitura, lido no próprio navegador, sem biblioteca externa. Alterações
-  controladas aparecem como aceitas; comentários, formas, equações formatadas e imagens EMF/WMF não aparecem; `.doc`,
-  `.odt` e arquivo com senha só baixando. O painel descobre pelo conteúdo se o anexo é .xlsx ou .docx: o botão para
+  controladas aparecem como aceitas; comentários, formas, equações formatadas e imagens EMF/WMF não aparecem; `.doc`
+  e arquivo com senha só baixando. O painel descobre pelo conteúdo o que é o anexo: o botão para
   anexo que o SEI não identifica passa a ser "Abrir no painel".
 - **Planilhas .xlsx no leitor** (painel e tela cheia): abas, formato de número e data em português, negrito, itálico,
   alinhamento, cor de fundo, mesclas e largura das colunas, nos dois temas. Só leitura, sem recalcular fórmulas (valor

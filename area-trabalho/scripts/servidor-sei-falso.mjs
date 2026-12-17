@@ -213,7 +213,9 @@ export function criarServidorSeiFalso() {
         return res.end();
       }
       if (url.pathname === '/__sei-falso/anexo' && req.method === 'POST') {
-        tipoDoAnexo = url.searchParams.get('tipo') === 'docx' ? 'docx' : 'xlsx';
+        const tipo = url.searchParams.get('tipo') ?? '';
+        if (!Object.hasOwn(ARQUIVOS_DO_ANEXO, tipo)) return responder(400, 'text/plain', 'tipo de anexo desconhecido');
+        tipoDoAnexo = tipo;
         res.writeHead(204, { 'Cache-Control': 'no-store' });
         return res.end();
       }
@@ -405,10 +407,10 @@ export function paginaDosBlocos(n) {
 
 /**
  * Anexo do documento 160172 (na captura, um .zip sem visualização no SEI): aqui, uma planilha .xlsx fictícia ou, depois
- * de `POST /__sei-falso/anexo?tipo=docx`, um documento .docx fictício (`/zerar` volta à planilha).
+ * de `POST /__sei-falso/anexo?tipo=docx` (ou `ods`, `odt`), outro arquivo fictício (`/zerar` volta à planilha .xlsx).
  */
 const ANEXO = '26976';
-const ARQUIVOS_DO_ANEXO = { xlsx: 'planilha-ficticia.xlsx', docx: 'texto-ficticio.docx' };
+const ARQUIVOS_DO_ANEXO = { xlsx: 'planilha-ficticia.xlsx', docx: 'texto-ficticio.docx', ods: 'planilha-ficticia.ods', odt: 'texto-ficticio.odt' };
 let tipoDoAnexo = 'xlsx';
 
 function rotear(url, acao, responder, criados = 0) {

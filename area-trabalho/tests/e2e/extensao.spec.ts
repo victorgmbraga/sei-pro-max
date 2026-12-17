@@ -369,41 +369,67 @@ test('planilha .xlsx: aberta no painel só quando pedida, um GET do link do SEI,
   expect(externos).toEqual([]);
 });
 
-test('documento .docx: texto, lista, tabela, imagem e cabeçalho no painel; tema escuro pelo botão da lua', async ({ ext }) => {
+for (const tipo of ['docx', 'odt'])
+  test(`documento .${tipo}: texto, lista, tabela, imagem e cabeçalho no painel; tema escuro pelo botão da lua`, async ({ ext }) => {
+    const base = `http://127.0.0.1:${PORTA}`;
+    const p = await ext.contexto.newPage();
+    const externos: string[] = [];
+    p.on('request', (r) => {
+      const u = new URL(r.url());
+      if (!['chrome-extension:', 'data:', 'blob:'].includes(u.protocol) && u.hostname !== HOST) externos.push(u.hostname);
+    });
+    await p.goto(CONTROLE);
+    const ws = workspace(p);
+    await ws.getByRole('row').filter({ hasText: '012.00000178/2025-23' }).click();
+    try {
+      expect((await fetch(`${base}/__sei-falso/anexo?tipo=${tipo}`, { method: 'POST' })).ok).toBe(true);
+      await ws.locator('.sm-doc[data-doc="160172"]').click();
+      const leitor = ws.locator('.sm-leitor');
+      await leitor.getByRole('button', { name: 'Abrir no painel' }).click();
+      const folha = leitor.locator('.sm-texto .folha');
+      await expect(folha.getByRole('heading', { name: 'Termo fictício' })).toBeVisible();
+      await expect(folha).toContainText('<b>literal</b> & nota');
+      await expect(folha.locator('.marcador')).toHaveText(['1.', '2.', '2.a)', '3.', /^[•●]$/]);
+      await expect(folha.getByRole('cell', { name: 'Cabeçalho largo' })).toHaveAttribute('colspan', '2');
+      await expect(folha.getByRole('group', { name: 'Notas do documento' })).toContainText('Nota de rodapé fictícia.');
+      const brasao = folha.getByRole('img', { name: 'Brasão fictício' });
+      await expect.poll(() => brasao.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBe(40);
+      await expect(folha.locator('a, script, iframe')).toHaveCount(0);
+      await expect(folha).not.toContainText('EXCLUIDO');
+      await expect(leitor.getByText(/alterações controladas/)).toBeVisible();
+      await expect(folha).not.toHaveAttribute('data-escuro');
+      await ws.getByRole('button', { name: /^Tema .* alternar$/ }).click();
+      await expect(ws).toHaveAttribute('data-tema', 'escuro');
+      await expect(folha).toHaveAttribute('data-escuro', '');
+      if (process.env.CAPTURAS) await p.screenshot({ path: `${process.env.CAPTURAS}/${tipo}-sei-falso.png` });
+      await leitor.getByRole('button', { name: 'Documento no tema escuro' }).click();
+      await expect(folha).not.toHaveAttribute('data-escuro');
+      expect(externos).toEqual([]);
+    } finally {
+      await fetch(`${base}/__sei-falso/zerar`, { method: 'POST' });
+    }
+  });
+
+test('planilha .ods: abas, valores em português e avisos, como no .xlsx', async ({ ext }) => {
   const base = `http://127.0.0.1:${PORTA}`;
   const p = await ext.contexto.newPage();
-  const externos: string[] = [];
-  p.on('request', (r) => {
-    const u = new URL(r.url());
-    if (!['chrome-extension:', 'data:', 'blob:'].includes(u.protocol) && u.hostname !== HOST) externos.push(u.hostname);
-  });
   await p.goto(CONTROLE);
   const ws = workspace(p);
   await ws.getByRole('row').filter({ hasText: '012.00000178/2025-23' }).click();
   try {
-    await fetch(`${base}/__sei-falso/anexo?tipo=docx`, { method: 'POST' });
+    expect((await fetch(`${base}/__sei-falso/anexo?tipo=ods`, { method: 'POST' })).ok).toBe(true);
     await ws.locator('.sm-doc[data-doc="160172"]').click();
     const leitor = ws.locator('.sm-leitor');
     await leitor.getByRole('button', { name: 'Abrir no painel' }).click();
-    const folha = leitor.locator('.sm-texto .folha');
-    await expect(folha.getByRole('heading', { name: 'Termo fictício' })).toBeVisible();
-    await expect(folha).toContainText('<b>literal</b> & nota');
-    await expect(folha.locator('.marcador')).toHaveText(['1.', '2.', '2.a)', '3.', /^[•●]$/]);
-    await expect(folha.getByRole('cell', { name: 'Cabeçalho largo' })).toHaveAttribute('colspan', '2');
-    await expect(folha.getByRole('group', { name: 'Notas do documento' })).toContainText('Nota de rodapé fictícia.');
-    const brasao = folha.getByRole('img', { name: 'Brasão fictício' });
-    await expect.poll(() => brasao.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBe(40);
-    await expect(folha.locator('a, script, iframe')).toHaveCount(0);
-    await expect(folha).not.toContainText('EXCLUIDO');
-    await expect(leitor.getByText(/alterações controladas/)).toBeVisible();
-    await expect(folha).not.toHaveAttribute('data-escuro');
-    await ws.getByRole('button', { name: /^Tema .* alternar$/ }).click();
-    await expect(ws).toHaveAttribute('data-tema', 'escuro');
-    await expect(folha).toHaveAttribute('data-escuro', '');
-    if (process.env.CAPTURAS) await p.screenshot({ path: `${process.env.CAPTURAS}/docx-sei-falso.png` });
-    await leitor.getByRole('button', { name: 'Documento no tema escuro' }).click();
-    await expect(folha).not.toHaveAttribute('data-escuro');
-    expect(externos).toEqual([]);
+    await expect(leitor.getByRole('cell', { name: 'Orçamento fictício 2026' })).toHaveAttribute('colspan', '6');
+    // O LibreOffice grava o valor lógico como fórmula: garante que o arquivo lido é mesmo o .ods.
+    await expect(leitor.getByRole('cell', { name: 'VERDADEIRO' })).toHaveAttribute('title', /TRUE\(\)/);
+    await expect(leitor.getByRole('cell', { name: '-R$ 1.500,00' })).toBeVisible();
+    await expect(leitor.getByText('1 linha oculta na planilha.')).toBeVisible();
+    await expect(leitor.getByText('1 aba oculta na planilha.')).toBeVisible();
+    if (process.env.CAPTURAS) await p.screenshot({ path: `${process.env.CAPTURAS}/ods-sei-falso.png` });
+    await leitor.getByRole('tab', { name: 'Muitas linhas' }).click();
+    await expect(leitor.getByText(/só o começo da aba \(até a linha 5\.000\)/)).toBeVisible();
   } finally {
     await fetch(`${base}/__sei-falso/zerar`, { method: 'POST' });
   }

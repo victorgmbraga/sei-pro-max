@@ -197,7 +197,7 @@ A interface só conhece o contrato `FonteDados` (`src/adaptadores/fonte.ts`). H�
   página não bloqueia o `<style>` posto pelo content script (e2e com `style-src 'none'`).
 - O `usePrefereEscuro` saiu de `App.tsx` para `ui/tema.ts` (com `temaEfetivo`), usado também pelo leitor.
 
-### 3.6 Planilhas .xlsx e documentos .docx no leitor (17/12/2026)
+### 3.6 Planilhas (.xlsx, .ods) e documentos de texto (.docx, .odt) no leitor (17/12/2026)
 
 - **De onde vem o arquivo** (`adaptadores/sei/anexos.ts`): para anexo que o navegador não mostra, a árvore deixa
   `Nos[n].src` vazio e põe o link em `Nos[n].html`. O `sei-nucleo` não lê esse campo; o adaptador o lê da página já
@@ -206,10 +206,13 @@ A interface só conhece o contrato `FonteDados` (`src/adaptadores/fonte.ts`). H�
   texto), `zip.ts` (índice central e `DecompressionStream`), `xml.ts`
   (varredura em sequência), `formato.ts` (códigos de formato em pt-BR), `xlsx.ts` (abas, estilos, células, mesclas),
   `docx.ts` (parágrafos, estilos herdados, listas, tabelas, campos, notas, cabeçalho e rodapé, imagens).
+  Para o LibreOffice, `ods.ts` e `odt.ts`, com os estilos em `odf.ts`. Os dois formatos de cada tipo saem no mesmo modelo
+  (`grade.ts` para planilha, `texto.ts` para documento), então a tela é uma só. O .ods guarda o texto já formatado de
+  cada célula: é ele que aparece, sem passar por `formato.ts`.
   Código próprio em vez de SheetJS, ExcelJS ou Mammoth: centenas de KB a mais num content script que carrega em toda tela do SEI,
   para usar só a leitura.
 - **Tela** (`ui/workspace/LeitorAnexo.tsx`, que baixa e escolhe `LeitorPlanilha.tsx` ou `LeitorTexto.tsx`):
-  `ConteudoDocumento` do tipo `anexo`. O .docx é uma folha clara com as cores do arquivo; no tema escuro leva o filtro de
+  `ConteudoDocumento` do tipo `anexo`. O documento de texto é uma folha clara com as cores do arquivo; no tema escuro leva o filtro de
   `ui/documentoEscuro.ts`. Cada aba é lida ao ser aberta e
   desenhada em lotes de cerca de 6.000 células. `automatico: false` (formato que o SEI não informa): nada é
   baixado até a pessoa pedir.

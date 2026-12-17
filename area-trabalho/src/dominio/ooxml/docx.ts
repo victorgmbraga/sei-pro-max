@@ -9,154 +9,20 @@
  * Nada do arquivo vira HTML, link ou script: quem desenha é a interface, a partir destes dados já validados.
  */
 import { ErroArquivo } from './erro';
-import { lerParte, MB, relacoes, type Pacote, type Relacao } from './pacote';
-import { percorrerXml } from './xml';
-
-export type AlinhamentoTexto = 'esquerda' | 'centro' | 'direita' | 'justificado';
-
-export interface EstiloTexto {
-  negrito?: boolean;
-  italico?: boolean;
-  sublinhado?: boolean;
-  riscado?: boolean;
-  maiusculas?: boolean;
-  /** `#rrggbb`, já validadas. */
-  cor?: string;
-  realce?: string;
-  /** Em px. */
-  tamanho?: number;
-  /** Nome da fonte, só letras, números, espaço e hífen. */
-  fonte?: string;
-  posicao?: 'sub' | 'sup';
-}
-
-export interface Trecho extends EstiloTexto {
-  texto: string;
-  /** Endereço de um link, só para mostrar. */
-  dica?: string;
-}
-
-export interface Imagem {
-  /** Nome da parte, para `DocumentoTexto.imagem`. */
-  imagem: string;
-  largura: number;
-  altura: number;
-  alt: string;
-}
-
-export interface Paragrafo {
-  tipo: 'p';
-  /** 1 a 9, se for título. */
-  titulo?: number;
-  /** "1.", "a)", "•"... */
-  marcador?: string;
-  alinhar?: AlinhamentoTexto;
-  /** Medidas em px. `primeira` negativa: recuo deslocado. */
-  esquerda?: number;
-  direita?: number;
-  primeira?: number;
-  antes?: number;
-  depois?: number;
-  /** Múltiplo da altura da letra. */
-  entrelinha?: number;
-  fundo?: string;
-  itens: Array<Trecho | Imagem>;
-}
-
-export interface CelulaTexto {
-  colunas: number;
-  linhas: number;
-  fundo?: string;
-  blocos: Bloco[];
-}
-
-export interface TabelaTexto {
-  tipo: 'tabela';
-  bordas: boolean;
-  /** Largura relativa das colunas (soma 1), se o arquivo disser. */
-  larguras: number[];
-  linhas: CelulaTexto[][];
-}
-
-export type Bloco = Paragrafo | TabelaTexto | { tipo: 'quebra' } | { tipo: 'caixa'; blocos: Bloco[] };
-
-export interface DocumentoTexto {
-  /** Largura da página e margem lateral, em px. */
-  largura: number;
-  margem: number;
-  base: EstiloTexto;
-  cabecalho: Bloco[];
-  blocos: Bloco[];
-  notas: Array<{ n: number; blocos: Bloco[] }>;
-  rodape: Bloco[];
-  /** O documento é grande demais: veio só o começo. */
-  cortado: boolean;
-  temAlteracoes: boolean;
-  temComentarios: boolean;
-  /** A imagem, se for de um tipo que o navegador mostra; `null` se não (EMF, WMF, TIFF...). */
-  imagem(nome: string): Promise<Blob | null>;
-}
-
-// Árvore ---------------------------------------------------------------------------------------------------------------
-
-const MAX_NOS = 1_500_000;
-const MAX_NIVEIS = 150;
-const MAX_IMAGEM = 15 * MB;
-const MAX_IMAGENS = 80 * MB;
-
-interface No {
-  nome: string;
-  a: Record<string, string>;
-  filhos: No[];
-  texto: string;
-}
-
-function arvore(xml: string): { raiz: No; cortado: boolean } {
-  const raiz: No = { nome: '', a: {}, filhos: [], texto: '' };
-  const pilha = [raiz];
-  let total = 0;
-  percorrerXml(xml, {
-    abre(nome, a) {
-      const no: No = { nome, a, filhos: [], texto: '' };
-      pilha.at(-1)!.filhos.push(no);
-      pilha.push(no);
-      total += 1;
-      // Aninhamento sem fim derrubaria quem percorre a árvore.
-      if (pilha.length > MAX_NIVEIS) throw new ErroArquivo('O documento tem uma estrutura que o painel não consegue ler. Baixe-o pelo SEI.');
-    },
-    fecha() {
-      if (pilha.length > 1) pilha.pop();
-    },
-    texto(t) {
-      const no = pilha.at(-1)!;
-      if (no.nome === 't' || no.nome === 'instrText') no.texto += t;
-    },
-    parar: () => total >= MAX_NOS,
-  });
-  return { raiz: raiz.filhos[0] ?? raiz, cortado: total >= MAX_NOS };
-}
-
-const filho = (no: No | undefined, nome: string): No | undefined => no?.filhos.find((f) => f.nome === nome);
-const val = (no: No | undefined, nome: string): string | undefined => filho(no, nome)?.a.val;
-const desligado = (v: string | undefined): boolean => v === '0' || v === 'false' || v === 'off' || v === 'none';
-
-/** Todos os descendentes com um dos nomes, sem entrar neles. */
-function achar(no: No, nomes: readonly string[], saida: No[] = []): No[] {
-  for (const f of no.filhos) {
-    if (nomes.includes(f.nome)) saida.push(f);
-    else achar(f, nomes, saida);
-  }
-  return saida;
-}
+import { achar, arvore, filho, type No } from './arvore';
+import { lerParte, relacoes, type Pacote, type Relacao } from './pacote';
+import { acrescentar, contador, entre, leitorDeImagens, marcaDeLista, temConteudo, type AlinhamentoTexto, type Bloco, type CelulaTexto, type DocumentoTexto, type EstiloTexto, type Imagem, type Paragrafo, type TabelaTexto, type Trecho } from './texto';
 
 // Propriedades ---------------------------------------------------------------------------------------------------------
+
+const val = (no: No | undefined, nome: string): string | undefined => filho(no, nome)?.a.val;
+const desligado = (v: string | undefined): boolean => v === '0' || v === 'false' || v === 'off' || v === 'none';
 
 /** Vigésimos de ponto -> px. */
 const px = (v: string | undefined): number | undefined => {
   const n = Number(v);
   return v === undefined || !Number.isFinite(n) ? undefined : Math.round((n / 15) * 10) / 10;
 };
-const entre = (n: number, min: number, max: number): number => Math.max(min, Math.min(max, n));
 const cor = (v: string | undefined): string | undefined => (/^[0-9a-f]{6}$/i.test(v ?? '') ? `#${v!.toLowerCase()}` : undefined);
 
 const REALCES: Record<string, string> = {
@@ -308,35 +174,6 @@ interface Nivel {
   recuo: PropsParagrafo;
 }
 
-const ROMANOS: Array<[number, string]> = [[1000, 'm'], [900, 'cm'], [500, 'd'], [400, 'cd'], [100, 'c'], [90, 'xc'], [50, 'l'], [40, 'xl'], [10, 'x'], [9, 'ix'], [5, 'v'], [4, 'iv'], [1, 'i']];
-
-export function contador(n: number, formato: string): string {
-  switch (formato) {
-    case 'lowerLetter':
-    case 'upperLetter': {
-      // a..z, aa, bb, cc (repete a letra, como o Word)
-      const l = n > 0 ? String.fromCharCode(97 + ((n - 1) % 26)).repeat(Math.min(20, Math.ceil(n / 26))) : '';
-      return formato === 'upperLetter' ? l.toUpperCase() : l;
-    }
-    case 'lowerRoman':
-    case 'upperRoman': {
-      if (n <= 0 || n > 3999) return String(n);
-      let s = '';
-      let x = n;
-      for (const [v, r] of ROMANOS) for (; x >= v; x -= v) s += r;
-      return formato === 'upperRoman' ? s.toUpperCase() : s;
-    }
-    case 'ordinal':
-      return `${n}º`;
-    case 'decimalZero':
-      return String(n).padStart(2, '0');
-    case 'none':
-      return '';
-    default:
-      return String(n);
-  }
-}
-
 interface Numeracao {
   /** Avança a contagem e devolve o marcador do parágrafo. */
   proximo(id: string, nivel: number): { marcador: string; recuo: PropsParagrafo } | null;
@@ -378,7 +215,7 @@ function lerNumeracao(xml: string): Numeracao {
         lista.reinicios.delete(nivel);
       } else c[nivel] = c[nivel] === undefined ? def.inicio : c[nivel]! + 1;
       c.length = nivel + 1;
-      if (def.formato === 'bullet') return { marcador: /^[\p{L}\p{N}\p{P}\p{S}]$/u.test(def.texto) && def.texto !== 'o' ? def.texto : def.texto === 'o' ? '◦' : '•', recuo: def.recuo };
+      if (def.formato === 'bullet') return { marcador: marcaDeLista(def.texto), recuo: def.recuo };
       const marcador = def.texto.replace(/%(\d)/g, (_, d: string) => {
         const i = Number(d) - 1;
         const l = lista.niveis.get(i);
@@ -421,9 +258,6 @@ function imagensDe(no: No, ctx: Contexto): Imagem[] {
   });
 }
 
-const CHAVES_ESTILO = ['negrito', 'italico', 'sublinhado', 'riscado', 'maiusculas', 'cor', 'realce', 'tamanho', 'fonte', 'posicao', 'dica'] as const;
-const mesmoEstilo = (a: Trecho, b: Trecho): boolean => CHAVES_ESTILO.every((k) => a[k] === b[k]);
-
 function lerParagrafo(p: No, ctx: Contexto): Bloco[] {
   const pPr = filho(p, 'pPr');
   const estilo = ctx.estilos.de(val(pPr, 'pStyle') ?? ctx.estilos.normal);
@@ -441,9 +275,7 @@ function lerParagrafo(p: No, ctx: Contexto): Bloco[] {
     if (!texto || e.oculto) return;
     const { oculto: _o, ...limpo } = e;
     const t: Trecho = { ...limpo, texto, ...(dica ? { dica } : {}) };
-    const ultimo = itens.at(-1);
-    if (ultimo && 'texto' in ultimo && mesmoEstilo(ultimo, t)) ultimo.texto += texto;
-    else itens.push(t);
+    acrescentar(itens, t);
   };
   const desenho = (no: No) => {
     itens.push(...imagensDe({ ...no, filhos: semCaixas(no) }, ctx));
@@ -586,19 +418,6 @@ function lerBlocos(no: No, ctx: Contexto): Bloco[] {
   return blocos;
 }
 
-const temConteudo = (blocos: Bloco[]): boolean =>
-  blocos.some((b) => (b.tipo === 'p' ? b.itens.some((i) => 'imagem' in i || i.texto.trim()) : b.tipo === 'tabela' ? b.linhas.some((l) => l.some((c) => temConteudo(c.blocos))) : b.tipo === 'caixa' && temConteudo(b.blocos)));
-
-/** O tipo pelos primeiros bytes (não pelo nome): só os que o navegador desenha, sem SVG. */
-export function tipoDaImagem(b: Uint8Array): string | null {
-  if (b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return 'image/png';
-  if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return 'image/jpeg';
-  if (b[0] === 0x47 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x38) return 'image/gif';
-  if (b[0] === 0x42 && b[1] === 0x4d) return 'image/bmp';
-  if (b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 && b[8] === 0x57 && b[9] === 0x45) return 'image/webp';
-  return null;
-}
-
 export async function lerDocumento({ zip, principal, xml }: Pacote): Promise<DocumentoTexto> {
   const { raiz, cortado } = arvore(xml);
   const corpo = filho(raiz, 'body');
@@ -658,7 +477,6 @@ export async function lerDocumento({ zip, principal, xml }: Pacote): Promise<Doc
   }
   notas.sort((a, b) => a.n - b.n);
 
-  let lidos = 0;
   const { oculto: _o, ...base } = { ...estilos.padrao.r };
   return {
     largura: entre(px(filho(secao, 'pgSz')?.a.w) ?? 794, 400, 1600),
@@ -671,12 +489,6 @@ export async function lerDocumento({ zip, principal, xml }: Pacote): Promise<Doc
     cortado,
     temAlteracoes: marcas.alteracoes,
     temComentarios: marcas.comentarios,
-    async imagem(nome) {
-      if (!zip.tem(nome) || lidos > MAX_IMAGENS) return null;
-      const { bytes, cortado: grande } = await zip.bytes(nome, MAX_IMAGEM);
-      lidos += bytes.length;
-      const tipo = grande ? null : tipoDaImagem(bytes);
-      return tipo ? new Blob([bytes as Uint8Array<ArrayBuffer>], { type: tipo }) : null;
-    },
+    imagem: leitorDeImagens(zip),
   };
 }

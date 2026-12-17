@@ -147,7 +147,7 @@ describe('conteúdo do leitor', () => {
     const anexo = (o: Partial<DocumentoProcesso>) => conteudoDe({ ...semSrc, linkAnexo: url!, ...o });
     expect(anexo({})).toEqual({ tipo: 'anexo', automatico: true, url });
     expect(anexo({ formato: 'zip' })).toEqual({ tipo: 'anexo', automatico: false, url });
-    for (const o of [{ titulo: 'Anexo custos.xlsx' }, { titulo: 'Minuta.DOCX' }, { formato: 'word' }, { formato: 'docx' }]) expect(anexo({ formato: 'zip', ...o }), JSON.stringify(o)).toMatchObject({ automatico: true });
+    for (const o of [{ titulo: 'Anexo custos.xlsx' }, { titulo: 'Minuta.DOCX' }, { titulo: 'Mapa.ods' }, { titulo: 'Minuta.odt' }, { formato: 'word' }, { formato: 'docx' }, { formato: 'ods' }, { formato: 'odt' }]) expect(anexo({ formato: 'zip', ...o }), JSON.stringify(o)).toMatchObject({ automatico: true });
     for (const o of [{ formato: 'video' }, { nivel: 'sigiloso' }, { tamanhoAnexo: 26 * 1024 * 1024 }, { cancelado: true }, { formato: 'pdf' }] as const)
       expect(anexo(o), JSON.stringify(o)).toMatchObject({ tipo: 'indisponivel', url });
   });

@@ -1,12 +1,12 @@
 /**
- * Documento .docx no leitor (aberto por `LeitorAnexo.tsx`): uma folha clara com o texto corrido na largura do painel,
- * sem a paginação do Word. Texto puro pelo Preact: nada do arquivo vira HTML, link ou script; as imagens vêm de dentro
+ * Documento de texto (.docx, .odt) no leitor (aberto por `LeitorAnexo.tsx`): uma folha clara com o texto corrido na largura do painel,
+ * sem a paginação do programa de origem. Texto puro pelo Preact: nada do arquivo vira HTML, link ou script; as imagens vêm de dentro
  * do arquivo (`blob:`). No tema escuro, a folha leva o mesmo filtro dos documentos do SEI (`ui/documentoEscuro.ts`).
  */
 import type { JSX } from 'preact';
 import { createContext } from 'preact';
 import { useContext, useEffect, useState } from 'preact/hooks';
-import type { Bloco, DocumentoTexto, EstiloTexto, Imagem, Paragrafo, TabelaTexto, Trecho } from '../../dominio/ooxml/docx';
+import type { Bloco, DocumentoTexto, EstiloTexto, Imagem, Paragrafo, TabelaTexto, Trecho } from '../../dominio/ooxml/texto';
 import { registrarFalha } from '../../seguranca/registro';
 import { Botao } from '../componentes/basicos';
 import { textoSobre } from '../contraste';

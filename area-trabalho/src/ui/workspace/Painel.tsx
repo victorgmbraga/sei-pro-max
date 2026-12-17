@@ -6,8 +6,8 @@
  * leitura: árvore (documentos ou tramitações) numa coluna, leitor grande ao centro e os dados do processo ao lado.
  *
  * Leitor: o documento abre no MESMO endereço que o SEI usa no quadro da árvore (`#ifrArvoreHtml`). Documento HTML
- * gerado no SEI vai num quadro `sandbox` sem scripts; PDF usa o leitor do navegador; planilha .xlsx e
- * documento .docx são lidos e desenhados aqui mesmo (`LeitorAnexo.tsx`). Nada é copiado nem guardado.
+ * gerado no SEI vai num quadro `sandbox` sem scripts; PDF usa o leitor do navegador; planilha e documento de
+ * texto (.xlsx, .ods, .docx, .odt) são lidos e desenhados aqui mesmo (`LeitorAnexo.tsx`). Nada é copiado nem guardado.
  * Ações do processo (anotação, atribuir, enviar...): menu "Ações" do cabeçalho, sempre com prévia antes de gravar
  * (`Acoes.tsx`). Assinar, incluir e editar documentos continuam na interface original: "Abrir no SEI".
  */
@@ -284,7 +284,7 @@ function Leitor({ idProcesso, documentos, idDoc, fechavel = true }: { idProcesso
   if (!d) return null;
   const conteudo = ws.fonte.conteudo(d);
   const urlNova = conteudo.tipo === 'html' ? undefined : conteudo.url;
-  // Tema escuro: só o documento gerado no SEI (ou o fictício da demonstração) e o .docx que o painel desenha acompanham, e só se a pessoa quiser.
+  // Tema escuro: só o documento gerado no SEI (ou o fictício da demonstração) e o documento de texto que o painel desenha acompanham, e só se a pessoa quiser.
   const prefsTema = useStore(ws.store, (e) => ({ tema: e.prefs.tema, documentosEscuros: e.prefs.documentosEscuros }));
   const temaEscuro = temaEfetivo(prefsTema.tema, usePrefereEscuro()) === 'escuro';
   const escurecivel = conteudo.tipo === 'html' || (conteudo.tipo === 'anexo' && anexo?.id === d.id && anexo.tipo === 'texto') || (conteudo.tipo === 'quadro' && !!conteudo.escurecivel);

@@ -10,7 +10,8 @@ import { anexosDaArvore, baixarAnexoDoSei } from '../../src/adaptadores/sei/anex
 import { conteudoDe, detalheDe } from '../../src/adaptadores/sei/mapear';
 import { formatar } from '../../src/dominio/ooxml/formato';
 import { abrirPacote } from '../../src/dominio/ooxml/pacote';
-import { lerPlanilha, letraDaColuna, MAX_COLUNAS, MAX_LINHAS, type Aba } from '../../src/dominio/ooxml/xlsx';
+import { letraDaColuna, MAX_COLUNAS, MAX_LINHAS, type Aba } from '../../src/dominio/ooxml/grade';
+import { lerPlanilha } from '../../src/dominio/ooxml/xlsx';
 import { abrirZip } from '../../src/dominio/ooxml/zip';
 import { paginaDaFixture } from './apoio';
 

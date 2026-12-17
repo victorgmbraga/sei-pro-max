@@ -4,7 +4,7 @@
  */
 import type { JSX } from 'preact';
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import type { Aba, Celula, Planilha } from '../../dominio/ooxml/xlsx';
+import type { Aba, Celula, Planilha } from '../../dominio/ooxml/grade';
 import { registrarFalha } from '../../seguranca/registro';
 import { Botao, Carregando, Vazio } from '../componentes/basicos';
 import { textoSobre } from '../contraste';

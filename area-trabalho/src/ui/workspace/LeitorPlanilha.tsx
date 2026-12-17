@@ -1,34 +1,20 @@
 /**
- * Planilha .xlsx no leitor: baixa o arquivo do SEI (o mesmo link do "baixar"), lê no navegador (`dominio/planilha`) e
- * desenha uma tabela. Texto puro pelo Preact: nada do arquivo vira HTML, link ou script. Só em memória: fechar o
- * documento descarta tudo. Só leitura; fórmulas mostram o valor que o arquivo guardou.
+ * Planilha .xlsx no leitor (aberta por `LeitorAnexo.tsx`): as abas e uma tabela com as células. Texto puro pelo Preact:
+ * nada do arquivo vira HTML, link ou script. Só leitura; fórmulas mostram o valor que o arquivo guardou.
  */
 import type { JSX } from 'preact';
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import type { DocumentoProcesso } from '../../dominio/detalhe';
-import { ErroPlanilha } from '../../dominio/planilha/erro';
-import { abrirPlanilha, type Aba, type Celula, type Planilha } from '../../dominio/planilha/xlsx';
-import { mensagemParaUsuario, registrarFalha, sessaoExpirada } from '../../seguranca/registro';
+import type { Aba, Celula, Planilha } from '../../dominio/ooxml/xlsx';
+import { registrarFalha } from '../../seguranca/registro';
 import { Botao, Carregando, Vazio } from '../componentes/basicos';
-import { useWorkspace } from '../contexto';
+import { textoSobre } from '../contraste';
 import { numero, plural } from '../formato';
-import { I } from '../icones';
+import { BotaoBaixar, mensagemDoAnexo, type Leitura } from './anexo';
 
 /** Células desenhadas por vez: uma tabela com dezenas de milhares travaria a tela. */
 const CELULAS_POR_LOTE = 6000;
 const CARACTERE = 7;
 const LARGURA_INDICE = 48;
-
-type Leitura<T> = { estado: 'lendo' } | { estado: 'erro'; mensagem: string } | { estado: 'pronto'; dados: T };
-
-/** Preto ou branco, o que lê melhor sobre `fundo` (`#rrggbb`). */
-export function textoSobre(fundo: string): string {
-  const [r, g, b] = [1, 3, 5].map((i) => {
-    const c = parseInt(fundo.slice(i, i + 2), 16) / 255;
-    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-  }) as [number, number, number];
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.179 ? '#000000' : '#ffffff';
-}
 
 function TdCelula({ c }: { c: Celula | null }) {
   if (!c) return <td />;
@@ -120,99 +106,29 @@ function Abas({ nomes, atual, escolher }: { nomes: string[]; atual: number; esco
   );
 }
 
-function BotaoBaixar({ url }: { url?: string }) {
-  if (!url) return null;
-  return (
-    <a class="sm-botao" href={url} target="_blank" rel="noopener noreferrer">
-      <I n="baixar" t={14} /> Abrir ou baixar pelo SEI
-    </a>
-  );
-}
-
-/** Use com `key={d.id}`: cada documento começa do zero. */
-export function LeitorPlanilha({ d, automatico, url }: { d: DocumentoProcesso; automatico: boolean; url?: string }) {
-  const ws = useWorkspace();
-  const [pedida, setPedida] = useState(automatico);
-  const [tentativa, setTentativa] = useState(0);
-  const [planilha, setPlanilha] = useState<Leitura<Planilha>>({ estado: 'lendo' });
+/** Use com uma `key` por documento: cada um começa do zero. */
+export function LeitorPlanilha({ planilha, url }: { planilha: Planilha; url?: string }) {
   const [indice, setIndice] = useState(0);
   const [lida, setLida] = useState<{ i: number; aba: Leitura<Aba> }>({ i: 0, aba: { estado: 'lendo' } });
   // Trocou de aba: a leitura anterior não vale para a nova nem por um instante.
   const aba: Leitura<Aba> = lida.i === indice ? lida.aba : { estado: 'lendo' };
 
-  const falha = (e: unknown): { estado: 'erro'; mensagem: string } => {
-    if (sessaoExpirada(e)) ws.sessaoEncerrada('planilha');
-    else registrarFalha('planilha', e);
-    return { estado: 'erro', mensagem: e instanceof ErroPlanilha ? e.message : mensagemParaUsuario(e) };
-  };
-
   useEffect(() => {
-    if (!pedida) return;
-    const controle = new AbortController();
-    setPlanilha({ estado: 'lendo' });
-    ws.fonte
-      .baixarAnexo(d, controle.signal)
-      .then(abrirPlanilha)
-      .then(
-        (dados) => !controle.signal.aborted && setPlanilha({ estado: 'pronto', dados }),
-        (e: unknown) => !controle.signal.aborted && setPlanilha(falha(e)),
-      );
-    return () => controle.abort();
-  }, [pedida, tentativa]);
-
-  useEffect(() => {
-    if (planilha.estado !== 'pronto') return;
     let vale = true;
-    planilha.dados.lerAba(indice).then(
+    planilha.lerAba(indice).then(
       (dados) => vale && setLida({ i: indice, aba: { estado: 'pronto', dados } }),
-      (e: unknown) => vale && setLida({ i: indice, aba: falha(e) }),
+      (e: unknown) => {
+        if (!vale) return;
+        registrarFalha('planilha', e);
+        setLida({ i: indice, aba: { estado: 'erro', mensagem: mensagemDoAnexo(e) } });
+      },
     );
     return () => {
       vale = false;
     };
   }, [planilha, indice]);
 
-  if (!pedida)
-    return (
-      <Vazio
-        icone="arquivo"
-        titulo="Sem visualização no painel"
-        acoes={
-          <>
-            <Botao icone="tabela" onClick={() => setPedida(true)}>
-              Abrir como planilha
-            </Botao>
-            <BotaoBaixar url={url} />
-          </>
-        }
-      >
-        O painel não mostra este formato. Se o arquivo for uma planilha .xlsx, dá para abri-la aqui.
-      </Vazio>
-    );
-  if (planilha.estado === 'erro')
-    return (
-      <Vazio
-        icone="alerta"
-        titulo="Não foi possível abrir a planilha"
-        acoes={
-          <>
-            <Botao icone="recarregar" onClick={() => setTentativa((x) => x + 1)}>
-              Tentar de novo
-            </Botao>
-            <BotaoBaixar url={url} />
-          </>
-        }
-      >
-        {planilha.mensagem}
-      </Vazio>
-    );
-  if (planilha.estado === 'lendo')
-    return (
-      <div class="sm-vazio">
-        <Carregando texto="Abrindo a planilha…" />
-      </div>
-    );
-  const { abas, abasOcultas } = planilha.dados;
+  const { abas, abasOcultas } = planilha;
   return (
     <div class="sm-planilha">
       <Abas nomes={abas} atual={indice} escolher={setIndice} />

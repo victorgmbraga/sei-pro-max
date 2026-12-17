@@ -89,7 +89,7 @@ export interface FonteDados {
   /** Como mostrar o documento no leitor integrado. */
   conteudo(d: DocumentoProcesso): ConteudoDocumento;
   /**
-   * Os bytes de um documento que `conteudo(d)` diz ser `planilha`. No SEI real: um GET do link de download que a árvore
+   * Os bytes de um documento que `conteudo(d)` diz ser `anexo`. No SEI real: um GET do link de download que a árvore
    * entregou, o mesmo do clique em "aqui" na tela do SEI. Só quando a pessoa abre o documento. Nada é guardado.
    */
   baixarAnexo(d: DocumentoProcesso, sinal?: AbortSignal): Promise<Uint8Array>;

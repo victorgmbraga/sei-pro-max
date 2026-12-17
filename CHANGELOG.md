@@ -88,12 +88,18 @@ Mudanças deste fork. O histórico do SEI Pro original está nas releases do ups
   demonstração), aviso de Privacidade em Configurações atualizado com o que é guardado e com as ações de escrita.
 
 ### Adicionado
+- **Documentos .docx no leitor** (painel e tela cheia): títulos, listas numeradas, alinhamento, negrito e afins, cores,
+  tabelas com mesclas, imagens, notas, cabeçalho e rodapé. O texto corre na largura do painel, sem a paginação do Word;
+  acompanha o tema escuro pelo botão da lua. Só leitura, lido no próprio navegador, sem biblioteca externa. Alterações
+  controladas aparecem como aceitas; comentários, formas, equações formatadas e imagens EMF/WMF não aparecem; `.doc`,
+  `.odt` e arquivo com senha só baixando. O painel descobre pelo conteúdo se o anexo é .xlsx ou .docx: o botão para
+  anexo que o SEI não identifica passa a ser "Abrir no painel".
 - **Planilhas .xlsx no leitor** (painel e tela cheia): abas, formato de número e data em português, negrito, itálico,
   alinhamento, cor de fundo, mesclas e largura das colunas, nos dois temas. Só leitura, sem recalcular fórmulas (valor
   guardado no arquivo; a fórmula aparece na dica). Lida no próprio navegador, sem biblioteca externa. Limites: 25 MB,
   5.000 linhas e 200 colunas por aba; imagens, gráficos, formatação condicional e cor da letra não aparecem; `.xls`,
-  `.xlsb`, `.ods` e arquivo com senha só baixando. Anexo que o SEI não identifica como planilha ganha o botão "Abrir
-  como planilha".
+  `.xlsb`, `.ods` e arquivo com senha só baixando. Anexo que o SEI não identifica ganha o botão "Abrir no
+  painel".
 - **Baixar anexos sem visualização**: planilha, vídeo e .zip tinham "o SEI não oferece a visualização", sem link. O
   painel agora usa o link que o SEI põe no texto do documento na árvore.
 - **Autoteste de leitura** (Configurações → Roteiro de teste no SEI 5 → "Testar a leitura"): roda no navegador de

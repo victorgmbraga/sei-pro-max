@@ -126,7 +126,7 @@ const DOCUMENTOS: Array<{ titulo: string; formato: string; externo: boolean }> =
   { titulo: 'Nota Técnica', formato: 'interno', externo: false },
   { titulo: 'Ofício', formato: 'interno', externo: false },
   { titulo: 'Parecer', formato: 'interno', externo: false },
-  { titulo: 'Proposta Comercial', formato: 'pdf', externo: true },
+  { titulo: 'Proposta Comercial', formato: 'docx', externo: true },
   { titulo: 'Nota Fiscal', formato: 'pdf', externo: true },
   { titulo: 'Planilha de Custos', formato: 'planilha', externo: true },
   { titulo: 'Contrato', formato: 'interno', externo: false },

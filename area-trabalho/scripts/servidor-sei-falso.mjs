@@ -212,6 +212,11 @@ export function criarServidorSeiFalso() {
         res.writeHead(204, { 'Cache-Control': 'no-store' });
         return res.end();
       }
+      if (url.pathname === '/__sei-falso/anexo' && req.method === 'POST') {
+        tipoDoAnexo = url.searchParams.get('tipo') === 'docx' ? 'docx' : 'xlsx';
+        res.writeHead(204, { 'Cache-Control': 'no-store' });
+        return res.end();
+      }
       if (url.pathname === '/__sei-falso/sessao' && req.method === 'POST') {
         sessao.encerrada = url.searchParams.get('encerrada') === '1';
         res.writeHead(204, { 'Cache-Control': 'no-store' });
@@ -229,6 +234,7 @@ export function criarServidorSeiFalso() {
           lista.falhar = -1;
         }
         criados.n = 0;
+        tipoDoAnexo = 'xlsx';
         res.writeHead(204, { 'Cache-Control': 'no-store' });
         return res.end();
       }
@@ -397,12 +403,17 @@ export function paginaDosBlocos(n) {
     .replace(/(?<!\d)\d{6,8}(?!\d)/g, (id) => (ids.has(id) ? `${n}${id}` : id));
 }
 
-/** Anexo do documento 160172 (na captura, um .zip sem visualização no SEI): aqui, uma planilha .xlsx fictícia. */
-const ANEXO_PLANILHA = '26976';
+/**
+ * Anexo do documento 160172 (na captura, um .zip sem visualização no SEI): aqui, uma planilha .xlsx fictícia ou, depois
+ * de `POST /__sei-falso/anexo?tipo=docx`, um documento .docx fictício (`/zerar` volta à planilha).
+ */
+const ANEXO = '26976';
+const ARQUIVOS_DO_ANEXO = { xlsx: 'planilha-ficticia.xlsx', docx: 'texto-ficticio.docx' };
+let tipoDoAnexo = 'xlsx';
 
 function rotear(url, acao, responder, criados = 0) {
-  if (acao === 'documento_download_anexo' && url.searchParams.get('id_anexo') === ANEXO_PLANILHA) {
-    return responder(200, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', readFileSync(new URL('../tests/fixtures/planilha-ficticia.xlsx', import.meta.url)));
+  if (acao === 'documento_download_anexo' && url.searchParams.get('id_anexo') === ANEXO) {
+    return responder(200, 'application/octet-stream', readFileSync(new URL(`../tests/fixtures/${ARQUIVOS_DO_ANEXO[tipoDoAnexo]}`, import.meta.url)));
   }
   if (acao === 'documento_visualizar' || acao === 'documento_download_anexo') {
     return responder(200, 'text/html; charset=iso-8859-1', latin1(documentoFicticio(url.searchParams.get('id_documento') ?? '')));

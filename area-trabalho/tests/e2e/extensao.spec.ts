@@ -351,7 +351,7 @@ test('planilha .xlsx: aberta no painel só quando pedida, um GET do link do SEI,
   const leitor = ws.locator('.sm-leitor');
   await expect(leitor.getByRole('link', { name: 'Abrir ou baixar pelo SEI' })).toHaveAttribute('href', /id_anexo=26976/);
   expect(baixados).toEqual([]);
-  await leitor.getByRole('button', { name: 'Abrir como planilha' }).click();
+  await leitor.getByRole('button', { name: 'Abrir no painel' }).click();
   await expect(leitor.getByRole('cell', { name: 'Orçamento fictício 2026' })).toBeVisible();
   await expect(leitor.getByRole('cell', { name: '-R$ 1.500,00' })).toBeVisible();
   await expect(leitor.getByText('1 linha oculta na planilha.')).toBeVisible();
@@ -369,6 +369,46 @@ test('planilha .xlsx: aberta no painel só quando pedida, um GET do link do SEI,
   expect(externos).toEqual([]);
 });
 
+test('documento .docx: texto, lista, tabela, imagem e cabeçalho no painel; tema escuro pelo botão da lua', async ({ ext }) => {
+  const base = `http://127.0.0.1:${PORTA}`;
+  const p = await ext.contexto.newPage();
+  const externos: string[] = [];
+  p.on('request', (r) => {
+    const u = new URL(r.url());
+    if (!['chrome-extension:', 'data:', 'blob:'].includes(u.protocol) && u.hostname !== HOST) externos.push(u.hostname);
+  });
+  await p.goto(CONTROLE);
+  const ws = workspace(p);
+  await ws.getByRole('row').filter({ hasText: '012.00000178/2025-23' }).click();
+  try {
+    await fetch(`${base}/__sei-falso/anexo?tipo=docx`, { method: 'POST' });
+    await ws.locator('.sm-doc[data-doc="160172"]').click();
+    const leitor = ws.locator('.sm-leitor');
+    await leitor.getByRole('button', { name: 'Abrir no painel' }).click();
+    const folha = leitor.locator('.sm-texto .folha');
+    await expect(folha.getByRole('heading', { name: 'Termo fictício' })).toBeVisible();
+    await expect(folha).toContainText('<b>literal</b> & nota');
+    await expect(folha.locator('.marcador')).toHaveText(['1.', '2.', '2.a)', '3.', /^[•●]$/]);
+    await expect(folha.getByRole('cell', { name: 'Cabeçalho largo' })).toHaveAttribute('colspan', '2');
+    await expect(folha.getByRole('group', { name: 'Notas do documento' })).toContainText('Nota de rodapé fictícia.');
+    const brasao = folha.getByRole('img', { name: 'Brasão fictício' });
+    await expect.poll(() => brasao.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBe(40);
+    await expect(folha.locator('a, script, iframe')).toHaveCount(0);
+    await expect(folha).not.toContainText('EXCLUIDO');
+    await expect(leitor.getByText(/alterações controladas/)).toBeVisible();
+    await expect(folha).not.toHaveAttribute('data-escuro');
+    await ws.getByRole('button', { name: /^Tema .* alternar$/ }).click();
+    await expect(ws).toHaveAttribute('data-tema', 'escuro');
+    await expect(folha).toHaveAttribute('data-escuro', '');
+    if (process.env.CAPTURAS) await p.screenshot({ path: `${process.env.CAPTURAS}/docx-sei-falso.png` });
+    await leitor.getByRole('button', { name: 'Documento no tema escuro' }).click();
+    await expect(folha).not.toHaveAttribute('data-escuro');
+    expect(externos).toEqual([]);
+  } finally {
+    await fetch(`${base}/__sei-falso/zerar`, { method: 'POST' });
+  }
+});
+
 test('planilha: sessão encerrada ao baixar mostra o aviso, não a tela de login', async ({ ext }) => {
   const base = `http://127.0.0.1:${PORTA}`;
   const p = await ext.contexto.newPage();
@@ -378,7 +418,7 @@ test('planilha: sessão encerrada ao baixar mostra o aviso, não a tela de login
   await ws.locator('.sm-doc[data-doc="160172"]').click();
   try {
     await fetch(`${base}/__sei-falso/sessao?encerrada=1`, { method: 'POST' });
-    await ws.getByRole('button', { name: 'Abrir como planilha' }).click();
+    await ws.getByRole('button', { name: 'Abrir no painel' }).click();
     await expect(ws.locator('.sm-leitor')).toContainText('Sua sessão do SEI terminou');
     await expect(ws.getByRole('button', { name: /Voltar e entrar/ })).toBeVisible();
   } finally {

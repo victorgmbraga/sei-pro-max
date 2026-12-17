@@ -6,8 +6,8 @@
  * leitura: árvore (documentos ou tramitações) numa coluna, leitor grande ao centro e os dados do processo ao lado.
  *
  * Leitor: o documento abre no MESMO endereço que o SEI usa no quadro da árvore (`#ifrArvoreHtml`). Documento HTML
- * gerado no SEI vai num quadro `sandbox` sem scripts; PDF usa o leitor do navegador; planilha .xlsx é lida aqui mesmo e
- * vira tabela (`LeitorPlanilha.tsx`). Nada é copiado nem guardado.
+ * gerado no SEI vai num quadro `sandbox` sem scripts; PDF usa o leitor do navegador; planilha .xlsx e
+ * documento .docx são lidos e desenhados aqui mesmo (`LeitorAnexo.tsx`). Nada é copiado nem guardado.
  * Ações do processo (anotação, atribuir, enviar...): menu "Ações" do cabeçalho, sempre com prévia antes de gravar
  * (`Acoes.tsx`). Assinar, incluir e editar documentos continuam na interface original: "Abrir no SEI".
  */
@@ -28,7 +28,8 @@ import { I, type Icone } from '../icones';
 import { acoesDoProcesso } from '../formularioAcao';
 import { MenuAcoes } from './Acoes';
 import { DicaDocumentos } from './Atalhos'; // Fase 2 · A
-import { LeitorPlanilha } from './LeitorPlanilha';
+import type { TipoAnexo } from './anexo';
+import { LeitorAnexo } from './LeitorAnexo';
 import { BotaoFavorito, NotaLocalProcesso } from './Locais'; // Fase 2 · B
 import { usePreviaDocumentos } from './PreviaDocumento'; // Fase 2 · C
 import { BarraPdf, ItemMarcavelPdf, useSelecaoPdf } from './Pdf'; // Entrega 3 · A
@@ -180,9 +181,9 @@ function Cabecalho({ p, detalhe, dadosVisiveis, alternarDados }: { p: Processo; 
 /** Filtro do quadro no tema escuro (`ui/documentoEscuro.ts`): o papel fica escuro, as imagens voltam pela folha de dentro. */
 const ESTILO_ESCURO = { filter: FILTRO_DOCUMENTO_ESCURO };
 
-function Quadro({ d, conteudo, escuro }: { d: DocumentoProcesso; conteudo: ConteudoDocumento; escuro: boolean }) {
+function Quadro({ d, conteudo, escuro, aoIdentificar }: { d: DocumentoProcesso; conteudo: ConteudoDocumento; escuro: boolean; aoIdentificar: (tipo: TipoAnexo) => void }) {
   const { titulo } = d;
-  if (conteudo.tipo === 'planilha') return <LeitorPlanilha key={d.id} d={d} automatico={conteudo.automatico} url={conteudo.url} />;
+  if (conteudo.tipo === 'anexo') return <LeitorAnexo key={d.id} d={d} automatico={conteudo.automatico} url={conteudo.url} escuro={escuro} aoIdentificar={aoIdentificar} />;
   if (conteudo.tipo === 'indisponivel') {
     return (
       <Vazio
@@ -276,15 +277,17 @@ function QuadroDoSei({ url, sandbox, titulo, escurecivel, escuro }: { url: strin
 
 function Leitor({ idProcesso, documentos, idDoc, fechavel = true }: { idProcesso: string; documentos: DocumentoProcesso[]; idDoc: string; fechavel?: boolean }) {
   const ws = useWorkspace();
+  // O que o anexo aberto é (planilha ou texto), descoberto ao ler o arquivo.
+  const [anexo, setAnexo] = useState<{ id: string; tipo: TipoAnexo } | null>(null);
   const i = documentos.findIndex((d) => d.id === idDoc);
   const d = documentos[i];
   if (!d) return null;
   const conteudo = ws.fonte.conteudo(d);
   const urlNova = conteudo.tipo === 'html' ? undefined : conteudo.url;
-  // Tema escuro: só o documento gerado no SEI (ou o fictício da demonstração) acompanha, e só se a pessoa quiser.
+  // Tema escuro: só o documento gerado no SEI (ou o fictício da demonstração) e o .docx que o painel desenha acompanham, e só se a pessoa quiser.
   const prefsTema = useStore(ws.store, (e) => ({ tema: e.prefs.tema, documentosEscuros: e.prefs.documentosEscuros }));
   const temaEscuro = temaEfetivo(prefsTema.tema, usePrefereEscuro()) === 'escuro';
-  const escurecivel = conteudo.tipo === 'html' || (conteudo.tipo === 'quadro' && !!conteudo.escurecivel);
+  const escurecivel = conteudo.tipo === 'html' || (conteudo.tipo === 'anexo' && anexo?.id === d.id && anexo.tipo === 'texto') || (conteudo.tipo === 'quadro' && !!conteudo.escurecivel);
   const escuro = temaEscuro && escurecivel && prefsTema.documentosEscuros;
   return (
     <section class="sm-leitor" aria-label={`Documento ${d.titulo}`}>
@@ -327,7 +330,7 @@ function Leitor({ idProcesso, documentos, idDoc, fechavel = true }: { idProcesso
           />
         )}
       </div>
-      <Quadro d={d} conteudo={conteudo} escuro={escuro} />
+      <Quadro d={d} conteudo={conteudo} escuro={escuro} aoIdentificar={(tipo) => setAnexo({ id: d.id, tipo })} />
     </section>
   );
 }

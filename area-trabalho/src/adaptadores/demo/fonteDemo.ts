@@ -13,6 +13,7 @@ import { extrairTrecho, temTrecho } from '../../dominio/trecho'; // Fase 2 · C
 import { OPCOES_DEMO, planejarAcaoDemo } from './acoesDemo';
 import { htmlDocumentoNovo } from './documentoDemo'; // Entrega 3 · B
 import { planilhaDemo } from './planilhaDemo';
+import { textoDemo } from './textoDemo';
 import { montarPdfMinimo } from './pdfDemo'; // Entrega 3 · A
 import { dadosDemo, gerarDemo, htmlDoDocumento, rotulosDasAcoes, UNIDADE_DEMO, USUARIO_DEMO, type BaseDemo } from './gerador';
 
@@ -138,7 +139,7 @@ export function criarFonteDemo(o: OpcoesDemo = {}): FonteDados & { base: BaseDem
 
     conteudo(d) {
       if (d.cancelado) return { tipo: 'indisponivel', motivo: 'Documento cancelado.' };
-      if (d.formato === 'planilha') return { tipo: 'planilha', automatico: true };
+      if (d.formato === 'planilha' || d.formato === 'docx') return { tipo: 'anexo', automatico: true };
       const idProc = d.id.split('-')[0]!;
       const p = porId.get(idProc) ?? { protocolo: '', tipo: '', especificacao: '' };
       if (documentosNovos.has(d.id)) return { tipo: 'html', html: htmlDocumentoNovo(p, d) }; // Entrega 3 · B
@@ -146,9 +147,9 @@ export function criarFonteDemo(o: OpcoesDemo = {}): FonteDados & { base: BaseDem
     },
 
     async baixarAnexo(d, sinal) {
-      if (this.conteudo(d).tipo !== 'planilha') throw new ErroSei('SEI_ACAO_INDISPONIVEL', 'Este documento não tem arquivo na demonstração.');
+      if (this.conteudo(d).tipo !== 'anexo') throw new ErroSei('SEI_ACAO_INDISPONIVEL', 'Este documento não tem arquivo na demonstração.');
       await esperar(300 * lat, sinal);
-      return planilhaDemo();
+      return d.formato === 'docx' ? textoDemo() : planilhaDemo();
     },
 
     // Fase 2 · C: o trecho sai do mesmo HTML fictício que o leitor mostra, só como texto.

@@ -110,9 +110,9 @@ export type ConteudoDocumento =
   /** HTML já higienizado (só na demonstração). Vai num quadro `sandbox` sem scripts. */
   | { tipo: 'html'; html: string }
   /**
-   * Planilha .xlsx, lida no navegador (`dominio/planilha`) e desenhada pela interface. `automatico: false`: o SEI não
-   * diz que é planilha; só baixa se a pessoa pedir. `url`: abrir ou baixar pelo SEI.
+   * Anexo .xlsx ou .docx, lido no navegador (`dominio/ooxml`) e desenhado pela interface. `automatico: false`: o SEI
+   * não diz que é um desses; só baixa se a pessoa pedir. `url`: abrir ou baixar pelo SEI.
    */
-  | { tipo: 'planilha'; automatico: boolean; url?: string }
+  | { tipo: 'anexo'; automatico: boolean; url?: string }
   /** Não há visualização segura no painel: oferece abrir/baixar pelo SEI. */
   | { tipo: 'indisponivel'; motivo: string; url?: string };

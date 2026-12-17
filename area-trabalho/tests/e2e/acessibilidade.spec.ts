@@ -37,21 +37,29 @@ for (const tema of ['claro', 'escuro'] as const) {
 
     await a('lista (tabela)');
 
-    // Planilha .xlsx no leitor (fictícia), com células coloridas e duas abas.
-    const planilha = await p.evaluate(() => {
+    // Planilha .xlsx (fictícia, com células coloridas e duas abas) e documento .docx no leitor.
+    const doFormato = (formato: string) => p.evaluate((formato) => {
       const { fonte } = (globalThis as unknown as { __seiProMax: { fonte: { base: { detalhes: Map<string, { nivel: string; documentos: Array<{ id: string; formato: string; cancelado: boolean }> }> } } } }).__seiProMax;
       for (const [processo, d] of fonte.base.detalhes) {
-        const doc = d.nivel !== 'sigiloso' && d.documentos.find((x) => x.formato === 'planilha' && !x.cancelado);
+        const doc = d.nivel !== 'sigiloso' && d.documentos.find((x) => x.formato === formato && !x.cancelado);
         if (doc) return { processo, doc: doc.id };
       }
-      throw new Error('demonstração sem planilha');
-    });
+      throw new Error(`demonstração sem ${formato}`);
+    }, formato);
+    const planilha = await doFormato('planilha');
     await chamar(p, 'abrir', planilha.processo);
     await ws.locator(`.sm-doc[data-doc="${planilha.doc}"]`).click();
     await expect(ws.locator('.sm-planilha').getByRole('cell', { name: 'Papel A4 (resma)' })).toBeVisible();
     if (process.env.CAPTURAS) await p.screenshot({ path: `${process.env.CAPTURAS}/planilha-${tema}.png` });
     await a('planilha no leitor');
     await chamar(p, 'fecharAba', planilha.processo);
+    const texto0 = await doFormato('docx');
+    await chamar(p, 'abrir', texto0.processo);
+    await ws.locator(`.sm-doc[data-doc="${texto0.doc}"]`).click();
+    await expect(ws.locator('.sm-texto').getByRole('cell', { name: 'Suporte técnico' })).toBeVisible();
+    if (process.env.CAPTURAS) await p.screenshot({ path: `${process.env.CAPTURAS}/docx-${tema}.png` });
+    await a('documento .docx no leitor');
+    await chamar(p, 'fecharAba', texto0.processo);
 
     // Painel: abas, leitor, prévia do documento e modo PDF.
     // Um processo aberto na unidade (com todas as ações, inclusive incluir documento).

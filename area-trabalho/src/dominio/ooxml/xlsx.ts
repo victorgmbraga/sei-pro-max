@@ -8,17 +8,15 @@
  * Arquivo vem de terceiros: tudo tem teto (bytes descompactados, linhas, colunas, células mescladas), e cada aba só é
  * lida quando a pessoa a abre.
  */
-import { ErroPlanilha } from './erro';
+import { ErroArquivo } from './erro';
 import { codigoDoFormato, formatar } from './formato';
+import { lerParte, MB, relacoes, type Pacote } from './pacote';
 import { percorrerXml } from './xml';
-import { abrirZip, type Zip } from './zip';
 
 export const MAX_LINHAS = 5000;
 export const MAX_COLUNAS = 200;
-const MB = 1024 * 1024;
-/** Teto por parte descompactada: o da aba corta (mostra o começo); o das demais recusa. */
+/** Teto da aba descompactada: passou, mostra só o começo. */
 const MAX_ABA = 64 * MB;
-const MAX_PARTE = 32 * MB;
 const MAX_MESCLAS = 20_000;
 /** Largura padrão do Excel, em caracteres. */
 const LARGURA_PADRAO = 8.43;
@@ -443,63 +441,12 @@ function montarAba(xml: string, cortado: boolean, ctx: Contexto): Aba {
 
 // Pasta de trabalho ----------------------------------------------------------------------------------------------------
 
-/** `Target` de uma relação -> nome da parte no zip (relativo à pasta `pasta`, ou absoluto com `/`). */
-function parte(pasta: string, alvo: string): string {
-  if (alvo.startsWith('/')) return alvo.slice(1);
-  const r = pasta.split('/').filter(Boolean);
-  for (const p of alvo.split('/')) {
-    if (p === '..') r.pop();
-    else if (p && p !== '.') r.push(p);
-  }
-  return r.join('/');
-}
-
-interface Relacao {
-  id: string;
-  tipo: string;
-  alvo: string;
-}
-
-async function ler(zip: Zip, nome: string): Promise<string> {
-  const { texto, cortado } = await zip.texto(nome, MAX_PARTE);
-  if (cortado) throw new ErroPlanilha('A planilha é grande demais para abrir no painel. Baixe-a pelo SEI.');
-  return texto;
-}
-
-async function relacoes(zip: Zip, nome: string): Promise<Relacao[]> {
-  const barra = nome.lastIndexOf('/');
-  const pasta = nome.slice(0, barra + 1);
-  const arquivo = `${pasta}_rels/${nome.slice(barra + 1)}.rels`;
-  if (!zip.tem(arquivo)) return [];
-  const r: Relacao[] = [];
-  percorrerXml(await ler(zip, arquivo), {
-    abre(n, a) {
-      if (n === 'Relationship' && a.TargetMode !== 'External') r.push({ id: a.Id ?? '', tipo: (a.Type ?? '').split('/').at(-1)!, alvo: parte(pasta, a.Target ?? '') });
-    },
-  });
-  return r;
-}
-
-/** Arquivo que não é .xlsx: diz o que parece ser, para a pessoa saber o que fazer. */
-function recusar(bytes: Uint8Array, zip?: Zip): ErroPlanilha {
-  if (bytes[0] === 0xd0 && bytes[1] === 0xcf) return new ErroPlanilha('O arquivo está no formato antigo do Excel (.xls) ou protegido por senha. O painel só abre .xlsx: baixe-o pelo SEI.');
-  if (zip?.tem('xl/workbook.bin')) return new ErroPlanilha('O arquivo está no formato binário do Excel (.xlsb). O painel só abre .xlsx: baixe-o pelo SEI.');
-  if (zip?.tem('content.xml')) return new ErroPlanilha('O arquivo está no formato do LibreOffice (.ods ou .odt). O painel só abre .xlsx: baixe-o pelo SEI.');
-  return new ErroPlanilha('Este arquivo não é uma planilha .xlsx. Baixe-o pelo SEI para abrir.');
-}
-
-export async function abrirPlanilha(bytes: Uint8Array): Promise<Planilha> {
-  if (bytes[0] !== 0x50 || bytes[1] !== 0x4b) throw recusar(bytes);
-  const zip = abrirZip(bytes);
-  const principal = (await relacoes(zip, '')).find((r) => r.tipo === 'officeDocument')?.alvo ?? 'xl/workbook.xml';
-  // Um .docx também é um zip com "officeDocument": a planilha é a que tem abas.
-  if (!zip.tem(principal) || !/\.xml$/i.test(principal)) throw recusar(bytes, zip);
-
+export async function lerPlanilha({ zip, principal, xml }: Pacote): Promise<Planilha> {
   const abas: Array<{ nome: string; id: string }> = [];
   let abasOcultas = 0;
   let data1904 = false;
   let pasta = false;
-  percorrerXml(await ler(zip, principal), {
+  percorrerXml(xml, {
     abre(n, a) {
       if (n === 'workbook') pasta = true;
       else if (n === 'workbookPr') data1904 = a.date1904 === '1' || a.date1904 === 'true';
@@ -510,15 +457,15 @@ export async function abrirPlanilha(bytes: Uint8Array): Promise<Planilha> {
     },
     parar: () => abas.length + abasOcultas > 1000,
   });
-  const rels = await relacoes(zip, principal);
+  const rels = (await relacoes(zip, principal)).filter((r) => !r.externa);
   const alvo = new Map(rels.filter((r) => r.tipo === 'worksheet' && zip.tem(r.alvo)).map((r) => [r.id, r.alvo]));
   // Folha só de gráfico (`chartsheet`) não tem células.
   const comCelulas = abas.filter((a) => alvo.has(a.id));
-  if (!comCelulas.length) throw recusar(bytes, zip);
+  if (!comCelulas.length) throw new ErroArquivo('A planilha não tem nenhuma aba com células. Baixe-a pelo SEI para abrir.');
 
   const opcional = async (tipo: string): Promise<string> => {
     const r = rels.find((x) => x.tipo === tipo && zip.tem(x.alvo));
-    return r ? ler(zip, r.alvo) : '';
+    return r ? lerParte(zip, r.alvo) : '';
   };
   let contexto: Promise<Contexto> | null = null;
   const carregarContexto = async (): Promise<Contexto> => {
@@ -531,7 +478,7 @@ export async function abrirPlanilha(bytes: Uint8Array): Promise<Planilha> {
     abasOcultas,
     async lerAba(i) {
       const a = comCelulas[i];
-      if (!a) throw new ErroPlanilha('Esta aba não existe na planilha.');
+      if (!a) throw new ErroArquivo('Esta aba não existe na planilha.');
       const ctx = await (contexto ??= carregarContexto());
       const { texto, cortado } = await zip.texto(alvo.get(a.id)!, MAX_ABA);
       return montarAba(texto, cortado, ctx);

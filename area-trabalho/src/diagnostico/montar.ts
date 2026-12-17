@@ -104,7 +104,7 @@ export function montarDiagnostico(s: EstadoWorkspace, fonte: FonteDados, falhas:
   l.push(
     `Leitor: ${contar(docs, (d) => {
       const v = fonte.conteudo(d);
-      return v.tipo === 'quadro' ? (v.sandbox ? 'quadro sem scripts' : 'quadro do navegador') : v.tipo === 'html' ? 'html da demonstração' : v.tipo === 'planilha' ? (v.automatico ? 'planilha' : 'planilha se pedida') : 'indisponível';
+      return v.tipo === 'quadro' ? (v.sandbox ? 'quadro sem scripts' : 'quadro do navegador') : v.tipo === 'html' ? 'html da demonstração' : v.tipo === 'anexo' ? (v.automatico ? 'planilha ou texto' : 'planilha ou texto se pedido') : 'indisponível';
     })}`,
   );
   l.push(`Cancelados ${docs.filter((d) => d.cancelado).length}; em pastas ${docs.filter((d) => !!d.pasta).length}; externos ${docs.filter((d) => d.externo).length}; assinados ${docs.filter((d) => d.assinado).length}; relacionados ${prontos.reduce((t, d) => t + d.relacionados.length, 0)}`);

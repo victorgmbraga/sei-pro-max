@@ -388,7 +388,7 @@ export function criarFonteSei(dep: DependenciasFonteSei): FonteDados {
 
     async baixarAnexo(d, sinal) {
       const c = conteudoDe(d);
-      const link = c.tipo === 'planilha' ? linkMesmaOrigem(c.url, dep.url) : undefined;
+      const link = c.tipo === 'anexo' ? linkMesmaOrigem(c.url, dep.url) : undefined;
       if (!link) throw new ErroSei('SEI_ACAO_INDISPONIVEL', 'O SEI não oferece o arquivo deste documento.');
       return limitar(() => baixarAnexoDoSei(buscar, link, MAX_ANEXO, sinal));
     },

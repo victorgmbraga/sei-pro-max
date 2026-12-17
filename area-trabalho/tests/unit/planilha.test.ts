@@ -8,11 +8,13 @@ import { lerArvore } from '../../../sei-nucleo/src/dominio/arvore';
 import { montarZip, planilhaDemo } from '../../src/adaptadores/demo/planilhaDemo';
 import { anexosDaArvore, baixarAnexoDoSei } from '../../src/adaptadores/sei/anexos';
 import { conteudoDe, detalheDe } from '../../src/adaptadores/sei/mapear';
-import { formatar } from '../../src/dominio/planilha/formato';
-import { abrirPlanilha, letraDaColuna, MAX_COLUNAS, MAX_LINHAS, type Aba } from '../../src/dominio/planilha/xlsx';
-import { abrirZip } from '../../src/dominio/planilha/zip';
+import { formatar } from '../../src/dominio/ooxml/formato';
+import { abrirPacote } from '../../src/dominio/ooxml/pacote';
+import { lerPlanilha, letraDaColuna, MAX_COLUNAS, MAX_LINHAS, type Aba } from '../../src/dominio/ooxml/xlsx';
+import { abrirZip } from '../../src/dominio/ooxml/zip';
 import { paginaDaFixture } from './apoio';
 
+const abrirPlanilha = async (b: Uint8Array) => lerPlanilha(await abrirPacote(b));
 const arquivo = () => new Uint8Array(readFileSync(new URL('../fixtures/planilha-ficticia.xlsx', import.meta.url)));
 const celula = (a: Aba, ref: string) => {
   const [, letra, n] = /^([A-Z]+)(\d+)$/.exec(ref)!;
@@ -155,16 +157,16 @@ describe('variações do formato', () => {
 describe('arquivo que não é .xlsx, ou malfeito', () => {
   const recusa = (b: Uint8Array) => abrirPlanilha(b).then(() => 'abriu', (e: Error) => `${e.name}: ${e.message}`);
   it('diz o que é, sem citar conteúdo', async () => {
-    expect(await recusa(new Uint8Array([0xd0, 0xcf, 0x11, 0xe0]))).toMatch(/^ErroPlanilha: .*\.xls\) ou protegido por senha/);
+    expect(await recusa(new Uint8Array([0xd0, 0xcf, 0x11, 0xe0]))).toMatch(/^ErroArquivo: .*\.doc\) ou protegido por senha/);
     expect(await recusa(montarZip({ mimetype: 'x', 'content.xml': '<a/>' }))).toMatch(/LibreOffice/);
     expect(await recusa(montarZip({ 'xl/workbook.bin': 'x' }))).toMatch(/\.xlsb/);
-    expect(await recusa(montarZip({ 'word/document.xml': '<document/>', '_rels/.rels': '<Relationships><Relationship Id="a" Type="x/officeDocument" Target="word/document.xml"/></Relationships>' }))).toMatch(/não é uma planilha/);
+    expect(await recusa(montarZip({ 'ppt/presentation.xml': '<presentation/>', '_rels/.rels': '<Relationships><Relationship Id="a" Type="x/officeDocument" Target="ppt/presentation.xml"/></Relationships>' }))).toMatch(/não é uma planilha/);
     expect(await recusa(new TextEncoder().encode('%PDF-1.4'))).toMatch(/não é uma planilha/);
     expect(await recusa(new Uint8Array())).toMatch(/não é uma planilha/);
   });
   it('truncado em qualquer ponto: erro de planilha, nunca outro', async () => {
     const b = arquivo();
-    for (const n of [3, 30, 500, b.length >> 1, b.length - 30, b.length - 1]) expect(await recusa(b.slice(0, n)), String(n)).toMatch(/^ErroPlanilha: /);
+    for (const n of [3, 30, 500, b.length >> 1, b.length - 30, b.length - 1]) expect(await recusa(b.slice(0, n)), String(n)).toMatch(/^ErroArquivo: /);
   });
   it('descompressão para no teto', async () => {
     const { texto, cortado } = await abrirZip(arquivo()).texto('xl/worksheets/sheet2.xml', 1000);
@@ -180,7 +182,7 @@ describe('anexo na árvore do SEI', () => {
     expect(arv.documentos.find((d) => d.id === '160172')!.src).toBe('');
     expect(anexosDaArvore(arv).get('160172')).toMatchObject({ link: expect.stringMatching(/^controlador\.php\?acao=documento_download_anexo&.*id_anexo=26976&.*infra_hash=0{64}$/), tamanho: 5417 });
     const docs = detalheDe(arv, pagina.url).documentos;
-    expect(conteudoDe(docs.find((d) => d.id === '160172')!)).toMatchObject({ tipo: 'planilha', automatico: false });
+    expect(conteudoDe(docs.find((d) => d.id === '160172')!)).toMatchObject({ tipo: 'anexo', automatico: false });
     expect(conteudoDe(docs.find((d) => d.id === '160177')!)).toMatchObject({ tipo: 'indisponivel', url: expect.stringContaining('id_anexo=26977') });
   });
 

@@ -724,6 +724,11 @@ test('Pesquisa no SEI falso: processo encontrado fora da caixa traz "Abrir no SE
   expect(aba.url()).toContain('id_procedimento=999148');
   await expect(workspace(aba), 'a outra aba mostra a interface original').toHaveCount(0);
   await expect(painel).toBeVisible();
+  // A pesquisa avançada do SEI também, pelo link do menu.
+  const [busca] = await Promise.all([ext.contexto.waitForEvent('page'), ws.getByRole('link', { name: 'Abrir a pesquisa do SEI' }).click()]);
+  await busca.waitForLoadState();
+  expect(busca.url()).toContain('acao=protocolo_pesquisar');
+  await expect(painel).toBeVisible();
 });
 
 test('diagnóstico (SEI 5): copia só estrutura e contagens, sem endereço, unidade ou processo', async ({ ext }) => {

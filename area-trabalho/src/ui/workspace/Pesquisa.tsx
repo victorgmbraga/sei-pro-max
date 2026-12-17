@@ -4,7 +4,7 @@
  */
 import { useState } from 'preact/hooks';
 import { useStore } from '../../estado/store';
-import { Alerta, Botao, Carregando } from '../componentes/basicos';
+import { AbrirNoSei, Alerta, Botao, Carregando } from '../componentes/basicos';
 import { useWorkspace } from '../contexto';
 import { I } from '../icones';
 
@@ -82,14 +82,20 @@ export function Pesquisa() {
       </section>
       <section>
         <h2>Pesquisa avançada do SEI</h2>
-        <p class="ajuda">Pesquisa por interessado, assunto, período, unidade e conteúdo, na interface original.</p>
-        <Botao icone="externo" disabled={!avancada} onClick={() => avancada && ws.sairParaOriginal(avancada)}>
-          Abrir a pesquisa do SEI
-        </Botao>
-        {!avancada && (
-          <p class="sm-fraco" style={{ fontSize: '12px' }}>
-            <I n="info" t={12} /> {demo ? 'Indisponível na demonstração.' : 'Esta tela do SEI não oferece o link da pesquisa no menu.'}
-          </p>
+        <p class="ajuda">Pesquisa por interessado, assunto, período, unidade e conteúdo, na interface original, em outra aba.</p>
+        {avancada ? (
+          <AbrirNoSei link={avancada} oque="a pesquisa">
+            Abrir a pesquisa do SEI
+          </AbrirNoSei>
+        ) : (
+          <>
+            <Botao icone="externo" disabled>
+              Abrir a pesquisa do SEI
+            </Botao>
+            <p class="sm-fraco" style={{ fontSize: '12px' }}>
+              <I n="info" t={12} /> {demo ? 'Indisponível na demonstração.' : 'Esta tela do SEI não oferece o link da pesquisa no menu.'}
+            </p>
+          </>
         )}
       </section>
     </div>

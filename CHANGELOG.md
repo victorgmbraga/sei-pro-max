@@ -7,8 +7,7 @@ Mudanças deste fork. O histórico do SEI Pro original está nas releases do ups
 ### Alterado
 - **"Abrir no SEI" abre o processo em outra aba do navegador**, e o workspace continua como está. O botão "Nova aba" saiu:
   os dois viraram um só. Vale para o cabeçalho do painel, os avisos dele e o fim das ações, e também
-  para blocos (inclusive o número do bloco e "Assinar no SEI") e acompanhamento especial. A pesquisa avançada continua
-  abrindo na mesma aba.
+  para blocos (inclusive o número do bloco e "Assinar no SEI"), acompanhamento especial e pesquisa avançada.
 - **Sincronização seletiva com o upstream (`v3.9.8` / `331c16c0`):** atualizados os arquivos mantidos de `sei-nucleo`
   e `grade-controle/src/leitura/linha.ts` (mantendo `sei-nucleo/src/sessao/http.ts` sem o XHR de upload externo, que
   não é usado no SEI Pro Max). Principais efeitos no fork:

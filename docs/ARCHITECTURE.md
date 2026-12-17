@@ -108,8 +108,8 @@ A interface só conhece o contrato `FonteDados` (`src/adaptadores/fonte.ts`). H�
    exibir a aba Detalhes ou a tela cheia; sigiloso é recusado antes de qualquer requisição (pela lista, pela árvore e
    pelo formulário).
    Abrir a árvore registra a visualização no SEI, como na interface original. Por isso só acontece por ação do usuário.
-4. "Abrir no SEI" (processo, blocos, acompanhamento): link que abre a interface original em outra aba do navegador
-   (`AbrirNoSei`; `TelaDoSei` para as telas do menu); o workspace não muda. "Interface original" e a pesquisa avançada: esconde o workspace e,
+4. "Abrir no SEI" (processo, blocos, acompanhamento, pesquisa avançada): link que abre a interface original em outra aba do navegador
+   (`AbrirNoSei`; `TelaDoSei` para as telas do menu); o workspace não muda. "Interface original" e "Voltar e entrar" (sessão encerrada): esconde o workspace e,
    quando há link, navega na mesma aba. Sem link, a escolha fica lembrada até a pessoa reabrir o workspace.
 
 ### 3.2 Fase 2 (produtividade)

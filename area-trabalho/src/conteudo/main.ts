@@ -93,7 +93,7 @@ function criar(): Montagem {
   const fonte = criarFonteSei({ doc: document, url: location.href, armazenamento: local });
   ws = criarWorkspace(fonte, criarArmazemPreferencias(local, ctx.host, ctx.usuario.login), {
     sairParaOriginal(link) {
-      // Com link (abrir processo, pesquisa, blocos) é só uma ida ao SEI: o workspace volta no Controle. Sem link, a
+      // Com link (entrar de novo, com a sessão encerrada) é só uma ida ao SEI: o workspace volta no Controle. Sem link, a
       // pessoa escolheu a interface original, e isso fica lembrado.
       desativar({ lembrarOriginal: !link });
       const seguro = linkMesmaOrigem(link, location.href);

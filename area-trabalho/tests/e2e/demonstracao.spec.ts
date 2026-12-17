@@ -34,6 +34,11 @@ test('demonstração: lista, filtros, painel, paleta, tema e teclado', async ({ 
   // Leitor da demonstração: HTML fictício em quadro sandbox sem permissões.
   await ws.locator('.sm-doc:not(.cancelado)').first().click();
   await expect(ws.locator('.sm-leitor iframe')).toHaveAttribute('sandbox', '');
+  // Outro clique no mesmo documento o fecha; o duplo clique conta como um só e o reabre.
+  await ws.locator('.sm-doc[aria-current="true"]').click();
+  await expect(ws.locator('.sm-leitor')).toHaveCount(0);
+  await ws.locator('.sm-doc:not(.cancelado)').first().dblclick();
+  await expect(ws.locator('.sm-leitor iframe')).toHaveAttribute('sandbox', '');
   // Tema escuro: o documento fictício acompanha (sem a origem do workspace, a folha vai no próprio HTML).
   await ws.getByRole('button', { name: /^Tema .* alternar$/ }).click();
   await expect(ws).toHaveAttribute('data-tema', 'escuro');
@@ -89,6 +94,11 @@ test('demonstração: dados do processo e tela cheia (botão, atalho, paleta, Es
   const docs = cheia.getByRole('list', { name: 'Documentos do processo' });
   await expect(docs).toBeVisible();
   await expect(cheia.getByRole('complementary', { name: 'Dados do processo' })).toBeVisible();
+  await expect(cheia.getByText('Nenhum documento aberto')).toBeVisible();
+  await docs.locator('.sm-doc:not(.cancelado)').first().click();
+  await expect(cheia.locator('.sm-tc-leitor iframe')).toHaveAttribute('sandbox', '');
+  // Na tela cheia, outro clique no mesmo documento também o fecha, sem sair dela.
+  await docs.locator('.sm-doc[aria-current="true"]').click();
   await expect(cheia.getByText('Nenhum documento aberto')).toBeVisible();
   await docs.locator('.sm-doc:not(.cancelado)').first().click();
   await expect(cheia.locator('.sm-tc-leitor iframe')).toHaveAttribute('sandbox', '');

@@ -381,7 +381,18 @@ function ListaDocumentos({ p, docs, idDoc, cheia }: { p: Processo; docs: Documen
             {conteudo}
           </ItemMarcavelPdf>
         ) : (
-          <button type="button" class={classe} data-doc={d.id} aria-current={idDoc === d.id ? 'true' : undefined} {...previa.propsDoItem(d)} onClick={() => ws.abrirDocumento(p.id, d.id)}>
+          <button
+            type="button"
+            class={classe}
+            data-doc={d.id}
+            aria-current={idDoc === d.id ? 'true' : undefined}
+            {...previa.propsDoItem(d)}
+            onClick={(e) => {
+              // Outro clique no documento aberto o fecha; o segundo clique de um duplo clique não conta.
+              if (e.detail > 1) return;
+              ws.abrirDocumento(p.id, idDoc === d.id ? null : d.id);
+            }}
+          >
             {conteudo}
           </button>
         )}

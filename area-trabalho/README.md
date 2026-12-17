@@ -12,6 +12,7 @@ alterna entre as duas. É parte deste fork do SEI Pro e reaproveita a leitura do
 
 ## No processo e no quadro
 
+- **Documentos**: um clique abre o documento no leitor; outro clique no mesmo documento o fecha.
 - **Ações** (botão no cabeçalho do processo ou tecla `a`): o menu mostra só o que o SEI oferece no processo. Cada ação
   passa por prévia e confirmação. **Incluir documento** cria o documento (tipo, descrição, nome na árvore, número,
   nível); o texto se escreve no editor do SEI ("Abrir no SEI para editar").

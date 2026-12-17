@@ -193,8 +193,13 @@
 .sm-item .conteudo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .sm-item .l1 { display: flex; align-items: center; gap: var(--sm-e-4); min-width: 0; }
 .sm-item .l2 { display: flex; align-items: center; gap: var(--sm-e-3); min-width: 0; color: var(--sm-texto-suave); font-size: var(--sm-texto-sm); }
-.sm-item .protocolo { font-family: var(--sm-fonte-mono); font-size: 12px; }
-.sm-item.nao-visto .protocolo { font-weight: 700; }
+.sm-item .destaque { font-size: var(--sm-texto-md); font-weight: var(--sm-peso-medio); color: var(--sm-texto); }
+.sm-item .destaque.acompanhamento { font-weight: var(--sm-peso-forte); }
+.sm-item.nao-visto .destaque { font-weight: 700; }
+.sm-item .protocolo { flex: none; font-family: var(--sm-fonte-mono); font-size: var(--sm-texto-xs); }
+/* Sem espaço, o tipo encurta antes do assunto; o número nunca. */
+.sm-item .assunto { flex: 0 1 auto; color: var(--sm-texto); }
+.sm-item .tipo { flex: 0 4 auto; }
 .sm-item .lado { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; flex: none; }
 .sm-item-marca { flex: none; display: inline-grid; place-items: center; width: 14px; height: 14px; margin-top: 3px; border: 1px solid var(--sm-texto-fraco); border-radius: 3px; background: var(--sm-superficie); color: var(--sm-acento-texto); cursor: pointer; }
 .sm-item-marca.marcada { background: var(--sm-acento); border-color: var(--sm-acento); }

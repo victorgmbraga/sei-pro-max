@@ -1312,3 +1312,33 @@ test('paleta e ajuda recebem o foco junto com a abertura: tecla digitada em segu
   expect(await papelEmFoco('abrirPaleta')).toBe('combobox');
   expect(await papelEmFoco('abrirAjuda')).toBe('dialog');
 });
+
+test('modo Lista: especificação em destaque, número e tipo embaixo; no Acompanhamento especial, o grupo e a observação', async ({ ext }) => {
+  const p = await ext.contexto.newPage();
+  await p.goto(`chrome-extension://${ext.id}/html/area-trabalho-demo.html?rapido`);
+  const ws = workspace(p);
+  await ws.getByRole('group', { name: 'Modo de exibição' }).getByRole('button', { name: /Lista/ }).click();
+  const comEspecificacao = await p.evaluate(() => {
+    const { processos } = (globalThis as unknown as { __seiProMax: { ws: { store: { get: () => { processos: Array<{ id: string; protocolo: string; tipo: string; especificacao: string; sigiloso: boolean }> } } } } }).__seiProMax.ws.store.get();
+    return Object.fromEntries(processos.filter((x) => !x.sigiloso && x.especificacao).map((x) => [`sm-p-${x.id}`, x]));
+  });
+  const ids = await ws.locator('.sm-item').evaluateAll((els) => els.map((e) => e.id));
+  const id = ids.find((x) => comEspecificacao[x])!;
+  const item = ws.locator(`.sm-item[id="${id}"]`);
+  await expect(item.locator('.l1 .destaque')).toHaveText(comEspecificacao[id]!.especificacao);
+  await expect(item.locator('.l2 .protocolo')).toHaveText(comEspecificacao[id]!.protocolo);
+  await expect(item.locator('.l2 .tipo')).toHaveText(comEspecificacao[id]!.tipo);
+  if (process.env.CAPTURAS) await p.screenshot({ path: `${process.env.CAPTURAS}/lista-recebidos.png` });
+
+  await ws.getByRole('navigation').getByRole('button', { name: /Acompanhamento especial/ }).click();
+  const comGrupo = ws.locator('.sm-item', { has: p.locator('.destaque', { hasText: 'Contratos estratégicos' }) }).first();
+  await expect(comGrupo.locator('.l1 .destaque')).toContainText('Contratos estratégicos');
+  await expect(comGrupo.locator('.l2 .assunto')).not.toBeEmpty();
+  await expect(comGrupo.locator('.l2 .protocolo')).toHaveText(/\d/);
+  if (process.env.CAPTURAS) {
+    await p.screenshot({ path: `${process.env.CAPTURAS}/lista-acomp.png` });
+    await comGrupo.click();
+    await p.waitForTimeout(500);
+    await p.screenshot({ path: `${process.env.CAPTURAS}/lista-acomp-painel.png` });
+  }
+});

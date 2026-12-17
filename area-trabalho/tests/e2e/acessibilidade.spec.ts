@@ -190,6 +190,12 @@ for (const tema of ['claro', 'escuro'] as const) {
       await chamar(p, 'definirVisao', visao);
       await expect(ws.getByRole('heading', { name: titulo, exact: true }).first()).toBeVisible();
       await a(`visão ${titulo}`);
+      if (visao === 'monitorados') {
+        await chamar(p, 'mudarPrefs', { modoLista: 'compacta' });
+        await expect(ws.locator('.sm-item').first()).toBeVisible();
+        await a(`visão ${titulo} em lista`);
+        await chamar(p, 'mudarPrefs', { modoLista: 'tabela' });
+      }
     }
 
     // Configurações (última visão do laço): roteiro de teste aberto, com um passo marcado.

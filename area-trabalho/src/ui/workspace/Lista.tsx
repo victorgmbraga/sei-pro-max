@@ -227,8 +227,16 @@ function LinhaTabela({ p, topo, indice, colunas, grade, selecionada, focada, abe
   );
 }
 
+/**
+ * Item da lista compacta. Em destaque vai o que identifica o assunto: a especificação (sem ela, o tipo) ou, no
+ * Acompanhamento especial, o grupo e a observação. Número e tipo ficam na segunda linha.
+ */
 function ItemCompacto({ p, topo, selecionada, focada, aberta, linhas }: PropsLinha) {
   const ws = useWorkspace();
+  const acompanhamento = useStore(ws.store, (e) => e.visao === 'monitorados');
+  const especificacao = p.sigiloso ? 'Sigiloso' : p.especificacao;
+  const assunto = especificacao || p.tipo || '—';
+  const grupoEObservacao = [p.acompanhamentoGrupo, observacaoDoAcompanhamento(p)].filter(Boolean).join(' · ');
   const { ctx } = useDerivados();
   const fora = useStore(ws.store, (e) => e.foraDaCaixa.has(p.id));
   const pr = prazoDe(p, ctx);
@@ -249,14 +257,20 @@ function ItemCompacto({ p, topo, selecionada, focada, aberta, linhas }: PropsLin
       <div class="conteudo">
         <div class="l1">
           {p.naoVisualizado && <span class="sm-ponto" title="Não visualizado" />}
-          <span class="protocolo">{p.protocolo}</span>
+          {acompanhamento ? (
+            <span class="destaque acompanhamento sm-trunca" title={dicaDoAcompanhamento(p)}>{grupoEObservacao || <span class="sm-fraco">Sem grupo</span>}</span>
+          ) : (
+            <span class="destaque sm-trunca" title={assunto}>{assunto}</span>
+          )}
           <EstrelaFavorito id={p.id} /> {/* Fase 2 · B */}
           <MarcaNovo p={p} /> {/* Fase 2 · C */}
           {p.sigiloso && <I n="cadeado" t={12} rotulo="Sigiloso" />}
-          <span class="sm-trunca">{p.tipo}</span>
         </div>
         <div class="l2">
-          <span class="sm-trunca">{p.sigiloso ? 'Sigiloso' : p.especificacao || '—'}</span>
+          {acompanhamento && <span class="assunto sm-trunca" title={assunto}>{assunto}</span>}
+          <span class="protocolo">{p.protocolo}</span>
+          {/* Sem especificação, o tipo já está no lugar dela. */}
+          {especificacao && <span class="tipo sm-trunca" title={p.tipo}>{p.tipo}</span>}
           {p.marcadores.slice(0, 1).map((m) => (
             <Marcador key={m.nome} nome={m.nome} cor={m.cor} />
           ))}

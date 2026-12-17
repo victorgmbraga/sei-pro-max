@@ -45,6 +45,9 @@
 .sm-botao.fantasma { background: transparent; border-color: transparent; }
 .sm-botao.fantasma:hover { background: var(--sm-superficie-2); }
 .sm-botao.pequeno { height: 26px; padding: 0 var(--sm-e-4); }
+/* Link com cara de botão: sem o sublinhado e a cor de link do texto corrido. */
+.sm-raiz a.sm-botao:hover { text-decoration: none; }
+.sm-raiz a.sm-botao:not(.primario) { color: var(--sm-texto); }
 .sm-botao-icone {
   display: inline-flex; align-items: center; justify-content: center;
   width: 30px; height: 30px; padding: 0; border: 1px solid transparent; border-radius: var(--sm-raio-md);

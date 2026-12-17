@@ -16,7 +16,7 @@ import type { DetalheProcesso } from '../../dominio/detalhe';
 import type { Processo } from '../../dominio/processos';
 import { useStore } from '../../estado/store';
 import type { EstadoAcao, Remoto } from '../../estado/workspace';
-import { Alerta, Botao, BotaoIcone, Carregando, Marcador, useMenuSuspenso } from '../componentes/basicos';
+import { AbrirNoSei, Alerta, Botao, BotaoIcone, Carregando, Marcador, useMenuSuspenso } from '../componentes/basicos';
 import { useWorkspace } from '../contexto';
 import {
   ACOES_DE_REGISTRO,
@@ -836,9 +836,7 @@ export function DialogoAcao({ dialogo, aoFechar }: { dialogo: DialogoAberto; aoF
       <>
         {/* Entrega 3 · B: a edição do texto continua no SEI (pelo link do processo que o SEI entregou). */}
         {tipo === 'incluirDocumento' && link && (
-          <Botao icone="externo" onClick={() => ws.sairParaOriginal(link)}>
-            Abrir no SEI para editar
-          </Botao>
+          <AbrirNoSei link={link}>Abrir no SEI para editar</AbrirNoSei>
         )}
         <Botao variante="primario" data-fechar-feito="" onClick={fechar}>
           Fechar
@@ -881,11 +879,7 @@ export function DialogoAcao({ dialogo, aoFechar }: { dialogo: DialogoAberto; aoF
     );
     rodape = (
       <>
-        {link && (
-          <Botao icone="externo" onClick={() => ws.sairParaOriginal(link)}>
-            Abrir no SEI
-          </Botao>
-        )}
+        {link && <AbrirNoSei link={link} />}
         <Botao onClick={() => ws.cancelarAcao()}>Voltar ao formulário</Botao>
         <Botao variante="primario" onClick={fechar}>
           Fechar

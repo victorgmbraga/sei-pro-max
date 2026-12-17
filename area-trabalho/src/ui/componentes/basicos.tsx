@@ -21,6 +21,22 @@ export function Botao({ icone, variante = 'padrao', pequeno, children, class: cl
   );
 }
 
+/** Processo na interface original, sempre em outra aba do navegador: o workspace continua como está. `link`: o que o SEI entregou. */
+export function AbrirNoSei({ link, pequeno, primario, children = 'Abrir no SEI' }: { link: string; pequeno?: boolean; primario?: boolean; children?: ComponentChildren }) {
+  return (
+    <a
+      class={`sm-botao${primario ? ' primario' : ''}${pequeno ? ' pequeno' : ''}`}
+      href={link}
+      target="_blank"
+      rel="noopener noreferrer"
+      title="Abre o processo na interface original do SEI, em outra aba do navegador"
+    >
+      <I n="externo" t={pequeno ? 14 : 15} />
+      {children}
+    </a>
+  );
+}
+
 type BotaoIconeProps = JSX.ButtonHTMLAttributes<HTMLButtonElement> & { icone: Icone; rotulo: string; pequeno?: boolean; t?: number };
 
 /** Botão só com ícone: o rótulo vira `aria-label` e dica (`title`). */

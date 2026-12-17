@@ -18,7 +18,7 @@ import type { Processo } from '../../dominio/processos';
 import { observacaoDoAcompanhamento } from '../../dominio/externos';
 import { useStore } from '../../estado/store';
 import type { AbaPainel, Remoto } from '../../estado/workspace';
-import { Alerta, Botao, BotaoIcone, Esqueleto, Marcador, Selo, Vazio } from '../componentes/basicos';
+import { AbrirNoSei, Alerta, Botao, BotaoIcone, Esqueleto, Marcador, Selo, Vazio } from '../componentes/basicos';
 import { enderecoDeLogin } from '../../seguranca/urls';
 import { aplicarDocumentoEscuro, comFolhaEscura, FILTRO_DOCUMENTO_ESCURO } from '../documentoEscuro';
 import { enderecoDoPdf } from '../leitorPdf';
@@ -161,14 +161,7 @@ function Cabecalho({ p, detalhe, dadosVisiveis, alternarDados }: { p: Processo; 
       <div class="acoes">
         <MenuAcoes p={p} detalhe={detalhe} />
         {link ? (
-          <>
-            <Botao pequeno variante="primario" icone="externo" title="Abre o processo na interface original do SEI, nesta aba" onClick={() => ws.sairParaOriginal(link)}>
-              Abrir no SEI
-            </Botao>
-            <a class="sm-botao pequeno" href={link} target="_blank" rel="noopener noreferrer" title="Abre o processo do SEI em outra aba do navegador">
-              <I n="externo" t={14} /> Nova aba
-            </a>
-          </>
+          <AbrirNoSei link={link} pequeno primario />
         ) : (
           <span class="sm-fraco" style={{ fontSize: '12px' }}>
             Para assinar documentos, abra o processo pela pesquisa do SEI.
@@ -419,15 +412,11 @@ function Documentos({ p, detalhe }: { p: Processo; detalhe: DetalheProcesso }) {
   );
 }
 
-function AbrirNoSei({ p, pequeno, primario }: { p: Processo; pequeno?: boolean; primario?: boolean }) {
+function ProcessoNoSei({ p, pequeno, primario }: { p: Processo; pequeno?: boolean; primario?: boolean }) {
   const ws = useWorkspace();
   const link = ws.fonte.linkProcesso(p);
   if (!link) return null;
-  return (
-    <Botao pequeno={pequeno} variante={primario ? 'primario' : 'padrao'} icone="externo" onClick={() => ws.sairParaOriginal(link)}>
-      Abrir no SEI
-    </Botao>
-  );
+  return <AbrirNoSei link={link} pequeno={pequeno} primario={primario} />;
 }
 
 /**
@@ -436,7 +425,7 @@ function AbrirNoSei({ p, pequeno, primario }: { p: Processo; pequeno?: boolean; 
 function estadoDaArvore(p: Processo, r: Remoto<DetalheProcesso> | undefined, recarregar: () => void): ComponentChildren | null {
   if (p.sigiloso)
     return (
-      <Vazio icone="cadeado" titulo="Processo sigiloso" acoes={<AbrirNoSei p={p} primario />}>
+      <Vazio icone="cadeado" titulo="Processo sigiloso" acoes={<ProcessoNoSei p={p} primario />}>
         O SEI Pro Max não abre processos sigilosos no painel: a interface original aplica as regras de credencial de acesso.
       </Vazio>
     );
@@ -461,7 +450,7 @@ function estadoDaArvore(p: Processo, r: Remoto<DetalheProcesso> | undefined, rec
               <Botao pequeno onClick={recarregar}>
                 Tentar de novo
               </Botao>
-              <AbrirNoSei p={p} pequeno />
+              <ProcessoNoSei p={p} pequeno />
             </>
           }
         >
@@ -553,7 +542,7 @@ function DadosDoProcesso({ p, detalhe }: { p: Processo; detalhe?: DetalheProcess
     <section class="sm-dados" aria-label="Dados do processo" aria-busy={carregando ? 'true' : undefined}>
       <h3>Dados do processo</h3>
       {sigiloso ? (
-        <Alerta tom="aviso" icone="cadeado" acoes={<AbrirNoSei p={p} pequeno />}>
+        <Alerta tom="aviso" icone="cadeado" acoes={<ProcessoNoSei p={p} pequeno />}>
           Processo sigiloso: o SEI Pro Max não lê os dados de processos sigilosos. Consulte-os na interface original, que aplica as regras de credencial de acesso.
         </Alerta>
       ) : (
@@ -565,7 +554,7 @@ function DadosDoProcesso({ p, detalhe }: { p: Processo; detalhe?: DetalheProcess
                 <Botao pequeno onClick={() => ws.carregarDados(p.id, true)}>
                   Tentar de novo
                 </Botao>
-                <AbrirNoSei p={p} pequeno />
+                <ProcessoNoSei p={p} pequeno />
               </>
             }
           >

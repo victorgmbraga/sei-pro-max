@@ -654,7 +654,7 @@ test('processo sigiloso: o painel não lê a árvore e manda para o SEI', async 
   });
   await ws.getByRole('row').filter({ hasText: '034.00000265/2026-31' }).click();
   await expect(ws.getByText(/sigiloso/i).first()).toBeVisible();
-  await expect(ws.getByRole('button', { name: /Abrir no SEI/ }).first()).toBeVisible();
+  await expect(ws.getByRole('link', { name: /Abrir no SEI/ }).first()).toBeVisible();
   await p.waitForTimeout(500);
   expect(leituras).toEqual([]);
 });
@@ -698,7 +698,7 @@ test('SEI 5 (telas reais anonimizadas do Controle e da árvore): lista, abre ár
   await expect(botaoAlternar(p)).toBeVisible();
 });
 
-test('Pesquisa no SEI falso: processo encontrado fora da caixa traz "Abrir no SEI" e "Nova aba"', async ({ ext }) => {
+test('Pesquisa no SEI falso: processo encontrado fora da caixa traz "Abrir no SEI", que abre em outra aba e mantém o workspace', async ({ ext }) => {
   const p = await ext.contexto.newPage();
   await p.goto(CONTROLE);
   const ws = workspace(p);
@@ -707,11 +707,15 @@ test('Pesquisa no SEI falso: processo encontrado fora da caixa traz "Abrir no SE
   await ws.getByRole('button', { name: 'Localizar', exact: true }).click();
   const painel = ws.getByRole('complementary', { name: /99906\.713-630\.000032\/2025-82/ });
   await expect(painel.getByText('fora da caixa')).toBeVisible();
-  await expect(painel.getByRole('button', { name: 'Abrir no SEI' })).toBeVisible();
-  const novaAba = painel.getByRole('link', { name: 'Nova aba' });
-  await expect(novaAba).toBeVisible();
-  expect(await novaAba.getAttribute('href')).toContain('acao=procedimento_trabalhar');
-  expect(await novaAba.getAttribute('href')).toContain('id_procedimento=999148');
+  const abrir = painel.getByRole('link', { name: 'Abrir no SEI' });
+  await expect(abrir).toHaveCount(1);
+  await expect(painel.getByRole('link', { name: 'Nova aba' })).toHaveCount(0);
+  const [aba] = await Promise.all([ext.contexto.waitForEvent('page'), abrir.click()]);
+  await aba.waitForLoadState();
+  expect(aba.url()).toContain('acao=procedimento_trabalhar');
+  expect(aba.url()).toContain('id_procedimento=999148');
+  await expect(workspace(aba), 'a outra aba mostra a interface original').toHaveCount(0);
+  await expect(painel).toBeVisible();
 });
 
 test('diagnóstico (SEI 5): copia só estrutura e contagens, sem endereço, unidade ou processo', async ({ ext }) => {
@@ -920,8 +924,8 @@ test('incluir documento no SEI falso: a prévia não grava; confirmar grava UMA 
   expect(c).toContainEqual(['txtNomeArvore', 'Fulano E2E']);
   expect(c).toContainEqual(['rdoNivelAcesso', '0']);
   await expect(dialogo.getByRole('status').filter({ hasText: 'Despacho 0109001 criado no processo' })).toBeVisible();
-  // A edição do texto continua no SEI: o botão sai pelo link do processo que o SEI entregou.
-  await expect(dialogo.getByRole('button', { name: 'Abrir no SEI para editar' })).toBeVisible();
+  // A edição do texto continua no SEI: o link é o do processo que o SEI entregou.
+  await expect(dialogo.getByRole('link', { name: 'Abrir no SEI para editar' })).toBeVisible();
   await dialogo.getByRole('button', { name: 'Fechar', exact: true }).click();
   await expect(docs.locator('.sm-doc')).toHaveCount(n0 + 1);
   await expect(docs).toContainText('0109001');

@@ -98,8 +98,8 @@ Passo a passo para conferir, do que não muda nada ao que tira o processo da uni
     `grade-controle`, que devolve a sessão à página 0) passa a acontecer a cada visita ao Controle. Conferir num SEI
     real que isso não atrapalha a tela nativa nem pesa no servidor.
     Desde 22/12/2026, a página inicial (`…/sei/` ou `acao=principal`) também leva ao Controle, pelo link do menu.
-    Testado no SEI falso, com a página inicial **sintética** (não há captura dela): conferir num SEI real que, depois do
-    login e ao clicar no logotipo, o workspace abre.
+    Testado no SEI falso, com a página inicial **sintética** (não há captura dela). **Conferido pelo usuário no
+    SEI real em 22/12/2026**: depois do login, o workspace abre direto. Falta conferir o clique no logotipo.
 11. **Desempenho com 5.000+ processos**: a lista é virtualizada e a carga é progressiva, mas o tempo total depende do SEI.
     Medido em 10/12/2026 na demonstração, num Chromium sem interface (`tests/e2e/desempenho.spec.ts`, que roda no CI
     com 5.000 e reprova trava acima de 1,5 s): com **12.000 processos** (o teto da carga, 6.000 por grupo), a maior

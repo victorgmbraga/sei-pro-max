@@ -26,3 +26,6 @@ export function useDerivados(): Derivados {
   if (!d) throw new Error('Derivados fora do contexto');
   return d;
 }
+
+/** Elemento que hospeda o Shadow DOM do workspace. */
+export const ID_HOSPEDEIRO = 'sei-pro-max-host';

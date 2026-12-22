@@ -1,6 +1,7 @@
 /** Componentes básicos do design system do SEI Pro Max. Só tokens (ver estilos/tokens.css). */
 import type { ComponentChildren, JSX } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { ehTeclaDaPaleta } from '../../dominio/atalhos';
 import { numero, plural } from '../formato';
 import { I, type Icone } from '../icones';
 import { animarSaida } from '../movimento';
@@ -195,7 +196,7 @@ export function Selecao({ class: classe, children, ...resto }: JSX.SelectHTMLAtt
       class={`sm-entrada${typeof classe === 'string' ? ` ${classe}` : ''}`}
       {...resto}
       onKeyDown={(e) => {
-        if ((e.target as Element).tagName === 'OPTION') e.stopPropagation();
+        if ((e.target as Element).tagName === 'OPTION' && !ehTeclaDaPaleta(e)) e.stopPropagation();
       }}
     >
       {children}

@@ -7,9 +7,10 @@ import type { Workspace } from '../estado/workspace';
 import cssApp from './estilos/app.css';
 import cssMovimento from './estilos/movimento.css';
 import cssTokens from './estilos/tokens.css';
+import { ID_HOSPEDEIRO } from './contexto';
 import { App } from './workspace/App';
 
-export const ID_HOSPEDEIRO = 'sei-pro-max-host';
+export { ID_HOSPEDEIRO };
 
 export interface Montagem {
   host: HTMLElement;

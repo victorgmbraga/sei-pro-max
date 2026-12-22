@@ -13,6 +13,7 @@
  */
 import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { ehTeclaDaPaleta } from '../../dominio/atalhos';
 import type { ConteudoDocumento, DadosProcesso, DetalheProcesso, DocumentoProcesso, NivelAcesso } from '../../dominio/detalhe';
 import type { Processo } from '../../dominio/processos';
 import { observacaoDoAcompanhamento } from '../../dominio/externos';
@@ -258,6 +259,17 @@ function QuadroDoSei({ url, sandbox, titulo, escurecivel, escuro }: { url: strin
     }
     carregou.current = true;
     ajustarTema(f);
+    // Com o foco no documento, as teclas nascem dentro do quadro e não chegam ao workspace: os dois atalhos fixos valem aqui também.
+    try {
+      f.contentDocument?.addEventListener('keydown', (t) => {
+        if (ehTeclaDaPaleta(t)) ws.abrirPaleta(true);
+        else if (t.altKey && t.shiftKey && t.code === 'KeyM') ws.sairParaOriginal();
+        else return;
+        t.preventDefault();
+      });
+    } catch {
+      /* outra origem: não dá para alcançar */
+    }
   };
   if (semSessao) {
     return (

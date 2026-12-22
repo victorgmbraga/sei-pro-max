@@ -8,7 +8,7 @@ import { ROTULO_ACAO } from '../../dominio/acoes';
 import { VISAO_CONFIGURACOES, VISOES } from '../../dominio/visoes';
 import { useStore } from '../../estado/store';
 import { Saida, BotaoIcone, Kbd } from '../componentes/basicos';
-import { useWorkspace } from '../contexto';
+import { ID_HOSPEDEIRO, useWorkspace } from '../contexto';
 import { acoesDoProcesso } from '../formularioAcao';
 import { I, type Icone } from '../icones';
 import { ICONE_ACAO, useAcoes } from './Acoes';
@@ -41,8 +41,21 @@ const ATALHO_DA_ACAO: Readonly<Record<string, IdComando>> = {
 
 const pareceNumero = (q: string) => (q.replace(/\D/g, '').length >= 5 ? q.trim() : '');
 
+/** Ao fechar, devolve o foco a quem o tinha, se nada mais o pegou. Chamar antes do efeito que foca o diálogo. */
+function useDevolverFoco() {
+  useLayoutEffect(() => {
+    const raiz = document.getElementById(ID_HOSPEDEIRO)?.shadowRoot;
+    const antes = raiz?.activeElement;
+    return () =>
+      queueMicrotask(() => {
+        if (raiz && !raiz.activeElement && antes instanceof HTMLElement && antes.isConnected && !antes.closest('[inert]')) antes.focus({ preventScroll: true });
+      });
+  }, []);
+}
+
 export function Paleta() {
   const ws = useWorkspace();
+  useDevolverFoco();
   const acoesProcesso = useAcoes();
   const teclasConfig = useTeclas(); // Fase 2 · A
   const s = useStore(ws.store, (e) => ({
@@ -275,6 +288,7 @@ export function atalhosDaAjuda(teclas: Readonly<Record<IdComando, string>>): Rea
 
 export function Ajuda() {
   const ws = useWorkspace();
+  useDevolverFoco();
   const fechar = () => ws.abrirAjuda(false);
   const teclas = useTeclas(); // Fase 2 · A
   const ref = useRef<HTMLDivElement>(null);

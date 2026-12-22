@@ -523,6 +523,31 @@ async function temaDoDocumento(quadro: import('@playwright/test').Locator) {
   });
 }
 
+test('Ctrl+K com o foco dentro do documento abre a paleta; Alt+Shift+M alterna uma vez só, com ou sem foco', async ({ ext }) => {
+  const p = await ext.contexto.newPage();
+  await p.goto(CONTROLE);
+  const ws = workspace(p);
+  await ws.getByRole('row').filter({ hasText: '012.00000178/2025-23' }).click();
+  await ws.getByRole('list', { name: 'Documentos do processo' }).locator('.sm-doc:not(.cancelado)').first().click();
+  const documento = p.frameLocator('#sei-pro-max-host .sm-leitor iframe').locator('#imagem-documento-ficticio');
+  const paleta = ws.getByRole('dialog', { name: 'Paleta de comandos' });
+  for (let i = 0; i < 2; i += 1) {
+    await documento.click();
+    await p.keyboard.press('Control+k');
+    await expect(paleta.getByRole('combobox')).toBeFocused();
+    await p.keyboard.press('Escape');
+    await expect(paleta).toHaveCount(0);
+  }
+  await documento.click();
+  await p.keyboard.press('Alt+Shift+M');
+  await expect(ws).toBeHidden();
+  // Na interface original, o Ctrl+K não é nosso.
+  await p.keyboard.press('Control+k');
+  await p.keyboard.press('Alt+Shift+M');
+  await expect(ws).toBeVisible();
+  await expect(paleta).toHaveCount(0);
+});
+
 test('tema escuro: o documento gerado no SEI fica escuro, a imagem não; o botão do leitor volta ao claro sem reler', async ({ ext }) => {
   const p = await ext.contexto.newPage();
   const leituras: string[] = [];

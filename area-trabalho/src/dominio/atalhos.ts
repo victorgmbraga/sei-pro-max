@@ -159,3 +159,7 @@ export function trocarTecla(
 
 /** Rótulo para mostrar a tecla (`Kbd`): letra em maiúscula, como no teclado. */
 export const rotuloTecla = (tecla: string): string => (/^\p{L}$/u.test(tecla) ? tecla.toUpperCase() : tecla);
+
+/** Ctrl+K (⌘K): abre e fecha a paleta. Fixo, vale em qualquer lugar do workspace. */
+export const ehTeclaDaPaleta = (e: Pick<KeyboardEvent, 'ctrlKey' | 'metaKey' | 'shiftKey' | 'altKey' | 'key'>): boolean =>
+  (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k';

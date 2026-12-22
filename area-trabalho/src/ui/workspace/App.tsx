@@ -8,7 +8,7 @@
 import { Component, type ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef } from 'preact/hooks';
 import { consultar } from '../../dominio/consulta';
-import { comandoDaTecla, definicaoComando, mapaDeTeclas, type IdComando } from '../../dominio/atalhos'; // Fase 2 · A
+import { comandoDaTecla, definicaoComando, ehTeclaDaPaleta, mapaDeTeclas, type IdComando } from '../../dominio/atalhos'; // Fase 2 · A
 import { combinarComCaixa, type OrigemExterna } from '../../dominio/externos';
 import { contar, definicaoDe } from '../../dominio/visoes';
 import { LIMITES } from '../../persistencia/preferencias';
@@ -120,7 +120,7 @@ function Workspace({ ws }: { ws: Workspace }) {
     e.stopPropagation();
     const st = ws.store.get();
     const mod = e.ctrlKey || e.metaKey;
-    if (mod && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k') {
+    if (ehTeclaDaPaleta(e)) {
       e.preventDefault();
       ws.abrirPaleta(!st.paletaAberta);
       return;
@@ -150,7 +150,7 @@ function Workspace({ ws }: { ws: Workspace }) {
     // Na tela cheia a lista está escondida (inert): as teclas dela não agem às cegas.
     if (st.aberto && st.leitorMaximizado && definicaoComando(comando).daLista) return;
     const linhas = consulta.linhas;
-    const raiz = () => (e.currentTarget as HTMLElement).getRootNode() as ShadowRoot | Document;
+    const raiz = () => refRaiz.current!.getRootNode() as ShadowRoot | Document;
     // Um tratamento por comando; `false` = não se aplica agora (a tecla segue o caminho normal).
     const acoesDosAtalhos: Record<IdComando, () => boolean | void> = {
       buscar: () => void raiz().querySelector<HTMLInputElement>('#sm-busca')?.focus(),
@@ -204,6 +204,30 @@ function Workspace({ ws }: { ws: Workspace }) {
   const refRaiz = useRef<HTMLDivElement>(null);
   const refCamada = useRef<HTMLDivElement>(null);
   useEffect(() => instalarMovimento(refRaiz.current!, refCamada.current!), []);
+
+  // Sem nada focado (a paleta fechou, um botão sumiu, clique numa área vazia), a tecla nasce no corpo da página, fora da
+  // raiz: sem isto, o Ctrl+K iria para o navegador até a pessoa clicar de novo num campo daqui.
+  const teclasAgora = useRef(teclas);
+  teclasAgora.current = teclas;
+  useEffect(() => {
+    const semFoco = (e: KeyboardEvent) => {
+      const raiz = refRaiz.current;
+      // `defaultPrevented`: o Alt+Shift+M já foi tratado pelo content script. Sem caixa: o workspace está escondido.
+      if (e.defaultPrevented || !raiz?.getClientRects().length) return;
+      if (e.target !== document.body && e.target !== document.documentElement) return;
+      // Com o diálogo de ação aberto, o foco volta para ele; a tecla não age no que está por baixo.
+      const dialogo = raiz.querySelector<HTMLElement>('.sm-dialogo-acao');
+      if (dialogo) {
+        dialogo.focus();
+        e.stopPropagation();
+        if (e.key === 'Escape' || ehTeclaDaPaleta(e)) e.preventDefault();
+        return;
+      }
+      teclasAgora.current(e);
+    };
+    document.addEventListener('keydown', semFoco, true);
+    return () => document.removeEventListener('keydown', semFoco, true);
+  }, []);
 
   const parar = (e: Event) => e.stopPropagation();
 

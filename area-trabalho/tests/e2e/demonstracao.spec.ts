@@ -1365,3 +1365,52 @@ test('modo Tabela: destaque na especificação, no acompanhamento (na visão del
   await expect(linha.locator('.destaque')).toHaveCount(1);
   await expect(linha.locator('.protocolo')).toHaveClass(/destaque/);
 });
+
+test('Ctrl+K sempre abre a paleta: várias vezes seguidas, sem nada focado e com a lista de um select aberta; o foco volta a quem o tinha', async ({ ext }) => {
+  const p = await ext.contexto.newPage();
+  await p.goto(`chrome-extension://${ext.id}/html/area-trabalho-demo.html?rapido`);
+  const ws = workspace(p);
+  await expect(ws.locator('.sm-linha').first()).toBeVisible();
+  const paleta = ws.getByRole('dialog', { name: 'Paleta de comandos' });
+  const semFoco = () => p.evaluate(() => (document.activeElement as HTMLElement | null)?.shadowRoot?.activeElement ?? null).then((e) => e === null);
+
+  // Página recém-aberta, nada focado: abrir e fechar três vezes, por Esc e pelo próprio Ctrl+K.
+  expect(await semFoco()).toBe(true);
+  for (const fechar of ['Escape', 'Control+k', 'Escape']) {
+    await p.keyboard.press('Control+k');
+    await expect(paleta).toBeVisible();
+    await expect(paleta.getByRole('combobox')).toBeFocused();
+    await p.keyboard.press(fechar);
+    await expect(paleta).toHaveCount(0);
+  }
+  // Os atalhos de letra também valem sem foco.
+  await p.keyboard.press('?');
+  await expect(ws.getByRole('dialog', { name: 'Atalhos de teclado' })).toBeVisible();
+  await p.keyboard.press('Escape');
+
+  // Foco devolvido.
+  const gerados = ws.getByRole('navigation').getByRole('button', { name: /^Gerados/ });
+  await gerados.focus();
+  await p.keyboard.press('Control+k');
+  await expect(paleta).toBeVisible();
+  await p.keyboard.press('Escape');
+  await expect(gerados).toBeFocused();
+
+  await ws.getByRole('navigation').getByRole('button', { name: /Configurações/ }).click();
+  await ws.getByRole('combobox', { name: 'Visão inicial' }).click();
+  await p.keyboard.press('Control+k');
+  await expect(paleta).toBeVisible();
+  await p.keyboard.press('Escape');
+  await expect(paleta).toHaveCount(0);
+
+  // Diálogo de ação aberto e foco perdido (clique no véu): Esc não fecha o painel que está por baixo.
+  await ws.getByRole('navigation').getByRole('button', { name: /Recebidos/ }).first().click();
+  await ws.locator('.sm-linha').nth(2).click();
+  await ws.getByRole('button', { name: 'Ações', exact: true }).click();
+  await ws.getByRole('menuitem', { name: 'Anotação…' }).click();
+  const acao = ws.getByRole('dialog', { name: 'Anotação' });
+  await expect(acao).toBeVisible();
+  await p.mouse.click(5, 895);
+  await p.keyboard.press('Escape');
+  await expect(ws.getByRole('complementary', { name: /^Processo / })).toBeVisible();
+});

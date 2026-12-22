@@ -243,6 +243,13 @@ muda estado nem foco, e os componentes não precisam conhecê-lo. O que ele cria
 segura as teclas, para Esc não fechar o diálogo em volta e as letras não dispararem atalhos. A raiz usa `overflow: clip`
 porque, com `hidden`, esse foco rolava o workspace inteiro. Regras em [DESIGN_SYSTEM](DESIGN_SYSTEM.md).
 
+### 3.9 Teclado sem foco no workspace (22/12/2026)
+
+O tratamento das teclas fica na raiz do workspace (`App.tsx`), que só ouve o que nasce dentro dela. Dois casos ficavam de
+fora, e o Ctrl+K ia para o navegador: nada focado (a tecla nasce no `<body>`), agora ouvido no `document` enquanto o
+workspace está visível; e o foco dentro do documento aberto, em que o quadro repassa só Ctrl+K e Alt+Shift+M. A paleta e
+a ajuda devolvem o foco a quem o tinha. Limite: dentro do leitor de PDF do navegador, as teclas não são alcançáveis.
+
 ## 4. O que não foi feito de propósito
 
 - **Escrita só com prévia e confirmação** (Entregas 2 e 3): anotação, andamento, atribuir, acompanhamento, marcador,

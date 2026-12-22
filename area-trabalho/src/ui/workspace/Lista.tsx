@@ -291,7 +291,7 @@ function CabecalhoGrupo({ l, topo }: { l: Extract<LinhaLista, { tipo: 'grupo' }>
   const ws = useWorkspace();
   return (
     <button type="button" class={`sm-grupo-cab${l.grupo.tom && l.grupo.tom !== 'neutro' ? ` ${l.grupo.tom}` : ''}`} style={{ top: topo }} aria-expanded={!l.recolhido} onClick={() => ws.alternarGrupo(l.grupo.chave)}>
-      <I n={l.recolhido ? 'direita' : 'baixo'} t={14} />
+      <I n="direita" t={14} />
       <span class="sm-trunca">{l.grupo.rotulo}</span>
       <span class="n">{l.grupo.itens.length}</span>
     </button>

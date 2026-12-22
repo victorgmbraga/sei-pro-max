@@ -7,7 +7,7 @@ import { normalizarTexto } from '../../../../sei-comum/src/texto';
 import { ROTULO_ACAO } from '../../dominio/acoes';
 import { VISAO_CONFIGURACOES, VISOES } from '../../dominio/visoes';
 import { useStore } from '../../estado/store';
-import { BotaoIcone, Kbd } from '../componentes/basicos';
+import { Saida, BotaoIcone, Kbd } from '../componentes/basicos';
 import { useWorkspace } from '../contexto';
 import { acoesDoProcesso } from '../formularioAcao';
 import { I, type Icone } from '../icones';
@@ -201,6 +201,7 @@ export function Paleta() {
   let grupoAnterior = '';
   return (
     <div class="sm-veu" onMouseDown={(e) => { if (e.target === e.currentTarget) fechar(); }}>
+      <Saida />
       <div class="sm-paleta" role="dialog" aria-modal="true" aria-label="Paleta de comandos">
         <div class="entrada">
           <I n="busca" t={18} />
@@ -280,6 +281,7 @@ export function Ajuda() {
   useLayoutEffect(() => ref.current?.focus(), []);
   return (
     <div class="sm-veu" onMouseDown={(e) => { if (e.target === e.currentTarget) fechar(); }}>
+      <Saida />
       <div class="sm-dialogo" role="dialog" aria-modal="true" aria-labelledby="sm-ajuda-titulo" tabIndex={-1} ref={ref} onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fechar(); } }}>
         <div class="sm-dialogo-cab">
           <h2 id="sm-ajuda-titulo">Atalhos de teclado</h2>

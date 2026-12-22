@@ -38,6 +38,7 @@
   --sm-linha: 38px;
   --sm-linha-compacta-lista: 52px;
   --sm-transicao: 120ms ease;
+  --sm-curva: cubic-bezier(0.2, 0.7, 0.2, 1);
   --sm-z-sobreposicao: 20;
   --sm-z-aviso: 30;
 }
@@ -80,6 +81,8 @@
   --sm-sombra-2: 0 4px 12px -2px rgb(16 24 40 / 12%), 0 2px 4px -2px rgb(16 24 40 / 8%);
   --sm-sombra-3: 0 16px 40px -8px rgb(16 24 40 / 28%);
   --sm-veu: rgb(15 18 25 / 40%);
+  --sm-rolagem: #b4b9c5;
+  --sm-rolagem-forte: #8a90a0;
   --sm-esqueleto: #e9ebf0;
   --sm-esqueleto-2: #f3f4f7;
 }
@@ -114,6 +117,8 @@
   --sm-sombra-2: 0 6px 16px -4px rgb(0 0 0 / 55%);
   --sm-sombra-3: 0 20px 48px -10px rgb(0 0 0 / 70%);
   --sm-veu: rgb(0 0 0 / 55%);
+  --sm-rolagem: #4a4e5a;
+  --sm-rolagem-forte: #6b707f;
   --sm-esqueleto: #262830;
   --sm-esqueleto-2: #1f2127;
 }

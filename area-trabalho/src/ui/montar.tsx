@@ -5,6 +5,7 @@
 import { render } from 'preact';
 import type { Workspace } from '../estado/workspace';
 import cssApp from './estilos/app.css';
+import cssMovimento from './estilos/movimento.css';
 import cssTokens from './estilos/tokens.css';
 import { App } from './workspace/App';
 
@@ -29,7 +30,7 @@ export function montarWorkspace(doc: Document, ws: Workspace, pai: Element = doc
   fixar('display', 'block');
   const raiz = host.attachShadow({ mode: 'open' });
   const estilo = doc.createElement('style');
-  estilo.textContent = `${cssTokens}\n${cssApp}`;
+  estilo.textContent = `${cssTokens}\n${cssApp}\n${cssMovimento}`;
   const conteiner = doc.createElement('div');
   raiz.append(estilo, conteiner);
   pai.append(host);

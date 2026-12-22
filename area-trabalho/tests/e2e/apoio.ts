@@ -49,3 +49,9 @@ export { expect } from '@playwright/test';
 /** Raiz do workspace (Shadow DOM aberto). Os seletores do Playwright atravessam Shadow DOM aberto. */
 export const workspace = (p: Page) => p.locator('#sei-pro-max-host .sm-raiz');
 export const botaoAlternar = (p: Page) => p.locator('#sei-pro-max-botao button');
+
+/** Espera terminarem as animações do workspace que têm fim (as de carregamento não têm). */
+export const semAnimacao = (p: Page) =>
+  p.waitForFunction(() =>
+    (document.getElementById('sei-pro-max-host')?.shadowRoot?.getAnimations() ?? []).every((a) => a.playState !== 'running' || a.effect?.getComputedTiming().endTime === Infinity),
+  );

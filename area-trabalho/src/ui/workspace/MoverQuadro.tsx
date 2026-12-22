@@ -13,7 +13,7 @@ import { useEffect, useLayoutEffect, useState } from 'preact/hooks';
 import { ROTULO_ACAO } from '../../dominio/acoes';
 import type { Processo } from '../../dominio/processos';
 import { useStore } from '../../estado/store';
-import { useMenuSuspenso } from '../componentes/basicos';
+import { Saida, useMenuSuspenso } from '../componentes/basicos';
 import { useWorkspace } from '../contexto';
 import { acoesDoProcesso } from '../formularioAcao';
 import { I } from '../icones';
@@ -169,6 +169,7 @@ export function MenuMover({
           onKeyDown={teclas}
           style={{ position: 'fixed', left: `${pos.left}px`, right: 'auto', ...(pos.top !== undefined ? { top: `${pos.top}px` } : { top: 'auto', bottom: `${pos.bottom}px` }) }}
         >
+          <Saida />
           <div class="titulo" aria-hidden="true">
             Mover para…
           </div>

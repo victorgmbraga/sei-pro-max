@@ -188,7 +188,7 @@ function Tabela({ tipo, blocos }: { tipo: TipoBloco; blocos: readonly Bloco[] })
                       title={aberto ? `Esconder os ${itens}` : `Mostrar os ${itens}`}
                       onClick={() => alternar(b)}
                     >
-                      <I n={aberto ? 'baixo' : 'direita'} t={14} />
+                      <I n="direita" t={14} />
                     </button>
                   </td>
                   <th scope="row" class="sm-mono">

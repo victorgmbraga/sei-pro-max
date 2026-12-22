@@ -1,5 +1,5 @@
 /** Coluna central: cabeçalho da visão (filtros, facetas, agrupamento, modo) e o corpo (lista, quadro ou página). */
-import { useMemo } from 'preact/hooks';
+import { useLayoutEffect, useMemo, useRef } from 'preact/hooks';
 import { FILTROS_RAPIDOS, filtroLigado, termoDeFaceta, termosDa } from '../../dominio/consulta';
 import { facetasDe, ROTULO_AGRUPAR, type AgruparPor } from '../../dominio/processos';
 import { definicaoDe } from '../../dominio/visoes';
@@ -11,6 +11,7 @@ import { Alerta, AvisoPaginacao, Botao, BotaoIcone, Carregando, MenuEscolha, Vaz
 import { useDerivados, useWorkspace } from '../contexto';
 import { numero, plural } from '../formato';
 import { I } from '../icones';
+import { animar } from '../movimento';
 import { Blocos } from './Blocos';
 import { Configuracoes } from './Configuracoes';
 import { Dashboard } from './Dashboard';
@@ -295,7 +296,14 @@ function EsqueletoLista() {
 
 export function Centro() {
   const ws = useWorkspace();
-  const s = useStore(ws.store, (e) => ({ visao: e.visao, aviso: e.carga.aviso, completo: e.carga.completo, estado: e.carga.estado, localizando: e.localizando }));
+  const s = useStore(ws.store, (e) => ({ visao: e.visao, aviso: e.carga.aviso, completo: e.carga.completo, estado: e.carga.estado, localizando: e.localizando, modo: e.prefs.modoLista }));
+  const raiz = useRef<HTMLElement>(null);
+  const primeira = useRef(true);
+  // Trocar de visão ou de modo: o conteúdo entra com um movimento curto (o contêiner, nunca linha a linha).
+  useLayoutEffect(() => {
+    if (primeira.current) primeira.current = false;
+    else animar(raiz.current, [{ opacity: 0.25, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 200 });
+  }, [s.visao, s.modo]);
   const def = definicaoDe(s.visao);
   let corpo;
   if (def.tipo === 'painel') corpo = <Dashboard />;
@@ -315,7 +323,7 @@ export function Centro() {
       </>
     );
   return (
-    <main class="sm-centro" aria-label={def.rotulo}>
+    <main ref={raiz} class="sm-centro" aria-label={def.rotulo}>
       {corpo}
       {s.localizando?.estado === 'carregando' && (
         <div style={{ padding: '8px 16px' }}>

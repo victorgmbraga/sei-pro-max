@@ -6,12 +6,13 @@
  */
 import { readFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, workspace } from './apoio';
+import { expect, semAnimacao, test, workspace } from './apoio';
 
 type Pagina = import('@playwright/test').Page;
 
 /** Para o diagnóstico de uma falha: tela, regra e os primeiros elementos, com o resumo do axe. */
 async function auditar(p: Pagina, tela: string, achados: string[], semRegras: string[] = []) {
+  await semAnimacao(p); // no meio de uma entrada, a opacidade falsearia o contraste
   const r = await new AxeBuilder({ page: p })
     .include('#sei-pro-max-host')
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'])

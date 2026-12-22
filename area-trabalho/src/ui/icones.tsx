@@ -78,6 +78,7 @@ export function I({ n, t = 16, rotulo, classe }: { n: Icone; t?: number; rotulo?
       stroke-width="2"
       stroke-linecap="round"
       stroke-linejoin="round"
+      data-icone={n}
       aria-hidden={rotulo ? undefined : 'true'}
       role={rotulo ? 'img' : undefined}
       aria-label={rotulo}

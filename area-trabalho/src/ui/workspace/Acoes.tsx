@@ -16,7 +16,7 @@ import type { DetalheProcesso } from '../../dominio/detalhe';
 import type { Processo } from '../../dominio/processos';
 import { useStore } from '../../estado/store';
 import type { EstadoAcao, Remoto } from '../../estado/workspace';
-import { AbrirNoSei, Alerta, Botao, BotaoIcone, Carregando, Marcador, useMenuSuspenso } from '../componentes/basicos';
+import { AbrirNoSei, Alerta, Botao, BotaoIcone, Carregando, corDoMarcador, Marcador, Saida, Selecao, useMenuSuspenso } from '../componentes/basicos';
 import { useWorkspace } from '../contexto';
 import {
   ACOES_DE_REGISTRO,
@@ -113,6 +113,7 @@ export function MenuAcoes({ p, detalhe }: { p: Processo; detalhe?: DetalheProces
       </button>
       {aberto && (
         <div class="sm-menu esquerda" role="menu" aria-label={`Ações no processo ${p.protocolo}`} ref={lista} onKeyDown={teclas}>
+          <Saida />
           {tipos.map((t) => {
             const separar = !registro && ACOES_DE_REGISTRO.has(t) && t !== tipos[0];
             if (ACOES_DE_REGISTRO.has(t)) registro = true;
@@ -343,14 +344,14 @@ function Formulario({
           <Opcoes r={r} aoTentar={tentarOpcoes} nome="as pessoas" />
           {r?.estado === 'pronto' && (
             <Campo rotulo="Atribuir a" id="sm-acao-usuario">
-              <select id="sm-acao-usuario" name="usuario" class="sm-entrada" value={v.usuarioId} disabled={v.remover} onChange={(e) => mudar('usuarioId', texto(e))}>
+              <Selecao id="sm-acao-usuario" name="usuario" value={v.usuarioId} disabled={v.remover} onChange={(e) => mudar('usuarioId', texto(e))}>
                 <option value="">Escolha a pessoa…</option>
                 {(r.dados ?? []).map((u) => (
                   <option key={u.id} value={u.id}>
                     {u.nome}
                   </option>
                 ))}
-              </select>
+              </Selecao>
             </Campo>
           )}
           {p.atribuicao && (
@@ -399,10 +400,9 @@ function Formulario({
             <fieldset class="sm-grupo-form">
               <legend>Adicionar ou mudar o texto</legend>
               <Campo rotulo="Marcador" id="sm-acao-marcador">
-                <select
+                <Selecao
                   id="sm-acao-marcador"
                   name="marcador"
-                  class="sm-entrada"
                   value={v.marcadorId}
                   onChange={(e) => {
                     const id = texto(e);
@@ -414,11 +414,11 @@ function Formulario({
                 >
                   <option value="">Escolha o marcador…</option>
                   {lista.map((m) => (
-                    <option key={m.id} value={m.id} data-cor={m.cor || undefined}>
+                    <option key={m.id} value={m.id} data-cor={m.cor || undefined} style={m.cor ? { '--cor': corDoMarcador(m.cor) } : undefined}>
                       {m.nome}
                     </option>
                   ))}
-                </select>
+                </Selecao>
                 <MarcadorEscolhido op={lista.find((m) => m.id === v.marcadorId)} />{/* Entrega 3 · C */}
               </Campo>
               <Campo rotulo="Texto do marcador (opcional)" id="sm-acao-marcador-texto" contador={<Contador n={v.marcadorTexto.trim().length} max={LIMITE.marcador} />}>
@@ -447,7 +447,7 @@ function Formulario({
           <Opcoes r={r} aoTentar={tentarOpcoes} nome="os grupos" />
           {r?.estado === 'pronto' && (
             <Campo rotulo="Grupo" id="sm-acao-grupo">
-              <select id="sm-acao-grupo" name="grupo" class="sm-entrada" value={v.grupoId} onChange={(e) => mudar('grupoId', texto(e))}>
+              <Selecao id="sm-acao-grupo" name="grupo" value={v.grupoId} onChange={(e) => mudar('grupoId', texto(e))}>
                 {p.acompanhamentoEspecial && <option value={MANTER_GRUPO}>Manter o grupo atual</option>}
                 <option value="">Sem grupo</option>
                 {(r.dados ?? []).map((g) => (
@@ -455,7 +455,7 @@ function Formulario({
                     {g.nome}
                   </option>
                 ))}
-              </select>
+              </Selecao>
             </Campo>
           )}
           <Campo
@@ -890,6 +890,7 @@ export function DialogoAcao({ dialogo, aoFechar }: { dialogo: DialogoAberto; aoF
 
   return (
     <div class="sm-veu sm-veu-acao">
+      <Saida />
       <div
         ref={caixa}
         class="sm-dialogo sm-dialogo-acao"

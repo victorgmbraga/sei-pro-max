@@ -4,6 +4,7 @@
  * documento modelo. O texto do documento continua no editor do SEI. O que se digita fica só no estado do diálogo.
  */
 import { useEffect, useRef } from 'preact/hooks';
+import { Selecao } from '../componentes/basicos';
 import { LIMITE_DOCUMENTO, type ListaOpcoesAcao, type OpcaoAcao } from '../../dominio/acoes';
 import type { Processo } from '../../dominio/processos';
 import type { Remoto } from '../../estado/workspace';
@@ -175,14 +176,14 @@ export function FormularioIncluirDocumento({
         {restrito && <Opcoes r={rHipoteses} aoTentar={() => ws.carregarOpcoesAcao('hipoteses_legais', p.id, true)} nome="as hipóteses legais" />}
         {restrito && rHipoteses?.estado === 'pronto' && (
           <Campo rotulo="Hipótese legal" id="sm-doc-hipotese">
-            <select id="sm-doc-hipotese" name="hipotese" class="sm-entrada" value={v.hipoteseId} onChange={(e) => campo('hipoteseId', texto(e))}>
+            <Selecao id="sm-doc-hipotese" name="hipotese" value={v.hipoteseId} onChange={(e) => campo('hipoteseId', texto(e))}>
               <option value="">Escolha a hipótese legal…</option>
               {(rHipoteses.dados ?? []).map((h) => (
                 <option key={h.id} value={h.id}>
                   {h.nome}
                 </option>
               ))}
-            </select>
+            </Selecao>
           </Campo>
         )}
       </fieldset>

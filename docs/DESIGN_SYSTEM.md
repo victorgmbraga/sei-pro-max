@@ -61,6 +61,18 @@ Padrões de tela (em `ui/workspace/`):
 - Temas claro, escuro e automático (`prefers-color-scheme`). O botão de tema muda a aparência já no primeiro clique.
 - No tema escuro, o documento gerado no SEI acompanha (filtro de inversão no quadro, imagens nas cores originais;
   `ui/documentoEscuro.ts`). Botão de lua no cabeçalho do leitor (`aria-pressed`) e Configurações → Aparência desligam.
+- **Movimento** (`ui/movimento.ts` e `ui/estilos/movimento.css`; curva `--sm-curva`, 120 a 260 ms, só opacidade e
+  transformação, fora a largura da navegação e a altura dos recolhíveis). Ícones de botões se mexem ao passar o mouse ou
+  receber foco; o indicador da aba, do modo e da navegação desliza; painel, menus, diálogos, avisos, cartões e troca de
+  visão têm entrada. A lista anima o contêiner, nunca linha a linha (é virtualizada). Na saída, menu, diálogo e aviso
+  (`<Saida />`) deixam uma cópia inerte que some em 130 ms; painel e leitor não, porque copiar o quadro pediria o
+  documento ao SEI outra vez.
+- **Controles no tema**: `Selecao` é o `<select>` nativo com `appearance: base-select` (Chromium 135+; antes disso, o
+  select comum), com a cor do marcador em cada opção; caixas, rádios e interruptores são os `<input>` nativos com
+  `appearance: none` (em `forced-colors`, os do sistema); barras de rolagem em `--sm-rolagem`. A barra de dentro de um
+  documento do SEI continua a do navegador.
+- **Dicas**: o `title` vira um balão do tema após 350 ms; o atributo volta ao sair. Sem mouse, só nos botões de ícone
+  com foco pelo teclado.
 - `prefers-reduced-motion`: animações desligadas. `forced-colors`: seleção e item atual com contorno do sistema.
 - Foco sempre visível (`:focus-visible` com o acento). O teclado cobre toda a navegação: atalhos com `?`.
 - Idioma `pt-BR` em todo texto; números e datas no formato brasileiro.

@@ -1,8 +1,9 @@
 /** Componentes básicos do design system do SEI Pro Max. Só tokens (ver estilos/tokens.css). */
 import type { ComponentChildren, JSX } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { numero, plural } from '../formato';
 import { I, type Icone } from '../icones';
+import { animarSaida } from '../movimento';
 
 type BotaoProps = JSX.ButtonHTMLAttributes<HTMLButtonElement> & {
   icone?: Icone;
@@ -174,6 +175,34 @@ export function AvisoPaginacao({
   return estilo ? <div style={estilo}>{conteudo}</div> : conteudo;
 }
 
+/** Dentro de um menu, aviso ou véu de diálogo: ao ser retirado da tela, o elemento some com transição. */
+export function Saida() {
+  const marca = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const dono = marca.current?.parentElement ?? null;
+    return () => animarSaida(dono); // roda antes de o Preact tirar o elemento
+  }, []);
+  return <span hidden ref={marca} />;
+}
+
+/**
+ * `<select>` nativo com a lista no tema (`estilos/movimento.css`). Com a lista aberta, o foco fica numa `<option>`: as
+ * teclas param aqui, senão Esc fecharia o diálogo em volta e as letras disparariam os atalhos.
+ */
+export function Selecao({ class: classe, children, ...resto }: JSX.SelectHTMLAttributes<HTMLSelectElement>) {
+  return (
+    <select
+      class={`sm-entrada${typeof classe === 'string' ? ` ${classe}` : ''}`}
+      {...resto}
+      onKeyDown={(e) => {
+        if ((e.target as Element).tagName === 'OPTION') e.stopPropagation();
+      }}
+    >
+      {children}
+    </select>
+  );
+}
+
 /** Mecânica compartilhada dos menus suspensos no Shadow DOM: clique fora, foco inicial e navegação por teclado. */
 export function useMenuSuspenso({
   aberto,
@@ -276,6 +305,7 @@ export function MenuEscolha<T extends string>({
       </button>
       {aberto && (
         <div class={`sm-menu${esquerda ? ' esquerda' : ''}`} role="menu" aria-label={titulo ?? rotulo} ref={lista} onKeyDown={teclas}>
+          <Saida />
           {titulo && <div class="titulo">{titulo}</div>}
           {opcoes.map((o) => {
             const marcado = multiplo ? !!marcados?.has(o.valor) : o.valor === valor;

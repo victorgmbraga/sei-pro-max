@@ -14,7 +14,7 @@
   line-height: var(--sm-entrelinha);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
-  overflow: hidden;
+  overflow: clip; /* nao `hidden`: o foco numa lista aberta rolaria a raiz e cortaria a barra do topo */
 }
 .sm-raiz *, .sm-raiz *::before, .sm-raiz *::after { box-sizing: border-box; }
 .sm-raiz button, .sm-raiz input, .sm-raiz select, .sm-raiz textarea { font: inherit; color: inherit; }
@@ -222,7 +222,7 @@
 /* Painel do processo */
 .sm-painel { flex: none; display: flex; flex-direction: column; min-height: 0; background: var(--sm-superficie); min-width: 0; }
 .sm-painel.tela-cheia { position: absolute; inset: 0; z-index: 10; width: auto !important; }
-.sm-abas-proc { flex: none; display: flex; align-items: stretch; gap: 1px; height: 34px; padding: 0 var(--sm-e-3); background: var(--sm-superficie-2); border-bottom: 1px solid var(--sm-borda); overflow-x: auto; scrollbar-width: thin; }
+.sm-abas-proc { flex: none; display: flex; align-items: stretch; gap: 1px; height: 34px; padding: 0 var(--sm-e-3); background: var(--sm-superficie-2); border-bottom: 1px solid var(--sm-borda); overflow-x: auto; }
 .sm-aba-proc { display: flex; align-items: center; gap: var(--sm-e-2); max-width: 190px; padding: 0 var(--sm-e-2) 0 var(--sm-e-4); border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--sm-texto-suave); cursor: pointer; font-family: var(--sm-fonte-mono); font-size: 11.5px; white-space: nowrap; }
 .sm-aba-proc:hover { color: var(--sm-texto); }
 .sm-aba-proc[aria-selected="true"] { color: var(--sm-texto); border-bottom-color: var(--sm-acento); background: var(--sm-superficie); }

@@ -1,0 +1,140 @@
+/* SEI Pro Max - movimento, barras de rolagem e controles (select, caixa, radio, interruptor, dica). So tokens. */
+
+/* ---------- Barras de rolagem ---------- */
+.sm-raiz ::-webkit-scrollbar { width: 10px; height: 10px; }
+.sm-raiz ::-webkit-scrollbar-track, .sm-raiz ::-webkit-scrollbar-corner { background: transparent; }
+/* A borda transparente afina o polegar sem diminuir a area de clique. */
+.sm-raiz ::-webkit-scrollbar-thumb { min-height: 32px; min-width: 32px; border: 2px solid transparent; border-radius: var(--sm-raio-total); background: var(--sm-rolagem) padding-box; }
+.sm-raiz ::-webkit-scrollbar-thumb:hover { background-color: var(--sm-rolagem-forte); }
+.sm-raiz ::-webkit-scrollbar-thumb:active { background-color: var(--sm-acento); }
+.sm-abas-proc::-webkit-scrollbar { height: 6px; }
+.sm-abas-proc::-webkit-scrollbar-thumb { border-width: 1px; }
+
+/* ---------- Select ---------- */
+.sm-raiz select.sm-entrada { cursor: pointer; transition: border-color var(--sm-transicao), box-shadow var(--sm-transicao), background var(--sm-transicao); }
+.sm-raiz select.sm-entrada:disabled { cursor: default; }
+/* Chromium 135+: o select nativo (teclado, leitor de tela e formulario intactos) aceita estilo na lista. */
+@supports (appearance: base-select) {
+  .sm-raiz select.sm-entrada:not([size]), .sm-raiz select.sm-entrada:not([size])::picker(select) { appearance: base-select; }
+  .sm-raiz select.sm-entrada:not([size]) { display: inline-flex; align-items: center; gap: var(--sm-e-4); min-width: 180px; max-width: 100%; overflow: hidden; white-space: nowrap; color: var(--sm-texto); }
+  .sm-raiz select.sm-entrada:not([size]):hover:not(:disabled) { border-color: var(--sm-acento); background: var(--sm-superficie-2); }
+  .sm-raiz select.sm-entrada:not([size]):open { border-color: var(--sm-foco); box-shadow: 0 0 0 3px var(--sm-acento-suave); }
+  .sm-raiz select.sm-entrada::picker-icon { content: ""; flex: none; width: 7px; height: 7px; margin: -3px 2px 0 auto; border: solid var(--sm-texto-suave); border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform 180ms ease, margin 180ms ease; }
+  .sm-raiz select.sm-entrada:open::picker-icon { transform: rotate(225deg); margin-top: 4px; }
+  .sm-raiz select.sm-entrada::picker(select) {
+    margin-block: 4px; padding: var(--sm-e-2); max-height: min(320px, 60vh); max-width: max(anchor-size(width), 360px); overflow-y: auto;
+    border: 1px solid var(--sm-borda); border-radius: var(--sm-raio-lg); background: var(--sm-elevada); color: var(--sm-texto); box-shadow: var(--sm-sombra-3);
+    opacity: 0; transform: translateY(-4px);
+    transition: opacity 140ms ease, transform 160ms var(--sm-curva), display 160ms allow-discrete, overlay 160ms allow-discrete;
+  }
+  .sm-raiz select.sm-entrada:open::picker(select) { opacity: 1; transform: none; }
+  @starting-style { .sm-raiz select.sm-entrada:open::picker(select) { opacity: 0; transform: translateY(-4px); } }
+  .sm-raiz select.sm-entrada:not([size]) option { display: flex; align-items: center; gap: var(--sm-e-4); min-height: 30px; padding: var(--sm-e-2) var(--sm-e-4); border-radius: var(--sm-raio-sm); white-space: normal; overflow-wrap: anywhere; cursor: pointer; font-size: var(--sm-texto-md); }
+  .sm-raiz select.sm-entrada:not([size]) option:is(:hover, :focus-visible) { background: var(--sm-superficie-2); outline: none; }
+  .sm-raiz select.sm-entrada:not([size]) option:focus-visible { box-shadow: inset 0 0 0 2px var(--sm-foco); }
+  .sm-raiz select.sm-entrada:not([size]) option:checked { background: var(--sm-acento-suave); color: var(--sm-acento); font-weight: var(--sm-peso-medio); }
+  .sm-raiz select.sm-entrada:not([size]) option::checkmark { content: ""; order: 1; flex: none; width: 5px; height: 10px; margin: -3px 4px 0 auto; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+  .sm-raiz select.sm-entrada:not([size]) option[data-cor]::before { content: ""; flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--cor); }
+}
+.sm-raiz select[size] option { border-radius: var(--sm-raio-sm); margin: 0 var(--sm-e-2); cursor: pointer; }
+/* Gradiente: o fundo liso da opcao escolhida e do navegador e nao muda. */
+.sm-raiz select[size] option:checked { background: linear-gradient(var(--sm-acento-suave) 0 0); color: var(--sm-acento); font-weight: var(--sm-peso-medio); }
+.sm-raiz select[size] option:not(:checked):hover { background: var(--sm-superficie-2); }
+
+/* ---------- Caixas, radios e interruptores ---------- */
+@media not (forced-colors: active) {
+  .sm-raiz :is(input[type="checkbox"], input[type="radio"]) {
+    appearance: none; flex: none; display: inline-grid; place-items: center; width: 16px; height: 16px; margin: 0; cursor: pointer;
+    border: 1.5px solid var(--sm-texto-fraco); border-radius: var(--sm-raio-sm); background: var(--sm-superficie);
+    transition: background var(--sm-transicao), border-color var(--sm-transicao);
+  }
+  .sm-raiz input[type="radio"] { border-radius: 50%; }
+  .sm-raiz :is(input[type="checkbox"], input[type="radio"]):hover:not(:disabled) { border-color: var(--sm-acento); }
+  .sm-raiz :is(input[type="checkbox"], input[type="radio"]):is(:checked, :indeterminate) { background: var(--sm-acento); border-color: var(--sm-acento); }
+  .sm-raiz :is(input[type="checkbox"], input[type="radio"]):disabled { opacity: 0.5; cursor: default; }
+  .sm-raiz :is(input[type="checkbox"], input[type="radio"])::before { content: ""; transform: scale(0); transition: transform 160ms var(--sm-curva); background: var(--sm-acento-texto); }
+  .sm-raiz input[type="checkbox"]::before { width: 10px; height: 10px; clip-path: polygon(14% 47%, 3% 59%, 38% 92%, 98% 22%, 86% 11%, 37% 68%); }
+  .sm-raiz input[type="checkbox"]:indeterminate::before { clip-path: inset(40% 5%); }
+  .sm-raiz input[type="radio"]::before { width: 6px; height: 6px; border-radius: 50%; }
+  .sm-raiz :is(input[type="checkbox"], input[type="radio"]):is(:checked, :indeterminate)::before { transform: scale(1); }
+  /* Liga/desliga das Configuracoes. */
+  .sm-raiz .sm-campo > input[type="checkbox"] { width: 34px; height: 20px; border-radius: var(--sm-raio-total); place-items: center start; padding: 0 2px; background: var(--sm-superficie-3); }
+  .sm-raiz .sm-campo > input[type="checkbox"]::before { width: 13px; height: 13px; clip-path: none; border-radius: 50%; background: var(--sm-texto-suave); transform: none; transition: transform 180ms var(--sm-curva), background var(--sm-transicao); }
+  .sm-raiz .sm-campo > input[type="checkbox"]:checked { background: var(--sm-acento); }
+  .sm-raiz .sm-campo > input[type="checkbox"]:checked::before { transform: translateX(14px); background: var(--sm-acento-texto); }
+}
+
+/* O "x" nativo da busca: o filtro do topo ja tem o seu; nos demais campos, no tema. */
+.sm-raiz input[type="search"]::-webkit-search-cancel-button { appearance: none; width: 12px; height: 12px; margin-left: var(--sm-e-3); cursor: pointer; background: var(--sm-texto-fraco); clip-path: polygon(10% 0, 50% 40%, 90% 0, 100% 10%, 60% 50%, 100% 90%, 90% 100%, 50% 60%, 10% 100%, 0 90%, 40% 50%, 0 10%); }
+.sm-raiz input[type="search"]::-webkit-search-cancel-button:hover { background: var(--sm-texto); }
+.sm-raiz .sm-busca input::-webkit-search-cancel-button { display: none; }
+
+/* ---------- Dica e camada de saida ---------- */
+.sm-camada { position: absolute; inset: 0; z-index: var(--sm-z-aviso); pointer-events: none; }
+.sm-dica { position: fixed; max-width: 320px; padding: var(--sm-e-3) var(--sm-e-4); border-radius: var(--sm-raio-md); background: var(--sm-texto); color: var(--sm-fundo); font-size: var(--sm-texto-sm); line-height: 1.4; box-shadow: var(--sm-sombra-2); }
+/* O texto vem de atributo: nao entra na leitura nem na busca de texto da pagina. */
+.sm-dica::after { content: attr(data-texto); white-space: pre-line; overflow-wrap: anywhere; }
+.sm-camada .saindo, .sm-camada .saindo * { animation: none; }
+
+/* ---------- Cores com transicao ---------- */
+.sm-botao, .sm-botao-icone, .sm-ficha, .sm-nav-item, .sm-aba, .sm-aba-proc, .sm-segmentado button, .sm-doc, .sm-nav-novos, .sm-entrada, .sm-busca input, .sm-card, .sm-lista-simples button, .sm-checks label, .sm-coluna, .sm-menu button {
+  transition: background-color var(--sm-transicao), border-color var(--sm-transicao), color var(--sm-transicao), box-shadow var(--sm-transicao), opacity var(--sm-transicao);
+}
+.sm-linha, .sm-item { transition: background-color 90ms ease; }
+.sm-botao:not(.primario):active:not(:disabled), .sm-botao-icone:active:not(:disabled), .sm-ficha:active { background: var(--sm-acento-suave); border-color: var(--sm-acento); }
+.sm-card, .sm-cartao { transition: transform 160ms var(--sm-curva), border-color var(--sm-transicao), box-shadow 160ms ease; }
+.sm-card:hover, .sm-cartao:hover { transform: translateY(-2px); box-shadow: var(--sm-sombra-2); }
+.sm-card:active, .sm-cartao:active { transform: none; }
+
+/* ---------- Indicadores que deslizam (movimento.ts) ---------- */
+.sm-segmentado { isolation: isolate; }
+.sm-segmentado button { position: relative; }
+.sm-segmentado button:is([aria-pressed="true"], [aria-checked="true"]) { background: transparent; box-shadow: none; }
+.sm-segmentado button:is([aria-pressed="true"], [aria-checked="true"])::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: var(--sm-raio-sm); background: var(--sm-superficie); box-shadow: var(--sm-sombra-1); }
+.sm-nav-item { position: relative; }
+.sm-nav-item[aria-current="page"]::before { content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; border-radius: 3px; background: var(--sm-acento); }
+@media (forced-colors: active) {
+  .sm-segmentado button:is([aria-pressed="true"], [aria-checked="true"]) { outline: 2px solid Highlight; }
+}
+
+/* ---------- Setas e recolhiveis ---------- */
+.sm-icone[data-icone="baixo"], .sm-icone[data-icone="direita"] { transition: transform 180ms var(--sm-curva); }
+[aria-haspopup="menu"][aria-expanded="true"] > .sm-icone[data-icone="baixo"] { transform: rotate(180deg); }
+:is(.sm-grupo-cab, .expandir > button)[aria-expanded="true"] > .sm-icone[data-icone="direita"] { transform: rotate(90deg); }
+.sm-raiz summary { list-style: none; }
+.sm-raiz summary::before { content: ""; display: inline-block; width: 6px; height: 6px; margin: 0 var(--sm-e-4) 2px 2px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); transition: transform 180ms var(--sm-curva); }
+.sm-raiz details[open] > summary::before { transform: rotate(45deg); }
+.sm-raiz details { interpolate-size: allow-keywords; }
+.sm-raiz details::details-content { block-size: 0; opacity: 0; overflow: clip; transition: block-size 220ms var(--sm-curva), opacity 180ms ease, content-visibility 220ms allow-discrete; }
+.sm-raiz details[open]::details-content { block-size: auto; opacity: 1; }
+
+/* ---------- Entradas ---------- */
+@keyframes sm-surge { from { opacity: 0; } }
+@keyframes sm-desce { from { opacity: 0; transform: translateY(-4px); } }
+@keyframes sm-sobe { from { opacity: 0; transform: translateY(8px); } }
+@keyframes sm-dialogo { from { opacity: 0; transform: translateY(-10px) scale(0.98); } }
+@keyframes sm-painel { from { opacity: 0; transform: translateX(24px); } }
+@keyframes sm-amplia { from { opacity: 0.3; transform: scale(0.985); } }
+@keyframes sm-cresce { from { transform: scaleX(0); } }
+.sm-menu, .sm-previa-doc { animation: sm-desce 140ms var(--sm-curva); }
+.sm-veu { animation: sm-surge 160ms ease; }
+.sm-veu > * { animation: sm-dialogo 200ms var(--sm-curva); }
+.sm-aviso { animation: sm-sobe 220ms var(--sm-curva); }
+.sm-painel { animation: sm-painel 220ms var(--sm-curva); }
+.sm-painel.tela-cheia { animation: sm-amplia 200ms var(--sm-curva); }
+.sm-barra-selecao, .sm-alerta, .sm-pdf, .sm-bloco-documentos { animation: sm-desce 180ms var(--sm-curva); }
+.sm-vazio { animation: sm-surge 220ms ease; }
+.sm-card, .sm-coluna { animation: sm-sobe 260ms var(--sm-curva) backwards; }
+:is(.sm-card, .sm-coluna):nth-child(2) { animation-delay: 30ms; }
+:is(.sm-card, .sm-coluna):nth-child(3) { animation-delay: 60ms; }
+:is(.sm-card, .sm-coluna):nth-child(4) { animation-delay: 90ms; }
+:is(.sm-card, .sm-coluna):nth-child(n + 5) { animation-delay: 120ms; }
+.sm-barras .trilho i { transform-origin: 0 50%; animation: sm-cresce 480ms var(--sm-curva) 80ms backwards; }
+.sm-nav { transition: width 180ms var(--sm-curva); }
+.sm-corpo:has(.sm-divisor[data-arrastando]) .sm-nav { transition: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sm-raiz *, .sm-raiz *::before, .sm-raiz *::after, .sm-raiz ::details-content, .sm-raiz ::picker-icon { animation: none !important; transition: none !important; }
+  .sm-raiz ::picker(select) { transition: none !important; }
+  .sm-card:hover, .sm-cartao:hover { transform: none; }
+}

@@ -235,6 +235,14 @@ aparência). `ui/leitorPdf.ts` acrescenta `#toolbar=0&navpanes=0&view=FitH` ao l
 lê essas opções ao abrir, por isso trocar a preferência refaz o quadro e pede o PDF ao SEI outra vez. O fundo em volta das páginas é do
 navegador e não segue o tema.
 
+### 3.8 Movimento e controles no tema (22/12/2026)
+
+`ui/movimento.ts` trabalha por delegação na raiz (um `MutationObserver` nos atributos `aria-*` e ouvintes passivos): não
+muda estado nem foco, e os componentes não precisam conhecê-lo. O que ele cria (balão da dica, cópias de saída) vive em
+`.sm-camada`, que o Preact desenha vazia. Com a lista de um `Selecao` aberta, o foco fica numa `<option>`: o componente
+segura as teclas, para Esc não fechar o diálogo em volta e as letras não dispararem atalhos. A raiz usa `overflow: clip`
+porque, com `hidden`, esse foco rolava o workspace inteiro. Regras em [DESIGN_SYSTEM](DESIGN_SYSTEM.md).
+
 ## 4. O que não foi feito de propósito
 
 - **Escrita só com prévia e confirmação** (Entregas 2 e 3): anotação, andamento, atribuir, acompanhamento, marcador,

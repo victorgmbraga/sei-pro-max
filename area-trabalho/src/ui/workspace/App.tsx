@@ -6,7 +6,7 @@
  * do legado do SEI Pro (que escutam o `document`) não reagirem ao que o usuário digita no workspace.
  */
 import { Component, type ComponentChildren } from 'preact';
-import { useMemo } from 'preact/hooks';
+import { useEffect, useMemo, useRef } from 'preact/hooks';
 import { consultar } from '../../dominio/consulta';
 import { comandoDaTecla, definicaoComando, mapaDeTeclas, type IdComando } from '../../dominio/atalhos'; // Fase 2 · A
 import { combinarComCaixa, type OrigemExterna } from '../../dominio/externos';
@@ -14,7 +14,7 @@ import { contar, definicaoDe } from '../../dominio/visoes';
 import { LIMITES } from '../../persistencia/preferencias';
 import { useStore } from '../../estado/store';
 import type { Workspace } from '../../estado/workspace';
-import { Botao, Divisor } from '../componentes/basicos';
+import { Botao, Divisor, Saida } from '../componentes/basicos';
 import { ContextoDerivados, ContextoWorkspace, type Derivados } from '../contexto';
 import { I } from '../icones';
 import { ContextoAcoes, DialogoAcao, useDialogoAcao } from './Acoes';
@@ -24,6 +24,7 @@ import { Centro } from './Centro';
 import { Ajuda, Paleta } from './Paleta';
 import { Navegacao } from './Navegacao';
 import { Painel } from './Painel';
+import { instalarMovimento } from '../movimento';
 import { temaEfetivo, usePrefereEscuro } from '../tema';
 
 const ehCampoDeTexto = (alvo: EventTarget | null): boolean => {
@@ -71,6 +72,7 @@ function Avisos({ ws }: { ws: Workspace }) {
         <div class={`sm-aviso${aviso.tom === 'erro' ? ' erro' : ''}`} key={aviso.id} role={aviso.tom === 'erro' ? 'alert' : 'status'}>
           <I n={aviso.tom === 'ok' ? 'ok' : aviso.tom === 'erro' ? 'alerta' : 'info'} t={15} />
           <span>{aviso.texto}</span>
+          <Saida />
         </div>
       )}
     </div>
@@ -199,12 +201,17 @@ function Workspace({ ws }: { ws: Workspace }) {
     e.preventDefault();
   };
 
+  const refRaiz = useRef<HTMLDivElement>(null);
+  const refCamada = useRef<HTMLDivElement>(null);
+  useEffect(() => instalarMovimento(refRaiz.current!, refCamada.current!), []);
+
   const parar = (e: Event) => e.stopPropagation();
 
   return (
     <ContextoDerivados.Provider value={derivados}>
       <ContextoAcoes.Provider value={controleAcoes}>
       <div
+        ref={refRaiz}
         class="sm-raiz"
         data-tema={tema}
         data-densidade={s.prefs.densidade}
@@ -259,6 +266,8 @@ function Workspace({ ws }: { ws: Workspace }) {
         {s.ajudaAberta && <Ajuda />}
         {dialogoAcao && <DialogoAcao key={`${dialogoAcao.tipo}:${dialogoAcao.id}`} dialogo={dialogoAcao} aoFechar={fecharDialogoAcao} />}
         <Avisos ws={ws} />
+        {/* Dicas e cópias de saída: o conteúdo é do movimento.ts, não do Preact. */}
+        <div class="sm-camada" aria-hidden="true" ref={refCamada} />
       </div>
       </ContextoAcoes.Provider>
     </ContextoDerivados.Provider>

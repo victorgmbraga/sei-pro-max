@@ -7,7 +7,7 @@ import { falhasRecentes } from '../../seguranca/registro';
 import { VISOES } from '../../dominio/visoes';
 import { COLUNAS_TABELA } from '../../persistencia/preferencias';
 import { useStore } from '../../estado/store';
-import { Botao, BotaoIcone, Selo } from '../componentes/basicos';
+import { Botao, BotaoIcone, Selecao, Selo } from '../componentes/basicos';
 import { useWorkspace } from '../contexto';
 import { numero } from '../formato';
 import { I } from '../icones';
@@ -91,13 +91,13 @@ export function Configuracoes() {
           </div>
         </div>
         <Campo titulo="Visão inicial" ajuda="O que abre primeiro ao entrar no SEI Pro Max.">
-          <select class="sm-entrada" value={p.visaoInicial} onChange={(e) => ws.mudarPrefs({ visaoInicial: (e.currentTarget as HTMLSelectElement).value as typeof p.visaoInicial })} aria-label="Visão inicial">
+          <Selecao value={p.visaoInicial} onChange={(e) => ws.mudarPrefs({ visaoInicial: (e.currentTarget as HTMLSelectElement).value as typeof p.visaoInicial })} aria-label="Visão inicial">
             {VISOES.map((v) => (
               <option key={v.id} value={v.id}>
                 {v.rotulo}
               </option>
             ))}
-          </select>
+          </Selecao>
         </Campo>
       </section>
       {/* Fase 2 · A */}

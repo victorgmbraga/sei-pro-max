@@ -32,6 +32,8 @@ import { criarStore, type Store } from './store';
 import { areaMemoria } from '../../../sei-comum/src/armazenamento/area';
 import { criarArmazemNotas, type ArmazemNotas, type NotaLocal } from '../persistencia/notas';
 import { criarLocais, type AcoesLocais } from './locais';
+import type { ArmazemBackup } from '../persistencia/backup';
+import { criarControleBackup, type ControleBackup } from './backup';
 // Fase 2 · C
 import { criarNovidades, type ControleNovidades, type ResumoNovidades } from './novidades';
 import { criarPrevias, type ControlePrevias } from './previa';
@@ -177,6 +179,8 @@ export interface OpcoesWorkspace {
   idade?: ArmazemIdade | null;
   /** Histórico dos processos abertos no painel (por instância e usuário; os da interface original, `conteudo/historicoOriginal.ts`). Ausente ou indisponível: não registra. */
   historico?: ArmazemHistorico | null;
+  /** Backup das notas, favoritos e preferências em arquivo. Ausente: recurso desligado. */
+  backup?: ArmazemBackup | null;
 }
 
 export interface Workspace {
@@ -268,6 +272,8 @@ export interface Workspace {
   // Entrega 3 · A
   /** Modo "Selecionar para PDF" e geração do PDF dos documentos escolhidos (só em memória). */
   pdf: ControlePdf;
+  /** Backup das notas, favoritos e preferências num arquivo do computador (só por clique). */
+  backup: ControleBackup;
 }
 
 const processosDasLinhas = (linhas: readonly LinhaLista[]): string[] =>
@@ -366,6 +372,13 @@ export function criarWorkspace(fonte: FonteDados, armazem: ArmazemPreferencias, 
     const prefs = { ...store.get().prefs, ...p };
     store.set({ prefs });
     armazem.gravar(prefs);
+  }
+
+  /** Troca as preferências inteiras. As marcações do roteiro de teste não são preferência: continuam. */
+  function trocarPrefs(novas: Preferencias) {
+    const p = { ...novas, roteiro: store.get().prefs.roteiro };
+    store.set({ prefs: p, ordem: p.ordem, agrupar: p.agrupar });
+    armazem.gravar(p);
   }
 
   // Fase 2 · A: filtros e ordem por visão.
@@ -591,6 +604,7 @@ export function criarWorkspace(fonte: FonteDados, armazem: ArmazemPreferencias, 
     fonte,
     ctx,
     ...locais.acoes, // Fase 2 · B
+    backup: criarControleBackup({ store, armazem: o.backup ?? null, avisar, falhou, aplicarPrefs: trocarPrefs }),
 
     async iniciar() {
       // Fase 2 · C: a visita abre antes da primeira carga (a carga registra os vistos com o início dela).
@@ -1078,10 +1092,7 @@ export function criarWorkspace(fonte: FonteDados, armazem: ArmazemPreferencias, 
     },
 
     restaurarPadroes() {
-      // As marcações do roteiro de teste não são preferência: continuam.
-      const p = { ...preferenciasPadrao(), roteiro: store.get().prefs.roteiro };
-      store.set({ prefs: p, ordem: p.ordem, agrupar: p.agrupar });
-      armazem.gravar(p);
+      trocarPrefs(preferenciasPadrao());
       avisar('Preferências restauradas.', 'ok');
     },
 

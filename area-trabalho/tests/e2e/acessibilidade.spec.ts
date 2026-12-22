@@ -199,6 +199,17 @@ for (const tema of ['claro', 'escuro'] as const) {
       }
     }
 
+    // Backup: conferência antes de restaurar (nota diferente e preferências, com as duas caixas).
+    await chamar(p, 'salvarNota', alvo.id, 'Nota fictícia.');
+    const copia = await p.evaluate(async () => {
+      const { ws } = (globalThis as unknown as { __seiProMax: { ws: { backup: { exportar(): Promise<{ texto: string }> } } } }).__seiProMax;
+      return (await ws.backup.exportar()).texto;
+    });
+    await ws.getByLabel('Arquivo do backup').setInputFiles({ name: 'b.json', mimeType: 'application/json', buffer: Buffer.from(copia.replace('Nota fictícia.', 'Outra nota.')) });
+    await expect(ws.getByRole('alertdialog', { name: /^Backup de/ })).toBeVisible();
+    await a('configurações: restaurar backup');
+    await ws.getByRole('alertdialog').getByRole('button', { name: 'Cancelar' }).click();
+
     // Configurações (última visão do laço): roteiro de teste aberto, com um passo marcado.
     const roteiro = ws.getByRole('region', { name: 'Roteiro de teste no SEI 5' });
     await roteiro.getByText('Mostrar os 17 passos').click();

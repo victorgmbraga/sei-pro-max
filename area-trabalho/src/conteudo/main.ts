@@ -25,6 +25,7 @@ import { paginaDe } from '../../../sei-nucleo/src/sessao/pagina';
 import { criarFonteSei } from '../adaptadores/sei/fonteSei';
 import { criarWorkspace, type Workspace } from '../estado/workspace';
 import { criarArmazemPreferencias } from '../persistencia/preferencias';
+import { criarArmazemBackup } from '../persistencia/backup';
 import { criarArmazemNotas } from '../persistencia/notas'; // Fase 2 · B
 import { criarArmazemIdade } from '../persistencia/idade'; // Fase 2 · C
 import { criarArmazemHistorico } from '../persistencia/historico';
@@ -114,6 +115,7 @@ function criar(): Montagem {
     idade: criarArmazemIdade(local, ctx.host, ctx.usuario.login, ctx.unidade.id),
     // Histórico dos processos abertos (no painel; na interface original, `historicoDaInterfaceOriginal`), no formato do módulo Histórico do SEI Pro (sem login, desligado).
     historico: criarArmazemHistorico(local, ctx.host, ctx.usuario.login, ctx.unidade),
+    backup: criarArmazemBackup(local, ctx.host, ctx.usuario.login),
   });
   const m = montarWorkspace(document, ws);
   void ws.iniciar();

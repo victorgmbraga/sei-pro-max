@@ -94,6 +94,8 @@
 .sm-alerta.info { background: var(--sm-info-suave); border-color: transparent; color: var(--sm-info); }
 .sm-alerta.ok { background: var(--sm-ok-suave); border-color: transparent; color: var(--sm-ok); }
 .sm-alerta .texto { flex: 1; min-width: 0; }
+.sm-backup ul { margin: var(--sm-e-2) 0; padding-left: 18px; }
+.sm-backup label { display: flex; align-items: flex-start; gap: var(--sm-e-3); margin-top: var(--sm-e-4); min-height: 24px; }
 .sm-alerta .acoes { display: flex; gap: var(--sm-e-3); flex-wrap: wrap; }
 
 /* ---------- Barra do topo ---------- */

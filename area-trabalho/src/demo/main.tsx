@@ -7,6 +7,7 @@ import { areaChrome, areaMemoria, type Area } from '../../../sei-comum/src/armaz
 import { criarFonteDemo } from '../adaptadores/demo/fonteDemo';
 import { criarWorkspace } from '../estado/workspace';
 import { criarArmazemPreferencias } from '../persistencia/preferencias';
+import { criarArmazemBackup } from '../persistencia/backup';
 import { criarArmazemNotas } from '../persistencia/notas'; // Fase 2 · B
 import { criarArmazemIdade } from '../persistencia/idade'; // Fase 2 · C
 import { criarArmazemHistorico } from '../persistencia/historico';
@@ -33,6 +34,7 @@ const ws = criarWorkspace(fonte, criarArmazemPreferencias(area, ctx.host, ctx.us
   notas: criarArmazemNotas(area, ctx.host, ctx.usuario.login), // Fase 2 · B
   idade: criarArmazemIdade(area, ctx.host, ctx.usuario.login, ctx.unidade.id), // Fase 2 · C
   historico: criarArmazemHistorico(area, ctx.host, ctx.usuario.login, ctx.unidade),
+  backup: criarArmazemBackup(area, ctx.host, ctx.usuario.login),
 });
 montarWorkspace(document, ws, document.body);
 void ws.iniciar();

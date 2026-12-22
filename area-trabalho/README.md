@@ -26,6 +26,14 @@ alterna entre as duas. É parte deste fork do SEI Pro e reaproveita a leitura do
 - **Enviar** para uma sigla ambígua mostra as unidades candidatas como botões; escolher uma só troca a sigla no
   formulário.
 
+## Backup
+
+Em **Configurações → Backup**, "Salvar backup" baixa um arquivo com as notas locais, os favoritos (de todas as unidades)
+e as preferências deste SEI e usuário. Em outro navegador, ou depois de reinstalar, "Restaurar de um arquivo…" mostra o
+que vai entrar e só grava ao confirmar: soma ao que já existe e nunca apaga; trocar notas diferentes e usar as preferências
+do arquivo são escolhas à parte. Processos sigilosos, histórico e "novos" não entram. **O arquivo não tem senha**: guarde-o
+num lugar seguro.
+
 ## Instalar no Brave (ou Chrome/Edge), modo desenvolvedor
 
 1. Gere o pacote (ou use diretamente a pasta `dist/` da raiz):

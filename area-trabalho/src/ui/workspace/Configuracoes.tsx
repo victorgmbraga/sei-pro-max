@@ -14,6 +14,7 @@ import { I } from '../icones';
 import { SecaoAtalhos, useTeclas } from './Atalhos'; // Fase 2 · A
 import { SecaoFiltrosPorVisao } from './FiltrosVisao'; // Fase 2 · A
 import { SecaoNotasLocais } from './Locais'; // Fase 2 · B
+import { SecaoBackup } from './SecaoBackup';
 import { SecaoHistorico } from './SecaoHistorico';
 import { SecoesNovidadesPrevia } from './SecoesNovidadesPrevia'; // Fase 2 · C
 import { SecaoRoteiro } from './Roteiro';
@@ -132,12 +133,13 @@ export function Configuracoes() {
       )}
       <SecaoNotasLocais /> {/* Fase 2 · B */}
       <SecaoHistorico />
+      <SecaoBackup />
       <section>
         <h2>
           <I n="escudo" t={16} /> Privacidade
         </h2>
         <ul class="sm-suave" style={{ paddingLeft: '18px', fontSize: '13px', margin: 0, display: 'grid', gap: '4px' }}>
-          <li>O SEI Pro Max lê o SEI com a sua sessão, no seu navegador. Nada é enviado a servidores externos e não há telemetria.</li>
+          <li>O SEI Pro Max lê o SEI com a sua sessão, no seu navegador. Nada é enviado a servidores externos e não há telemetria. O backup é um arquivo que só você salva e guarda.</li>
           <li>
             Ficam guardados neste navegador, separados por SEI e usuário: as preferências desta tela (tema, colunas, larguras, filtros salvos, filtros por visão sem texto livre,
             atalhos), as notas locais que você salvar, o histórico dos processos que você abre (com o registro ligado) e, por unidade, o registro de “novos” (só o

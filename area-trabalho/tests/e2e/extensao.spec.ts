@@ -1112,3 +1112,47 @@ test('PDF no leitor: sem a barra do navegador por padrão; o botão mostra e esc
   await ws.locator('.sm-doc[data-doc="160180"]').click();
   await expect(quadro).toHaveAttribute('src', /#toolbar=1&/);
 });
+
+test('backup no SEI falso: salva notas e favoritos num arquivo e os restaura depois de apagados, sem falar com o SEI', async ({ ext }) => {
+  const p = await ext.contexto.newPage();
+  await p.goto(CONTROLE);
+  const ws = workspace(p);
+  const linha = ws.getByRole('row').filter({ hasText: '012.00000178/2025-23' });
+  await linha.click();
+  const painel = ws.getByRole('complementary', { name: /^Processo / });
+  await painel.getByRole('tab', { name: 'Detalhes' }).click();
+  await painel.getByRole('textbox', { name: /Nota local/ }).fill('Nota fictícia do backup.');
+  await painel.getByRole('button', { name: 'Salvar nota' }).click();
+  await expect(ws.locator('.sm-aviso[role="status"]')).toContainText('Nota local salva');
+  await painel.getByRole('button', { name: 'Favoritar', exact: true }).click();
+  await expect(ws.locator('.sm-aviso[role="status"]')).toContainText('nos favoritos');
+
+  await ws.getByRole('navigation').getByRole('button', { name: /Configurações/ }).click();
+  await p.waitForLoadState('networkidle');
+  const pedidos: string[] = [];
+  p.on('request', (r) => r.url().startsWith('blob:') || pedidos.push(r.url()));
+  const [baixado] = await Promise.all([p.waitForEvent('download'), ws.getByRole('button', { name: 'Salvar backup' }).click()]);
+  expect(baixado.suggestedFilename()).toMatch(/^sei-pro-max-backup-\d{4}-\d{2}-\d{2}\.json$/);
+  await expect(ws.locator('.sm-aviso[role="status"]')).toContainText('Backup salvo: 1 nota e 1 favorito.');
+  const caminho = await baixado.path();
+
+  await ws.getByRole('button', { name: 'Apagar todas as notas' }).click();
+  await ws.getByRole('alertdialog').getByRole('button', { name: 'Apagar todas' }).click();
+  await expect(ws.getByText('Notas locais: 0')).toBeVisible();
+  await painel.getByRole('button', { name: /Remover dos favoritos/ }).click();
+  await expect(ws.locator('.sm-aviso[role="status"]')).toContainText('removido dos favoritos');
+
+  const [seletor] = await Promise.all([p.waitForEvent('filechooser'), ws.getByRole('button', { name: 'Restaurar de um arquivo…' }).click()]);
+  await seletor.setFiles(caminho);
+  const conferencia = ws.getByRole('alertdialog', { name: /^Backup de/ });
+  await expect(conferencia).toContainText('Entram: 1 nota e 1 favorito.');
+  await expect(conferencia.getByRole('button', { name: 'Restaurar' })).toBeFocused();
+  await expect(ws.getByText('Notas locais: 0')).toBeVisible(); // conferir não grava
+  if (process.env.CAPTURAS) await p.screenshot({ path: `${process.env.CAPTURAS}/backup.png` });
+  await conferencia.getByRole('button', { name: 'Restaurar' }).click();
+  await expect(ws.locator('.sm-aviso[role="status"]')).toContainText('Backup restaurado: 1 nota, 1 favorito.');
+  await expect(ws.getByText('Notas locais: 1')).toBeVisible();
+  await expect(painel.getByRole('button', { name: /Remover dos favoritos/ })).toBeVisible();
+  await expect(ws.getByRole('button', { name: 'Restaurar de um arquivo…' })).toBeFocused();
+  expect(pedidos).toEqual([]);
+});

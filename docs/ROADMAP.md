@@ -68,6 +68,8 @@ Concluída em 08/12/2026 (testada na demonstração e no SEI falso; falta confer
 - [x] Histórico grava os processos abertos no painel e na interface original (10/12/2026; antes vinha do módulo
   Histórico do SEI Pro, que saiu do pacote), no formato do módulo, com "Apagar o histórico" e liga/desliga nas
   Configurações
+- [x] Backup das notas locais, dos favoritos e das preferências num arquivo, com conferência antes de restaurar
+  (22/12/2026)
 - [ ] Validar no SEI 5 real: id da unidade no contexto (sem ele, "novos" fica desligado), convivência com o módulo
   Favoritos na mesma página, trecho de documentos reais grandes
 

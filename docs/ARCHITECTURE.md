@@ -127,6 +127,9 @@ A interface só conhece o contrato `FonteDados` (`src/adaptadores/fonte.ts`). H�
 - **Notas locais e favoritos** (`persistencia/notas.ts`, `estado/locais.ts`, `adaptadores/sei/favoritar.ts`,
   `ui/workspace/Locais.tsx`): `FonteDados` ganhou `alternarFavorito?` e `aoMudarFavoritos?` (opcionais: sem eles a
   estrela some); `OpcoesWorkspace.notas`.
+- **Backup em arquivo** (`persistencia/backup.ts`, `estado/backup.ts`, `ui/workspace/SecaoBackup.tsx`, 22/12/2026): notas,
+  favoritos de todas as unidades e preferências num JSON deste SEI e usuário. Lê e grava as mesmas chaves das notas e do
+  módulo Favoritos, numa gravação só; a tela se atualiza pelos avisos de mudança que já existiam. Restaurar soma.
 - **Novos desde a última visita e prévia do documento** (`persistencia/idade.ts`, `estado/novidades.ts`,
   `estado/previa.ts`, `dominio/trecho.ts`, `ui/workspace/Novidades.tsx`, `PreviaDocumento.tsx`,
   `SecoesNovidadesPrevia.tsx`): `FonteDados.trecho?` lê só texto pelo link do leitor; `OpcoesWorkspace.idade`;

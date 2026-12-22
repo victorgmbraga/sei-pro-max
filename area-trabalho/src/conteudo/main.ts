@@ -9,6 +9,8 @@
  * - No Controle de Processos, o workspace abre sozinho. Se a pessoa voltar à interface original pelo botão ou pelo
  *   atalho, a escolha fica lembrada (localStorage da origem do SEI) até ela reabrir o workspace. A preferência "Abrir
  *   automaticamente" (Configurações) também desliga a abertura sozinha.
+ * - Na página inicial do SEI (nenhum item do menu selecionado), vai sozinho ao Controle pelo link do menu e abre lá, com
+ *   as mesmas exceções (`paginaInicial.ts`).
  * - A interface original continua a um clique: é nela que ficam as ações de escrita.
  * - Enquanto o workspace cobre a tela, a aba mostra o ícone do SEI Pro Max (`favicon.ts`); fora dele, o do SEI.
  * - Na tela de um processo da interface original, o processo entra no Histórico, lido do quadro da árvore que o SEI já
@@ -31,6 +33,7 @@ import { linkMesmaOrigem } from '../seguranca/urls';
 import { montarWorkspace, type Montagem } from '../ui/montar';
 import { instalarBotao, type BotaoAlternar } from './botao';
 import { trocarFavicon } from './favicon';
+import { chegouAoControle, naPaginaInicial, podeIrAoControle } from './paginaInicial';
 import { gravarVisitaDaArvore, naTelaDoProcesso, observarArvore } from './historicoOriginal';
 
 /** Marca (por origem do SEI) que a pessoa preferiu a interface original. Ausente: o workspace abre no Controle. */
@@ -151,8 +154,9 @@ function aoAtalho(e: KeyboardEvent) {
   }
 }
 
-async function abrirNoControle() {
-  if (!noControle() || originalPreferida()) return;
+async function abrirSozinho() {
+  const inicial = naPaginaInicial(location.href);
+  if ((!noControle() && !inicial) || originalPreferida()) return;
   // A preferência "abrir automaticamente" é por SEI e usuário; sem conseguir lê-la, vale o padrão (abrir).
   try {
     const ctx = lerContexto(paginaDe(document, location.href));
@@ -161,6 +165,13 @@ async function abrirNoControle() {
   } catch {
     /* segue */
   }
+  if (inicial) {
+    // `replace`: a página inicial sai do histórico da aba, senão o "voltar" do navegador cairia nela e viria de novo.
+    const link = linkDoControle();
+    if (link && podeIrAoControle(() => sessionStorage)) location.replace(link);
+    return;
+  }
+  chegouAoControle(() => sessionStorage);
   ativar();
 }
 
@@ -186,7 +197,7 @@ function partir() {
   document.addEventListener('keydown', aoAtalho, true);
   botao = instalarBotao(document, alternar);
   if (naTelaDoProcesso(location.href)) historicoDaInterfaceOriginal();
-  void abrirNoControle();
+  void abrirSozinho();
 }
 
 void aguardarDecisaoModulo(document, window).then((ceder) => {

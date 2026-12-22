@@ -100,7 +100,9 @@ A interface só conhece o contrato `FonteDados` (`src/adaptadores/fonte.ts`). H�
 1. `init_area_trabalho.js` (quadro de topo, `document_idle`): cede ao módulo SEI do servidor se houver; exige uma tela
    completa do SEI; instala o botão e o atalho. No Controle de Processos, abre o workspace, salvo se a pessoa
    preferiu a interface original (`sei_pro_max_original` no localStorage da origem) ou desligou "Abrir
-   automaticamente".
+   automaticamente". Na página inicial do SEI (`…/sei/` ou `acao=principal`, sem item do menu selecionado), com as mesmas
+   exceções, vai ao Controle pelo link do menu e abre lá (`conteudo/paginaInicial.ts`; não repete a ida se o SEI
+   devolver à página inicial).
 2. Ao ativar fora do Controle de Processos, navega para o link do menu do próprio SEI (nunca monta link). No Controle,
    monta o Shadow DOM, cria a fonte e o workspace e carrega a caixa progressivamente.
 3. Abrir um processo: aba interna (até 8). Detalhe, tramitações e dados do processo sob demanda, no máximo 2 leituras

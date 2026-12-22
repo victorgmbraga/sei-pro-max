@@ -240,6 +240,7 @@ export function criarServidorSeiFalso() {
         res.writeHead(204, { 'Cache-Control': 'no-store' });
         return res.end();
       }
+      if (/^\/(sei5\/)?sei\/$/.test(url.pathname) && !sessao.encerrada) return responder(200, 'text/html; charset=iso-8859-1', latin1(paginaInicial(url.pathname)));
       if (!/\/sei\/controlador(_ajax)?\.php$/.test(url.pathname)) return responder(404, 'text/plain', '');
       const acao = url.searchParams.get('acao') ?? '';
       if (sessao.encerrada) {
@@ -247,6 +248,7 @@ export function criarServidorSeiFalso() {
         res.writeHead(302, { Location: '/sip/login.php?sigla_orgao_sistema=ORGAO&sigla_sistema=SEI', 'Cache-Control': 'no-store' });
         return res.end();
       }
+      if (acao === 'principal') return responder(200, 'text/html; charset=iso-8859-1', latin1(paginaInicial(url.pathname)));
       if (acao === 'procedimento_controlar' && url.searchParams.get('infra_unidade_atual') === UNIDADE_2 && !url.pathname.startsWith('/sei5/')) {
         return responder(200, 'text/html; charset=iso-8859-1', latin1(controleDaUnidade2()));
       }
@@ -440,6 +442,12 @@ const TELA_LOGIN = `<!doctype html><html lang="pt-BR"><head><meta charset="iso-8
 <body><h1 id="login-sei-falso">Entrar no SEI</h1><p>Tela sintética do SEI falso: a sessão foi encerrada.</p></body></html>`;
 
 const UNIDADE_2 = '110000002';
+
+/** Página inicial do SEI: SINTÉTICA (não há captura), o Controle real (cabeçalho e menu) sem o formulário da lista. */
+function paginaInicial(caminho) {
+  return fixture(caminho.startsWith('/sei5/') ? ROTAS_SEI5.procedimento_controlar : ROTAS.procedimento_controlar)
+    .replace(/<form[^>]*id="frmProcedimentoControlar"[\s\S]*?<\/form>/, '<div id="pagina-inicial-falsa"></div>');
+}
 
 /** O Controle real (`sei41/caixa.html`) visto de outra unidade: variação sintética (ver o cabeçalho deste arquivo). */
 function controleDaUnidade2() {

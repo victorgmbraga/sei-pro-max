@@ -667,6 +667,54 @@ test('processo sigiloso: o painel não lê a árvore e manda para o SEI', async 
   expect(leituras).toEqual([]);
 });
 
+for (const [nome, inicial, processo] of [
+  ['raiz do SEI', `http://${HOST}:${PORTA}/sei/`, '012.00000178/2025-23'],
+  ['acao=principal', CONTROLE.replace('procedimento_controlar', 'principal'), '012.00000178/2025-23'],
+  ['raiz do SEI 5', `http://${HOST}:${PORTA}/sei5/sei/`, null],
+] as const) {
+  test(`página inicial (${nome}): vai ao Controle pelo link do SEI e o workspace abre, sem processo aberto`, async ({ ext }) => {
+    const p = await ext.contexto.newPage();
+    const idas: string[] = [];
+    p.on('request', (r) => {
+      if (r.isNavigationRequest() && r.url().includes('acao=')) idas.push(r.url());
+    });
+    await p.goto(inicial);
+    await p.waitForURL(/acao=procedimento_controlar/);
+    await expect(workspace(p)).toBeVisible();
+    if (processo) await expect(workspace(p).getByRole('row').filter({ hasText: processo })).toBeVisible();
+    await expect(workspace(p).getByRole('complementary', { name: /^Processo / })).toHaveCount(0);
+    expect(new URL(idas.at(-1)!).searchParams.get('infra_hash')).toMatch(processo ? /^0{64}$/ : /^4{64}$/); // o link do menu da captura, sem mudança
+    // De novo, logo em seguida: continua indo.
+    await p.goto(inicial);
+    await p.waitForURL(/acao=procedimento_controlar/);
+    await expect(workspace(p)).toBeVisible();
+  });
+}
+
+test('página inicial: com a interface original escolhida, fica nela; e não insiste se o SEI devolver à página inicial', async ({ ext }) => {
+  const inicial = `http://${HOST}:${PORTA}/sei/`;
+  const p = await ext.contexto.newPage();
+  await p.goto(CONTROLE);
+  await workspace(p).getByRole('button', { name: /Interface original/ }).click();
+  await p.goto(inicial);
+  await expect(botaoAlternar(p)).toBeVisible();
+  await p.waitForTimeout(800);
+  expect(p.url()).toBe(inicial);
+
+  await p.evaluate(() => localStorage.removeItem('sei_pro_max_original'));
+  let pedidos = 0;
+  await p.route(/acao=procedimento_controlar/, (r) => {
+    pedidos += 1;
+    return r.fulfill({ status: 302, headers: { Location: inicial } });
+  });
+  await p.goto(inicial);
+  await expect.poll(() => pedidos).toBe(1);
+  await expect(botaoAlternar(p)).toBeVisible();
+  await p.waitForTimeout(1_500);
+  expect(pedidos).toBe(1);
+  expect(p.url()).toBe(inicial);
+});
+
 test('"Abrir automaticamente" desligado nas Configurações: o Controle abre na interface original', async ({ ext }) => {
   const p = await ext.contexto.newPage();
   await p.goto(CONTROLE);

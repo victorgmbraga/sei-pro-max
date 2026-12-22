@@ -106,7 +106,7 @@ export function Configuracoes() {
       {!c.demo && (
         <section>
           <h2>Comportamento</h2>
-          <Campo titulo="Abrir automaticamente" ajuda="Ao abrir o Controle de Processos, entrar direto no SEI Pro Max (Alt+Shift+M alterna).">
+          <Campo titulo="Abrir automaticamente" ajuda="Ao abrir a página inicial do SEI ou o Controle de Processos, entrar direto no SEI Pro Max (Alt+Shift+M alterna).">
             <input type="checkbox" checked={p.abrirAutomaticamente} onChange={() => ws.mudarPrefs({ abrirAutomaticamente: !p.abrirAutomaticamente })} aria-label="Abrir automaticamente" />
           </Campo>
         </section>

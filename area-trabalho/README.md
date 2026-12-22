@@ -38,7 +38,7 @@ alterna entre as duas. É parte deste fork do SEI Pro e reaproveita a leitura do
 3. Ligue **Modo de desenvolvedor** (canto superior direito).
 4. **Carregar sem compactação** → escolha `area-trabalho/build/sei-pro-max-extensao` (ou `dist/`).
 5. Esta é uma extensão independente (apenas o SEI Pro Max, com permissão `storage` e um único content script). Ao voltar à interface original, o SEI abre sem as funções extras do SEI Pro.
-6. Abra o SEI. No Controle de Processos, o SEI Pro Max abre sozinho (não há opção para desligá-lo).
+6. Abra o SEI. Na página inicial e no Controle de Processos, o SEI Pro Max abre sozinho (Configurações → "Abrir automaticamente" desliga).
    **Alt+Shift+M**, ou o botão **Interface original**, volta à tela nativa, e essa escolha fica lembrada até você
    reabrir pelo botão **SEI Pro Max** (canto inferior esquerdo) ou pelo atalho. Em Configurações, "Abrir
    automaticamente" faz o Controle abrir sempre na interface original.

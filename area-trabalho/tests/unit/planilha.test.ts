@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { lerArvore } from '../../../sei-nucleo/src/dominio/arvore';
-import { montarZip, planilhaDemo } from '../../src/adaptadores/demo/planilhaDemo';
+import { planilhaDemo } from '../../src/adaptadores/demo/planilhaDemo';
 import { anexosDaArvore, baixarAnexoDoSei } from '../../src/adaptadores/sei/anexos';
 import { conteudoDe, detalheDe } from '../../src/adaptadores/sei/mapear';
 import { formatar } from '../../src/dominio/ooxml/formato';
@@ -13,6 +13,7 @@ import { abrirPacote } from '../../src/dominio/ooxml/pacote';
 import { letraDaColuna, MAX_COLUNAS, MAX_LINHAS, type Aba } from '../../src/dominio/ooxml/grade';
 import { lerPlanilha } from '../../src/dominio/ooxml/xlsx';
 import { abrirZip } from '../../src/dominio/ooxml/zip';
+import { montarZip } from '../../src/dominio/ooxml/zipar';
 import { paginaDaFixture } from './apoio';
 
 const abrirPlanilha = async (b: Uint8Array) => lerPlanilha(await abrirPacote(b));

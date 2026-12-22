@@ -16,6 +16,7 @@ import { Blocos } from './Blocos';
 import { Configuracoes } from './Configuracoes';
 import { Dashboard } from './Dashboard';
 import { useTeclas } from './Atalhos'; // Fase 2 · A
+import { BotaoExportar } from './Exportar';
 import { IndicadorFiltrosVisao } from './FiltrosVisao'; // Fase 2 · A
 import { Lista } from './Lista';
 import { Pesquisa } from './Pesquisa';
@@ -74,6 +75,7 @@ function CabecalhoLista() {
               aoEscolher={(a) => ws.definirAgrupar(a)}
             />
           )}
+          <BotaoExportar />
           <BotaoIcone icone="recarregar" rotulo="Recarregar a caixa do SEI" onClick={() => void ws.carregar()} disabled={s.carga.estado === 'carregando'} />
         </div>
       </div>

@@ -26,6 +26,12 @@ alterna entre as duas. É parte deste fork do SEI Pro e reaproveita a leitura do
 - **Enviar** para uma sigla ambígua mostra as unidades candidatas como botões; escolher uma só troca a sigla no
   formulário.
 
+## Exportar para planilha
+
+Nas listas, o botão de baixar (ou "Exportar a lista para planilha" na busca global, Ctrl+K) salva um .xlsx com os processos
+que estão na tela: a visão, o filtro e a ordem atuais, com todas as informações da lista, mesmo as colunas que a tabela não
+mostra. Processos sigilosos ficam de fora. Nada é pedido ao SEI, e o arquivo fica só no seu computador.
+
 ## Backup
 
 Em **Configurações → Backup**, "Salvar backup" baixa um arquivo com as notas locais, os favoritos (de todas as unidades)

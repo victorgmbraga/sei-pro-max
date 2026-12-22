@@ -4,7 +4,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { montarZip } from '../../src/adaptadores/demo/planilhaDemo';
+import { montarZip } from '../../src/dominio/ooxml/zipar';
 import { textoDemo } from '../../src/adaptadores/demo/textoDemo';
 import { lerDocumento } from '../../src/dominio/ooxml/docx';
 import { contador, tipoDaImagem, type Bloco, type Paragrafo, type TabelaTexto } from '../../src/dominio/ooxml/texto';

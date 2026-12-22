@@ -15,6 +15,7 @@ import { ICONE_ACAO, useAcoes } from './Acoes';
 // Fase 2 · A
 import { ATALHOS_FIXOS, COMANDOS, type IdComando } from '../../dominio/atalhos';
 import { useTeclas } from './Atalhos';
+import { useExportar } from './Exportar';
 import { useComandosLocais } from './Locais'; // Fase 2 · B
 
 interface Comando {
@@ -57,6 +58,11 @@ export function Paleta() {
   const ws = useWorkspace();
   useDevolverFoco();
   const acoesProcesso = useAcoes();
+  const exportacao = useExportar();
+  // A lista pode mudar com a paleta aberta: a ação usa a do último desenho, não a de quando a paleta a montou.
+  const exportarAgora = useRef(exportacao);
+  exportarAgora.current = exportacao;
+  const podeExportar = !!exportacao && !exportacao.impedimento;
   const teclasConfig = useTeclas(); // Fase 2 · A
   const s = useStore(ws.store, (e) => ({
     porId: e.porId,
@@ -132,6 +138,9 @@ export function Paleta() {
       ['Exibir como lista compacta', 'lista', 'modo lista compacta', () => ws.mudarPrefs({ modoLista: 'compacta' })],
       ['Exibir como quadro (Kanban)', 'quadro', 'modo quadro kanban', () => ws.mudarPrefs({ modoLista: 'quadro' })],
       ['Recarregar a caixa do SEI', 'recarregar', 'recarregar atualizar caixa', () => void ws.carregar()],
+      ...(podeExportar
+        ? [['Exportar a lista para planilha', 'baixar', 'exportar lista planilha excel xlsx baixar filtrada', () => void exportarAgora.current?.exportar()] as [string, Icone, string, () => void]]
+        : []),
       ['Limpar filtros', 'fechar', 'limpar filtro busca', () => ws.definirBusca('')],
       // Fase 2 · C
       ['Novos desde a última visita', 'caixa', 'novos novidades chegaram visita recebidos', () => { ws.definirVisao('recebidos'); ws.definirBusca('novo:visita'); }],
@@ -164,7 +173,7 @@ export function Paleta() {
     }
     base.push(...comandosB.outros); // Fase 2 · B
     return base;
-  }, [s.filtros, s.prefs.densidade, s.prefs.previaConteudo, s.busca, s.aberto, s.telaCheia, s.detalheAberto, s.porId, teclasConfig, comandosB]); // previaConteudo: Fase 2 · C
+  }, [podeExportar, s.filtros, s.prefs.densidade, s.prefs.previaConteudo, s.busca, s.aberto, s.telaCheia, s.detalheAberto, s.porId, teclasConfig, comandosB]); // previaConteudo: Fase 2 · C
 
   const visiveis = useMemo<Comando[]>(() => {
     const termo = normalizarTexto(q.trim());

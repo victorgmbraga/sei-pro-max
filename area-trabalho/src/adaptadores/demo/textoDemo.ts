@@ -1,5 +1,5 @@
 /** Documento .docx FICTÍCIO da demonstração, montado em memória, para o leitor de documentos de texto. */
-import { montarZip } from './planilhaDemo';
+import { montarZip } from '../../dominio/ooxml/zipar';
 
 const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
 const REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';

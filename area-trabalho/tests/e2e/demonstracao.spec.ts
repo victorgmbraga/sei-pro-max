@@ -1,4 +1,5 @@
 /** Página de demonstração (dados fictícios), aberta como página da própria extensão. */
+import { readFileSync } from 'node:fs';
 import { ID_EXTENSAO, expect, test, workspace } from './apoio';
 
 test('ID fixo: o mesmo em qualquer pasta (chave pública no manifesto)', ({ ext }) => {
@@ -1436,4 +1437,44 @@ test('topo: a caixa que filtra a lista mostra a própria tecla; o Ctrl+K fica no
     await expect(global).toBeVisible();
     expect(await ws.locator('.sm-topo').evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0);
   }
+});
+
+test('exportar a lista: a planilha traz o que está filtrado, na ordem da tela; também pela paleta; some fora das listas', async ({ ext }) => {
+  const p = await ext.contexto.newPage();
+  await p.goto(`chrome-extension://${ext.id}/html/area-trabalho-demo.html?rapido`);
+  const ws = workspace(p);
+  const botao = ws.getByRole('button', { name: /^Exportar a lista para planilha/ });
+  await expect(botao).toBeEnabled();
+  await ws.locator('#sm-busca').fill('contrato');
+  await expect(ws.locator('.sm-cabecalho-lista .resumo')).toContainText(' de ');
+  const quantos = await ws.locator('.sm-cabecalho-lista .resumo').innerText();
+  const primeiro = await ws.locator('.sm-linha .protocolo').first().innerText();
+  const [arquivo] = await Promise.all([p.waitForEvent('download'), botao.click()]);
+  expect(arquivo.suggestedFilename()).toMatch(/^sei-recebidos-\d{4}-\d{2}-\d{2}\.xlsx$/);
+  const aviso = ws.locator('.sm-aviso[role="status"]');
+  await expect(aviso).toContainText('Planilha salva:');
+  // Exportados + sigilosos = o que a tela diz que está filtrado.
+  const n = (t: string | undefined) => Number((t ?? '0').replace(/\D/g, ''));
+  const texto = await aviso.innerText();
+  expect(n(/salva: ([\d.]+)/.exec(texto)?.[1]) + n(/sigilo: ([\d]+)/.exec(texto)?.[1])).toBe(n(/^[\d.]+/.exec(quantos)?.[0]));
+  const { abrirPacote } = await import('../../src/dominio/ooxml/pacote');
+  const { lerPlanilha } = await import('../../src/dominio/ooxml/xlsx');
+  const bytes = new Uint8Array(readFileSync((await arquivo.path())!));
+  const aba = await (await lerPlanilha(await abrirPacote(bytes))).lerAba(0);
+  expect(aba.linhas[0]!.celulas[0]!.texto).toBe('Processo');
+  expect(aba.linhas[1]!.celulas[0]!.texto).toBe(primeiro);
+  if (process.env.CAPTURAS) {
+    await arquivo.saveAs(`${process.env.CAPTURAS}/exportada.xlsx`);
+    await p.screenshot({ path: `${process.env.CAPTURAS}/exportar.png` });
+  }
+
+  await p.keyboard.press('Control+k');
+  await p.keyboard.type('planilha');
+  const [outro] = await Promise.all([p.waitForEvent('download'), ws.getByRole('option', { name: /Exportar a lista para planilha/ }).click()]);
+  expect(outro.suggestedFilename()).toBe(arquivo.suggestedFilename());
+
+  await ws.locator('#sm-busca').fill('nada-com-este-texto');
+  await expect(botao).toBeDisabled();
+  await ws.getByRole('navigation').getByRole('button', { name: /Configurações/ }).click();
+  await expect(botao).toHaveCount(0);
 });

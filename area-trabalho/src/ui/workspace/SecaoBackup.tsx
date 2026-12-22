@@ -1,20 +1,11 @@
 /** Configurações → Backup: salvar notas, favoritos e preferências num arquivo e restaurar dele (com conferência antes). */
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { BACKUP_SEM_USUARIO, MAX_BACKUP, type ConteudoBackup, type PlanoBackup } from '../../persistencia/backup';
+import { baixarArquivo } from '../baixar';
 import { Botao } from '../componentes/basicos';
 import { useWorkspace } from '../contexto';
 import { plural } from '../formato';
 import { I } from '../icones';
-
-/** Entrega o texto como arquivo baixado pelo navegador (link `blob:` da própria página; nenhuma requisição). */
-function baixar(nome: string, texto: string) {
-  const url = URL.createObjectURL(new Blob([texto], { type: 'application/json' }));
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = nome;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 10_000);
-}
 
 const contar = (notas: number, favoritos: number) => `${plural(notas, 'nota', 'notas')} e ${plural(favoritos, 'favorito', 'favoritos')}`;
 
@@ -48,7 +39,7 @@ export function SecaoBackup() {
     const a = await ws.backup.exportar();
     setOcupado(false);
     if (!a) return;
-    baixar(a.nome, a.texto);
+    baixarArquivo(a.nome, a.texto, 'application/json');
     ws.avisar(`Backup salvo: ${contar(a.notas, a.favoritos)}.${a.sigilosos ? ` De fora, por sigilo: ${a.sigilosos}.` : ''}`, 'ok');
   };
   const abrir = async (f: File | undefined) => {

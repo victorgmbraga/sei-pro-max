@@ -127,6 +127,9 @@ A interface só conhece o contrato `FonteDados` (`src/adaptadores/fonte.ts`). H�
 - **Notas locais e favoritos** (`persistencia/notas.ts`, `estado/locais.ts`, `adaptadores/sei/favoritar.ts`,
   `ui/workspace/Locais.tsx`): `FonteDados` ganhou `alternarFavorito?` e `aoMudarFavoritos?` (opcionais: sem eles a
   estrela some); `OpcoesWorkspace.notas`.
+- **Exportar a lista** (`dominio/exportar.ts`, `dominio/ooxml/gravarXlsx.ts` e `zipar.ts`, `ui/workspace/Exportar.tsx`,
+  22/12/2026): as linhas de `consulta.filtrados`, na ordem da tela, num .xlsx escrito sem biblioteca (compressão do
+  próprio navegador). As colunas são fixas, não as da tabela; as vazias saem.
 - **Backup em arquivo** (`persistencia/backup.ts`, `estado/backup.ts`, `ui/workspace/SecaoBackup.tsx`, 22/12/2026): notas,
   favoritos de todas as unidades e preferências num JSON deste SEI e usuário. Lê e grava as mesmas chaves das notas e do
   módulo Favoritos, numa gravação só; a tela se atualiza pelos avisos de mudança que já existiam. Restaurar soma.

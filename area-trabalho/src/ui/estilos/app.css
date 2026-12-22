@@ -106,11 +106,13 @@
 .sm-marca .demo { font-weight: var(--sm-peso-medio); }
 .sm-busca { flex: 1; max-width: 640px; margin: 0 auto; position: relative; display: flex; align-items: center; }
 .sm-busca .sm-icone { position: absolute; left: 10px; color: var(--sm-texto-fraco); pointer-events: none; }
-.sm-busca input { width: 100%; height: 32px; padding: 0 92px 0 34px; border: 1px solid var(--sm-borda); border-radius: var(--sm-raio-lg); background: var(--sm-superficie-2); outline: none; font-size: var(--sm-texto-md); }
+.sm-busca input { width: 100%; height: 32px; padding: 0 64px 0 34px; border: 1px solid var(--sm-borda); border-radius: var(--sm-raio-lg); background: var(--sm-superficie-2); outline: none; font-size: var(--sm-texto-md); }
 .sm-busca input:focus { border-color: var(--sm-foco); background: var(--sm-superficie); box-shadow: 0 0 0 3px var(--sm-acento-suave); }
 .sm-busca input::placeholder { color: var(--sm-texto-fraco); }
 .sm-busca .atalho { position: absolute; right: 8px; display: flex; gap: 3px; align-items: center; }
-.sm-busca .limpar { position: absolute; right: 70px; }
+.sm-busca .limpar { position: absolute; right: 34px; }
+.sm-busca-global { margin-right: var(--sm-e-2); }
+.sm-busca-global .teclas { display: inline-flex; gap: 3px; margin-left: var(--sm-e-2); }
 .sm-topo .direita { display: flex; align-items: center; gap: var(--sm-e-2); }
 .sm-avatar { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--sm-superficie-3); color: var(--sm-texto); font-size: var(--sm-texto-xs); font-weight: var(--sm-peso-forte); }
 .sm-progresso { position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; overflow: hidden; }
@@ -544,6 +546,9 @@
 .sm-aviso.erro { background: var(--sm-perigo); color: var(--sm-acento-texto); }
 
 @media (max-width: 1100px) {
+  /* Só o ícone e as teclas à vista; o texto continua sendo o nome do botão. */
+  .sm-busca-global { position: relative; }
+  .sm-busca-global .texto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .sm-painel:not(.tela-cheia) { position: absolute; top: 0; right: 0; bottom: 0; z-index: 9; box-shadow: var(--sm-sombra-3); max-width: 92vw; }
   /* Tela cheia estreita: os dados viram gaveta sobre o leitor (botão "Dados do processo"). */
   .sm-tc.com-dados { grid-template-columns: minmax(200px, 260px) minmax(0, 1fr); }
@@ -561,7 +566,7 @@
   .sm-nav .sm-nav-item { justify-content: center; padding: 0; }
   .sm-nav .sm-nav-item .rotulo, .sm-nav .sm-nav-item .n, .sm-nav h2, .sm-nav .sm-unidade .textos, .sm-nav .sm-unidade .sm-botao-icone { display: none; }
   .sm-divisor { display: none; }
-  .sm-marca .nome { display: none; }
+  .sm-marca .nome, .sm-busca-global .teclas { display: none; }
 }
 @media (forced-colors: active) {
   .sm-item-marca { border-color: CanvasText; }

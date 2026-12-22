@@ -1414,3 +1414,26 @@ test('Ctrl+K sempre abre a paleta: várias vezes seguidas, sem nada focado e com
   await p.keyboard.press('Escape');
   await expect(ws.getByRole('complementary', { name: /^Processo / })).toBeVisible();
 });
+
+test('topo: a caixa que filtra a lista mostra a própria tecla; o Ctrl+K fica no botão da busca global', async ({ ext }) => {
+  const p = await ext.contexto.newPage();
+  await p.setViewportSize({ width: 1440, height: 900 });
+  await p.goto(`chrome-extension://${ext.id}/html/area-trabalho-demo.html?rapido`);
+  const ws = workspace(p);
+  await expect(ws.locator('.sm-linha').first()).toBeVisible();
+  await expect(ws.locator('.sm-busca kbd')).toHaveText(['/']);
+  const global = ws.getByRole('button', { name: 'Busca global' });
+  await expect(global.locator('kbd')).toHaveText(['Ctrl', 'K']);
+  await p.keyboard.press('/');
+  await expect(ws.locator('#sm-busca')).toBeFocused();
+  await global.click();
+  await expect(ws.getByRole('dialog', { name: 'Paleta de comandos' })).toBeVisible();
+  await p.keyboard.press('Escape');
+
+  // Estreitando a janela, o botão encolhe e nada sai da barra.
+  for (const width of [1440, 1100, 760, 600]) {
+    await p.setViewportSize({ width, height: 900 });
+    await expect(global).toBeVisible();
+    expect(await ws.locator('.sm-topo').evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0);
+  }
+});

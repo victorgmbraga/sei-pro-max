@@ -24,7 +24,7 @@ export interface DefinicaoComando {
 }
 
 export const COMANDOS = [
-  { id: 'buscar', descricao: 'Ir para a busca', padrao: '/', daLista: true },
+  { id: 'buscar', descricao: 'Filtrar a lista', padrao: '/', daLista: true },
   { id: 'proximo', descricao: 'Próximo processo', padrao: 'j', daLista: true },
   { id: 'anterior', descricao: 'Processo anterior', padrao: 'k', daLista: true },
   { id: 'abrir', descricao: 'Abrir o processo em foco', padrao: 'o', daLista: true },

@@ -51,7 +51,7 @@ test('select no tema: Esc fecha só a lista, letras não disparam atalhos, a esc
 test('dica no tema: aparece no lugar da do navegador e devolve o `title`; menus e diálogos saem sem deixar cópia', async ({ ext }) => {
   const p = await ext.contexto.newPage();
   const ws = await abrir(p, ext.id);
-  const paleta = ws.getByRole('button', { name: /Paleta de comandos/ });
+  const paleta = ws.getByRole('button', { name: 'Busca global' });
   const titulo = await paleta.getAttribute('title');
   await paleta.hover();
   await expect(ws.locator('.sm-dica')).toHaveAttribute('data-texto', titulo!);

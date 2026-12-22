@@ -52,7 +52,8 @@ Padrões de tela (em `ui/workspace/`):
 - **Região rolável sem foco próprio** (tramitações): `tabIndex={0}`, `role="region"` e `aria-label`, para o teclado
   chegar ao conteúdo.
 - **Abas**: `tablist`/`tab`/`tabpanel`, navegação por setas.
-- **Paleta**: diálogo com `combobox` e `listbox`.
+- **Paleta**: diálogo com `combobox` e `listbox`. Abre pelo botão "Busca global" do topo, que leva o Ctrl+K; a caixa ao
+  lado só filtra a lista aberta e mostra a própria tecla (`/`, ou a escolhida). As duas não dividem ícone nem dica.
 - **Avisos**: `role="status"`/`alert`.
 - **Esqueletos** durante a carga; estados vazios e de erro com ação de saída ("Abrir no SEI", "Tentar de novo").
 

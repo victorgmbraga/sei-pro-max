@@ -119,8 +119,8 @@ Tokens e componentes: [docs/DESIGN_SYSTEM.md](../docs/DESIGN_SYSTEM.md). Próxim
 | Tecla | Ação |
 |---|---|
 | Alt+Shift+M | Alternar SEI Pro Max / interface original |
-| Ctrl+K | Paleta de comandos (processos, visões, ações; números com 5+ dígitos: localizar no SEI) |
-| / | Buscar |
+| Ctrl+K | Busca global: paleta de comandos (processos, visões, ações; números com 5+ dígitos: localizar no SEI) |
+| / | Filtrar a lista (caixa do topo) |
 | j / k ou ↓ / ↑ | Próximo / anterior |
 | Enter / o | Abrir processo |
 | x ou Espaço | Selecionar |
